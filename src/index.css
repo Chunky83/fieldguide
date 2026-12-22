@@ -1,0 +1,175 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource/libre-franklin/400.css";
+@import "@fontsource/libre-franklin/500.css";
+@import "@fontsource/libre-franklin/600.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/barlow-condensed/500.css";
+@import "@fontsource/barlow-condensed/600.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+  FieldGuide theme tokens.
+  A design agent can retheme the book by editing these custom properties.
+  Paper mode is the archival field guide. Table mode is the drafting table.
+*/
+:root,
+[data-mode="paper"] {
+  --fg-paper: #f3efe4;
+  --fg-sheet: #faf7f0;
+  --fg-ink: #1b1914;
+  --fg-muted: #6a645a;
+  --fg-faint: #8d867a;
+  --fg-rule: color-mix(in srgb, var(--fg-ink) 16%, transparent);
+  --fg-rule-strong: color-mix(in srgb, var(--fg-ink) 38%, transparent);
+  --fg-stage: #e6e0d2;
+  --fg-mark: #1f4a38;
+  --fg-mark-ink: #f4f0e6;
+  --fg-ok: #1f6a3a;
+  --fg-bad: #9a3324;
+  --fg-grid: color-mix(in srgb, var(--fg-ink) 6%, transparent);
+  --background: var(--fg-paper);
+  --foreground: var(--fg-ink);
+  --card: var(--fg-sheet);
+  --card-foreground: var(--fg-ink);
+  --popover: var(--fg-sheet);
+  --popover-foreground: var(--fg-ink);
+  --primary: var(--fg-ink);
+  --primary-foreground: var(--fg-paper);
+  --secondary: #e7e1d4;
+  --secondary-foreground: var(--fg-ink);
+  --muted: #e7e1d4;
+  --muted-foreground: var(--fg-muted);
+  --accent: #e7e1d4;
+  --accent-foreground: var(--fg-ink);
+  --destructive: var(--fg-bad);
+  --border: var(--fg-rule-strong);
+  --input: var(--fg-rule-strong);
+  --ring: var(--fg-mark);
+  --radius: 0.15rem;
+  --font-sans: "Libre Franklin", ui-sans-serif, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-display: "Barlow Condensed", "Libre Franklin", sans-serif;
+}
+
+.dark,
+[data-mode="table"] {
+  --fg-paper: #161816;
+  --fg-sheet: #1d201e;
+  --fg-ink: #ece7db;
+  --fg-muted: #a39c90;
+  --fg-faint: #7d776c;
+  --fg-rule: color-mix(in srgb, var(--fg-ink) 16%, transparent);
+  --fg-rule-strong: color-mix(in srgb, var(--fg-ink) 34%, transparent);
+  --fg-stage: #101210;
+  --fg-mark: #c5d6a6;
+  --fg-mark-ink: #161816;
+  --fg-ok: #9dcc8a;
+  --fg-bad: #e08a78;
+  --fg-grid: color-mix(in srgb, var(--fg-ink) 7%, transparent);
+  --background: var(--fg-paper);
+  --foreground: var(--fg-ink);
+  --card: var(--fg-sheet);
+  --card-foreground: var(--fg-ink);
+  --popover: var(--fg-sheet);
+  --popover-foreground: var(--fg-ink);
+  --primary: var(--fg-ink);
+  --primary-foreground: var(--fg-paper);
+  --secondary: #262a27;
+  --secondary-foreground: var(--fg-ink);
+  --muted: #262a27;
+  --muted-foreground: var(--fg-muted);
+  --accent: #262a27;
+  --accent-foreground: var(--fg-ink);
+  --destructive: var(--fg-bad);
+  --border: var(--fg-rule-strong);
+  --input: var(--fg-rule-strong);
+  --ring: var(--fg-mark);
+}
+
+@theme inline {
+  --font-heading: var(--font-display);
+  --font-sans: "Libre Franklin", ui-sans-serif, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans;
+    background: var(--fg-paper);
+    color: var(--fg-ink);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    background:
+      linear-gradient(var(--fg-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--fg-grid) 1px, transparent 1px),
+      var(--fg-paper);
+    background-size: 24px 24px;
+    color: var(--fg-ink);
+  }
+
+  #root {
+    min-height: 100svh;
+  }
+
+  button,
+  input {
+    font: inherit;
+  }
+}
+
+.fg-rule {
+  border-color: var(--fg-rule);
+}
+
+.fg-plate {
+  font-family: var(--font-mono);
+  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  color: var(--fg-muted);
+}
+
+.fg-display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 0.95;
+}
+
+.fg-stage {
+  background: var(--fg-stage);
+  border: 1px solid var(--fg-rule-strong);
+  min-height: 280px;
+}

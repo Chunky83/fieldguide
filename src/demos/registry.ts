@@ -1,0 +1,25 @@
+import { lazy, type ComponentType, type LazyExoticComponent } from "react";
+
+export const demoModules: Record<string, LazyExoticComponent<ComponentType>> = {
+  wireframe: lazy(() => import("@/demos/WireframeDemo")),
+  hierarchy: lazy(() => import("@/demos/HierarchyDemo")),
+  bento: lazy(() => import("@/demos/BentoDemo")),
+  ninepatch: lazy(() => import("@/demos/NinePatchDemo")),
+  rice: lazy(() => import("@/demos/RiceDemo")),
+  affordance: lazy(() => import("@/demos/AffordanceDemo")),
+  coyote: lazy(() => import("@/demos/CoyoteDemo")),
+  spatial: lazy(() => import("@/demos/SpatialDemo")),
+  fresnel: lazy(() => import("@/demos/FresnelDemo")),
+  dither: lazy(() => import("@/demos/DitherDemo")),
+  pbr: lazy(() => import("@/demos/PbrDemo")),
+  fbm: lazy(() => import("@/demos/FbmDemo")),
+  toon: lazy(() => import("@/demos/ToonDemo")),
+  phong: lazy(() => import("@/demos/PhongDemo")),
+  skybox: lazy(() => import("@/demos/SkyboxDemo")),
+  glass: lazy(() => import("@/demos/GlassDemo")),
+  skeuo: lazy(() => import("@/demos/SkeuoDemo")),
+  iso: lazy(() => import("@/demos/IsoDemo")),
+  lowpoly: lazy(() => import("@/demos/LowPolyDemo")),
+  spring: lazy(() => import("@/demos/SpringDemo")),
+  easing: lazy(() => import("@/demos/EasingDemo")),
+};
