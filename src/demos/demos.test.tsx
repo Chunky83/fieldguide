@@ -1,6 +1,9 @@
 import { act, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { fbm } from "@/shaders/fbm";
+import { phong } from "@/shaders/phong";
+import { toon } from "@/shaders/toon";
 import { openPage } from "@/test/openPage";
 
 const press = (element: HTMLElement, key: string, options = {}) =>
@@ -67,6 +70,23 @@ describe("stages that change the prompt", () => {
 });
 
 describe("stages with their own state", () => {
+  it("shader: shows the code of the shaders in use, and copies it", async () => {
+    const user = userEvent.setup();
+    const page = await openPage("shader");
+    const code = () => page.stage.getByTestId("shader-code").textContent;
+    await user.click(page.stage.getByRole("button", { name: "Shader code" }));
+    expect(code()).toBe(phong.fragmentShader.trim());
+    await user.click(page.panel.getByRole("radio", { name: "Toon" }));
+    expect(code()).toBe(toon.fragmentShader.trim());
+
+    await user.click(page.stage.getByRole("radio", { name: "Ground" }));
+    await user.click(page.stage.getByRole("radio", { name: "Vertex" }));
+    expect(code()).toBe(fbm.vertexShader.trim());
+    await user.click(page.stage.getByRole("button", { name: "Copy code" }));
+    expect(await navigator.clipboard.readText()).toBe(fbm.vertexShader.trim());
+    expect(page.stage.getByRole("button", { name: "Copied" })).toBeInTheDocument();
+  });
+
   it("affordance: finds all three actions and counts the clicks that did nothing", async () => {
     const user = userEvent.setup();
     const page = await openPage("affordance");

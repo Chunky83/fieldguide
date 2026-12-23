@@ -10,6 +10,7 @@ export const demoModules: Record<string, LazyExoticComponent<ComponentType>> = {
   coyote: lazy(() => import("@/demos/CoyoteDemo")),
   spatial: lazy(() => import("@/demos/SpatialDemo")),
   sandbox: lazy(() => import("@/demos/SandboxDemo")),
+  shader: lazy(() => import("@/demos/ShaderDemo")),
   fresnel: lazy(() => import("@/demos/FresnelDemo")),
   dither: lazy(() => import("@/demos/DitherDemo")),
   pbr: lazy(() => import("@/demos/PbrDemo")),

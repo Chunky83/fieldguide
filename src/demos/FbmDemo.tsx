@@ -1,10 +1,11 @@
 import { useCallback, useMemo } from "react";
 import { DoubleSide } from "three";
 import { CurvePlot } from "@/components/demo/CurvePlot";
+import { ShaderCode } from "@/components/demo/ShaderCode";
 import { StageCanvas } from "@/components/demo/StageCanvas";
 import { useSandbox } from "@/components/sandbox/SandboxProvider";
 import { fbmAt, octaveAt } from "@/lib/noise";
-import { fbmFragment, fbmVertex } from "@/shaders/fbm";
+import { fbm } from "@/shaders/fbm";
 
 const SIZE = 48;
 
@@ -36,8 +37,7 @@ export default function FbmDemo() {
         <mesh rotation-x={-Math.PI / 2} frustumCulled={false}>
           <planeGeometry args={[SIZE, SIZE, 160, 160]} />
           <shaderMaterial
-            vertexShader={fbmVertex}
-            fragmentShader={fbmFragment}
+            {...fbm}
             uniforms={{
               uScale: { value: scale },
               uHeightScale: { value: height },
@@ -66,6 +66,7 @@ export default function FbmDemo() {
         {biome &&
           " Added layers bunch up around the middle height, so the shader spreads them out before it picks a color. Without that you would hardly ever see deep water or snow."}
       </p>
+      <ShaderCode parts={{ Ground: fbm }} first="Vertex" />
     </div>
   );
 }

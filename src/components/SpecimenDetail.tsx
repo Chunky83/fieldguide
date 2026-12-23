@@ -67,22 +67,7 @@ export function SpecimenDetail({ entry, onNavigate }: SpecimenDetailProps) {
         </ul>
       </section>
 
-      <p className="fg-note">
-        This demo is drawn with {DRAWN_WITH[entry.demo.renderer]}.
-        {entry.source && (
-          <>
-            {" "}
-            The shader comes from{" "}
-            <a
-              href={entry.source.url}
-              className="text-[var(--fg-live)] underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {entry.source.label}
-            </a>
-            .
-          </>
-        )}
-      </p>
+      <p className="fg-note">This demo is drawn with {DRAWN_WITH[entry.demo.renderer]}.</p>
     </article>
   );
 }

@@ -1,4 +1,5 @@
-export const fresnelVertex = /* glsl */ `
+export const fresnel = {
+  vertexShader: /* glsl */ `
 varying vec3 vNormal;
 varying vec3 vWorldPos;
 
@@ -7,9 +8,9 @@ void main() {
   vNormal = mat3(transpose(inverse(modelMatrix))) * normal;
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
 }
-`;
+`,
 
-export const fresnelFragment = /* glsl */ `
+  fragmentShader: /* glsl */ `
 uniform vec3 uViewPosition;
 uniform float uPower;
 uniform vec3 uBaseColor;
@@ -28,4 +29,5 @@ void main() {
   gl_FragColor = vec4(color, 1.0);
   #include <colorspace_fragment>
 }
-`;
+`,
+};

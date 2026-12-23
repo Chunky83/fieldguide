@@ -1,4 +1,5 @@
-export const skyboxVertex = /* glsl */ `
+export const skybox = {
+  vertexShader: /* glsl */ `
 varying vec3 vTexCoords;
 
 void main() {
@@ -7,13 +8,14 @@ void main() {
   vec4 pos = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0);
   gl_Position = pos.xyww;
 }
-`;
+`,
 
-export const skyboxFragment = /* glsl */ `
+  fragmentShader: /* glsl */ `
 uniform samplerCube uSkybox;
 varying vec3 vTexCoords;
 
 void main() {
   gl_FragColor = textureCube(uSkybox, vTexCoords);
 }
-`;
+`,
+};

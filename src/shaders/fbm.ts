@@ -1,6 +1,7 @@
 import { VALUE_NOISE } from "@/shaders/noise.glsl.ts";
 
-export const fbmVertex = /* glsl */ `
+export const fbm = {
+  vertexShader: /* glsl */ `
 uniform float uScale;
 uniform float uHeightScale;
 uniform float uOctaves;
@@ -9,9 +10,7 @@ varying vec2 vUv;
 varying vec3 vWorldPos;
 varying vec3 vNormal;
 varying float vHeight;
-
 ${VALUE_NOISE}
-
 void main() {
   vUv = uv;
   vec4 worldPos = modelMatrix * vec4(position, 1.0);
@@ -30,9 +29,9 @@ void main() {
   vHeight = elevation;
   gl_Position = projectionMatrix * viewMatrix * worldPos;
 }
-`;
+`,
 
-export const fbmFragment = /* glsl */ `
+  fragmentShader: /* glsl */ `
 uniform float uHeightScale;
 uniform float uOctaves;
 uniform float uBiome;
@@ -79,4 +78,5 @@ void main() {
   vec3 diffuse = color * diff * 0.7;
   gl_FragColor = vec4(ambient + diffuse, 1.0);
 }
-`;
+`,
+};

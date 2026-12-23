@@ -2,11 +2,6 @@ import { sandboxes } from "@/data/sandboxes";
 import { initialValues, promptText, renderPrompt, type Sandbox } from "@/lib/params";
 import type { TermEntry } from "@/types/fieldguide";
 
-const stress = {
-  label: "Chunky83/stress",
-  url: "https://github.com/Chunky83/stress",
-};
-
 export const specimenOrder = [
   "wireframe",
   "visual-hierarchy",
@@ -17,6 +12,7 @@ export const specimenOrder = [
   "coyote-time",
   "spatial-flow",
   "sandbox",
+  "shader",
   "fresnel-shader",
   "dithering",
   "pbr-material",
@@ -210,6 +206,31 @@ const terms: Record<SpecimenId, TermSource> = {
     demo: { renderer: "css-svg", module: "sandbox" },
     status: "reviewed",
   },
+  shader: {
+    id: "shader",
+    name: "Shader",
+    aliases: ["shader program", "GPU program"],
+    category: "shaders",
+    tags: ["glsl", "hlsl", "vertex shader", "fragment shader", "opengl", "3d"],
+    meaning:
+      "A small program that runs on the graphics card and decides how a shape looks. The vertex shader puts every corner of the shape in its place, then the fragment shader gives every pixel its color. With another shader, the same model turns from real to cartoon.",
+    useWhen: [
+      "Light, water, terrain, glows and other looks that a picture alone can't give",
+      "Effects that change every pixel in every frame",
+    ],
+    avoidWhen: [
+      "Looks that plain CSS or a ready-made material already gives you",
+      "Work that isn't drawing, like layout or game rules",
+    ],
+    related: ["phong-attenuation", "toon-cel-shading", "fbm-terrain", "cubemap-skybox"],
+    prompt: {
+      phrase: "GLSL vertex and fragment shader",
+      modelHints: ["Name the language: GLSL for OpenGL and WebGL, HLSL for Unity and DirectX, WGSL for WebGPU"],
+      pairsWith: ["phong-attenuation", "toon-cel-shading", "fbm-terrain", "cubemap-skybox"],
+    },
+    demo: { renderer: "glsl-shader", module: "shader" },
+    status: "reviewed",
+  },
   "fresnel-shader": {
     id: "fresnel-shader",
     name: "Fresnel Shader",
@@ -284,7 +305,6 @@ const terms: Record<SpecimenId, TermSource> = {
       pairsWith: ["phong-attenuation", "toon-cel-shading"],
     },
     demo: { renderer: "glsl-shader", module: "fbm" },
-    source: stress,
     status: "reviewed",
   },
   "toon-cel-shading": {
@@ -303,7 +323,6 @@ const terms: Record<SpecimenId, TermSource> = {
       pairsWith: ["fresnel-shader", "phong-attenuation"],
     },
     demo: { renderer: "glsl-shader", module: "toon" },
-    source: stress,
     status: "reviewed",
   },
   "phong-attenuation": {
@@ -328,7 +347,6 @@ const terms: Record<SpecimenId, TermSource> = {
       pairsWith: ["pbr-material", "toon-cel-shading"],
     },
     demo: { renderer: "glsl-shader", module: "phong" },
-    source: stress,
     status: "reviewed",
   },
   "cubemap-skybox": {
@@ -348,7 +366,6 @@ const terms: Record<SpecimenId, TermSource> = {
       pairsWith: ["pbr-material", "fresnel-shader"],
     },
     demo: { renderer: "glsl-shader", module: "skybox" },
-    source: stress,
     status: "reviewed",
   },
   glassmorphism: {

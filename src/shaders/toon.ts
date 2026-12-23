@@ -1,4 +1,5 @@
-export const toonVertex = /* glsl */ `
+export const toon = {
+  vertexShader: /* glsl */ `
 varying vec3 vNormal;
 varying vec3 vWorldPos;
 varying vec2 vUv;
@@ -9,14 +10,16 @@ void main() {
   vUv = uv;
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
 }
-`;
+`,
 
-export const toonFragment = /* glsl */ `
+  fragmentShader: /* glsl */ `
 uniform vec3 uViewPosition;
 uniform float uNumLayers;
 uniform float uRimThreshold;
 uniform vec3 uLightPosition;
 uniform vec3 uBaseColor;
+uniform sampler2D uTexture;
+uniform bool uHasTexture;
 uniform float uShininess;
 
 varying vec3 vNormal;
@@ -30,7 +33,7 @@ float getSteppedLight(float value, float layers) {
 }
 
 void main() {
-  vec3 baseColor = uBaseColor;
+  vec3 baseColor = uHasTexture ? texture2D(uTexture, vUv).rgb : uBaseColor;
   vec3 normal = normalize(vNormal);
   vec3 lightDir = normalize(uLightPosition - vWorldPos);
   vec3 viewDir = normalize(uViewPosition - vWorldPos);
@@ -63,4 +66,5 @@ void main() {
   result = pow(result, vec3(1.0 / 2.2));
   gl_FragColor = vec4(result, 1.0);
 }
-`;
+`,
+};

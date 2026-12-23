@@ -239,7 +239,7 @@ No bounce either, but now it crawls. It takes as long as the one that wobbles.
 ## Find it by its look
 
 <!-- index: npm run readme writes this part -->
-22 terms in 6 categories. Point at a picture to read what it means. Once you have [started the app](#start-it), a click opens its page.
+23 terms in 6 categories. Point at a picture to read what it means. Once you have [started the app](#start-it), a click opens its page.
 
 ### UI
 
@@ -264,6 +264,7 @@ How an interface feels to use.
 
 Small programs that decide the color of every pixel.
 
+<a href="http://127.0.0.1:4173/t/shader" title="A small program that runs on the graphics card and decides how a shape looks."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/shader-dark.webp"><img src="docs/readme/index/shader-light.webp" width="144" alt="Shader"></picture></a>
 <a href="http://127.0.0.1:4173/t/fresnel-shader" title="Surfaces look brighter or more reflective at glancing angles."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/fresnel-shader-dark.webp"><img src="docs/readme/index/fresnel-shader-light.webp" width="144" alt="Fresnel Shader"></picture></a>
 <a href="http://127.0.0.1:4173/t/dithering" title="Trade color depth for a pattern of dots so a small palette reads as a smooth gradient."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/dithering-dark.webp"><img src="docs/readme/index/dithering-light.webp" width="144" alt="Dithering"></picture></a>
 <a href="http://127.0.0.1:4173/t/pbr-material" title="Physically based rendering describes a surface by measurable properties like base color, roughness and metalness, so it looks right under any light."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/pbr-material-dark.webp"><img src="docs/readme/index/pbr-material-light.webp" width="144" alt="PBR Material"></picture></a>
@@ -294,7 +295,7 @@ How things get from one place to another.
 <a href="http://127.0.0.1:4173/t/easing-curve" title="A curve that describes how an animation's speed changes over time."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/easing-curve-dark.webp"><img src="docs/readme/index/easing-curve-light.webp" width="144" alt="Easing Curve"></picture></a>
 
 <details>
-<summary><b>All 22 in words, each with a prompt to copy</b></summary>
+<summary><b>All 23 in words, each with a prompt to copy</b></summary>
 <br>
 
 <details>
@@ -418,6 +419,23 @@ Build a sandbox where I can try changes to the button: text “Buy now”, color
 8px corners and 18px side padding. Edit a private copy with sample data, show the result
 at once, and change the live version only when I press Publish. Add a Reset that puts
 the copy back.
+```
+
+</details>
+
+<details>
+<summary>Shader</summary>
+<br>
+
+A small program that runs on the graphics card and decides how a shape looks. The vertex shader puts every corner of the shape in its place, then the fragment shader gives every pixel its color. With another shader, the same model turns from real to cartoon.
+
+```text
+Write GLSL 410 shaders for a small 3D scene, with one vertex and fragment shader pair
+per object. Give the models Phong lighting from one warm sun: ambient, diffuse and
+specular. Make the ground a flat grid that the vertex shader lifts into hills with fBm
+noise, colored by height from deep water to snow. Fill the sky with a cubemap, sampled
+with the view direction and drawn behind everything else. Pass in the matrices, the
+camera position and the sun as uniforms.
 ```
 
 </details>
@@ -628,7 +646,9 @@ Is a look missing? A new term takes five steps, and [CONTRIBUTING.md](CONTRIBUTI
 
 ## Credits
 
-Four of the shaders started as ports of the OpenGL shaders from Dennis's computer graphics final: fBm Terrain, Toon / Cel Shading, Phong + Attenuation and Cubemap Skybox. Mistakes in their math were fixed here. [What each one does](CONTRIBUTING.md#the-four-ported-shaders)
+The scene on the Shader page is rebuilt from Dennis's computer graphics final, and so are the shaders behind fBm Terrain, Toon / Cel Shading, Phong + Attenuation and Cubemap Skybox. [How it all works](CONTRIBUTING.md#the-3d-scene)
+
+The monkey is Suzanne, the test model that comes with Blender.
 
 ## License
 

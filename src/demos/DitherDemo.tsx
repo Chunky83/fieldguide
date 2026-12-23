@@ -1,9 +1,10 @@
 import { useThree } from "@react-three/fiber";
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
+import { ShaderCode } from "@/components/demo/ShaderCode";
 import { StageCanvas } from "@/components/demo/StageCanvas";
 import { useSandbox } from "@/components/sandbox/SandboxProvider";
-import { blend, hexToRgb } from "@/lib/color";
-import { ditherFragment, ditherVertex } from "@/shaders/dither";
+import { blend, hexToRgb, shaderColor } from "@/lib/color";
+import { dither } from "@/shaders/dither";
 
 const MODES = { None: 0, "Bayer 4x4": 1, Noise: 2 };
 const NUDGES: Record<string, [x: number, y: number]> = {
@@ -27,8 +28,7 @@ function Picture({ light }: { light: { x: number; y: number } }) {
     <mesh frustumCulled={false}>
       <planeGeometry args={[2, 2]} />
       <shaderMaterial
-        vertexShader={ditherVertex}
-        fragmentShader={ditherFragment}
+        {...dither}
         uniforms={{
           uLevels: { value: values.levels },
           uMode: { value: MODES[values.mode] },
@@ -36,7 +36,7 @@ function Picture({ light }: { light: { x: number; y: number } }) {
           uPixel: { value: values.pixel * ratio },
           uResolution: { value: [size.width * ratio, size.height * ratio] },
           uPointer: { value: [light.x, light.y] },
-          uInk: { value: hexToRgb(values.ink).map((channel) => channel / 255) },
+          uInk: { value: shaderColor(values.ink) },
         }}
       />
     </mesh>
@@ -92,6 +92,7 @@ export default function DitherDemo() {
           Every pixel above is one of these {levels} shades. {LESSONS[mode]}
         </p>
       </div>
+      <ShaderCode parts={{ Picture: dither }} />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import App from "@/App";
+import { specimenOrder } from "@/data/terms";
 
 function renderAt(path: string) {
   render(
@@ -24,7 +25,7 @@ describe("FieldGuide shell", () => {
 
   it("lists every term as a link and marks the open one", () => {
     const { menu } = renderAt("/t/sandbox");
-    expect(menu.getAllByRole("link")).toHaveLength(22);
+    expect(menu.getAllByRole("link")).toHaveLength(specimenOrder.length);
     expect(menu.getByRole("link", { current: "page" })).toHaveAccessibleName(/^Sandbox/);
   });
 
@@ -62,7 +63,7 @@ describe("FieldGuide shell", () => {
     await user.click(page.getByRole("link", { name: "Visual Hierarchy" }));
     expect(await screen.findByRole("heading", { name: "Visual Hierarchy" })).toBeInTheDocument();
     expect(screen.getByLabelText("Search specimens")).toHaveValue("");
-    expect(menu.getAllByRole("link")).toHaveLength(22);
+    expect(menu.getAllByRole("link")).toHaveLength(specimenOrder.length);
     expect(screen.getByRole("main")).toHaveFocus();
   });
 

@@ -48,6 +48,7 @@ const CARDS = {
   "coyote-time": { crop: [12, 84, 300], moving: true, pose: lateJump },
   "spatial-flow": { crop: [30, 48, 290] },
   sandbox: { crop: [4, 4, 338], pose: preset("Risky idea") },
+  shader: { window: DESKTOP, crop: [40, 24, 480] },
   "fresnel-shader": { crop: BALL, pose: preset("Force field") },
   dithering: { crop: [12, 45, 322], pose: preset("Handheld") },
   "pbr-material": { crop: BALL, pose: preset("Chrome") },

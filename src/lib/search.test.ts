@@ -7,7 +7,7 @@ describe("search and filter", () => {
 
   it("filters by category", () => {
     const shaders = filterSpecimens(specimens, { query: "", category: "shaders" });
-    expect(shaders.length).toBe(7);
+    expect(shaders.length).toBe(8);
     expect(shaders.every((item) => item.category === "shaders")).toBe(true);
   });
 

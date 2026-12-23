@@ -28,7 +28,17 @@ blob: sandbox({
 
 Everything inside `${...}` is highlighted in the prompt. Give a setting `view: true` when it only changes how you look at the demo. There are also `choice`, `color`, and `text` settings, and `stage` for values you change on the demo itself.
 
-Search, categories, and related links all read from `terms`. A later Blender `.glb` only needs an `assets` entry there.
+Does your demo have its own shader? Put `<ShaderCode parts={{ Shape: yourShader }} />` below the stage, and people can read and copy the code that runs.
+
+Search, categories, and related links all read from `terms`.
+
+## Keep it self-contained
+
+FieldGuide loads nothing from other sites: no fonts, pictures, models or scripts. It works without the internet, and nothing breaks when another site goes away. So put everything a page needs in this repository, or draw it in code. Only add files that you made yourself, or whose license lets anyone share them.
+
+Two checks watch this. `npm test` fails when a file in `src/` holds a web address, and `npm run test:e2e` blocks every other site.
+
+To add a 3D model, put its `.obj` file in `src/models/` and read it the way `suzanne.ts` does there.
 
 ## Check your work
 
@@ -64,13 +74,20 @@ The shell is a clean light-first reference: Inter type, hairline borders, underl
 
 Theme the shell by editing the CSS custom properties in `src/index.css` (`--fg-canvas`, `--fg-surface`, `--fg-accent`, and the light/dark overrides).
 
-## The four ported shaders
+## The 3D scene
 
-These started as ports of four OpenGL 4.1 GLSL shader pairs from Dennis's computer graphics final, the private repository `Chunky83/stress`. Mistakes in the math were fixed here. The originals still have them.
+The Shader page shows the scene from Dennis's computer graphics final. It was written in C++ and OpenGL 4.1, and all of it is rebuilt here:
 
-- **fBm Terrain**, from `shaders/fBm/`. Up to 6 octaves of value noise with Hermite smoothing, and normals from finite differences. The noise uses a whole-number (PCG) hash, which gives the same hills on every graphics card. The colors are scaled to the height the octaves can reach, then spread with `smoothstep(0.2, 0.8, h)`, so all six show.
-- **Toon / Cel Shading**, from `shaders/toon/`. `getSteppedLight` gives as many flat shades as there are layers, from shadow to full light.
-- **Phong + Attenuation**, from `shaders/basic.vert` and `shaders/basic.frag`. The light fades with an inverse-quadratic attenuation. The highlight is scaled by `dot(N, L)`, so the dark side never shines.
-- **Cubemap Skybox**, from `shaders/skybox/`. A `samplerCube`, and the `pos.xyww` trick that keeps the sky behind everything else. The camera's position is taken out of the view matrix, so you never get closer to the sky.
+- **The monkey** is Suzanne, the test model that comes with Blender, in `src/models/`.
+- **The pill** is made in code, and so is the grid on it, in `src/lib/testGrid.ts`.
+- **The sky** is painted in code, in `src/lib/cubeTexture.ts`. It colors a direction, not a pixel, so the six pictures fit together without a seam.
+- **The ground** is a flat sheet. Its hills only exist in the shader.
+
+Four of its shaders have a page of their own. They live in `src/shaders/`, and **Shader code** on each page shows the very text that runs:
+
+- **fBm Terrain**. Up to 6 octaves of value noise with Hermite smoothing, and normals from finite differences. The noise uses a whole-number (PCG) hash, which gives the same hills on every graphics card. The colors are scaled to the height the octaves can reach, then spread with `smoothstep(0.2, 0.8, h)`, so all six show.
+- **Toon / Cel Shading**. `getSteppedLight` gives as many flat shades as there are layers, from shadow to full light.
+- **Phong + Attenuation**. The light fades with an inverse-quadratic attenuation. The highlight is scaled by `dot(N, L)`, so the dark side never shines.
+- **Cubemap Skybox**. A `samplerCube`, and the `pos.xyww` trick that keeps the sky behind everything else. The camera's position is taken out of the view matrix, so you never get closer to the sky.
 
 Their live uniforms sit on the controls of each page.

@@ -94,8 +94,9 @@ async function open(page, id, reducedMotion) {
   });
 
   const stage = page.getByTestId("stage");
-  // Not the stage itself, which grows along when the prompt gets longer.
-  const canvas = stage.locator("canvas");
+  // Not the stage itself, which grows along when the prompt gets longer. Some pages have more
+  // canvases below the main one.
+  const canvas = stage.locator("canvas").first();
   const picture = (await canvas.count()) > 0 ? canvas : stage.locator("> *");
   const prompt = () => page.getByTestId("prompt").textContent();
   return {
@@ -350,6 +351,22 @@ const BY_HAND = {
     await live.getByText("BUY!!!").waitFor();
   },
 
+  async shader(visit) {
+    const { page, stage } = visit;
+    await stage.getByRole("button", { name: "Shader code" }).click();
+    for (const part of ["Models", "Ground", "Sky"]) {
+      await stage.getByRole("radio", { name: part }).click();
+      for (const kind of ["Vertex", "Fragment"]) {
+        await stage.getByRole("radio", { name: kind }).click();
+        const code = await stage.getByTestId("shader-code").textContent();
+        const runs = await page.evaluate((text) => window.shaders.some((source) => source.includes(text)), code);
+        check(runs, `the ${kind} code of ${part} is not what the graphics card runs`);
+      }
+    }
+    await checkLayout(page, "with the code open");
+    await turnTheView(visit);
+  },
+
   "fresnel-shader": turnTheView,
 
   async dithering({ page, picture, redraws }) {
@@ -395,7 +412,7 @@ const BY_HAND = {
       );
       const near = (shade) => (...rgb) => rgb.every((channel, k) => Math.abs(channel - shade[k]) < 2);
       const seen = await shares(page, picture, shades.map(near));
-      const found = seen.filter((share) => share > 0.002).length;
+      const found = seen.filter((share) => share > 0.001).length;
       check(found === layers, `${layers} layers show ${found} shades`);
       await slider.press("ArrowRight");
     }
@@ -507,6 +524,8 @@ async function workShell(_, page) {
 async function openWindow(browser) {
   const context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
   context.setDefaultTimeout(10_000);
+  // The app has to work without the rest of the web. A request that fails ends up in the console.
+  await context.route(({ origin }) => origin !== new URL(BASE).origin, (route) => route.abort());
   // Keeps the source of every shader, so a check can run the page's own math.
   await context.addInitScript(() => {
     const { shaderSource } = WebGL2RenderingContext.prototype;

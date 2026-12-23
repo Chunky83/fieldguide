@@ -1,10 +1,11 @@
-export const ditherVertex = /* glsl */ `
+export const dither = {
+  vertexShader: /* glsl */ `
 void main() {
   gl_Position = vec4(position.xy, 0.0, 1.0);
 }
-`;
+`,
 
-export const ditherFragment = /* glsl */ `
+  fragmentShader: /* glsl */ `
 uniform float uLevels;
 uniform float uMode;
 uniform float uScene;
@@ -68,4 +69,5 @@ void main() {
   float q = clamp(floor(v * (uLevels - 1.0) + t) / (uLevels - 1.0), 0.0, 1.0);
   gl_FragColor = vec4(uInk * q, 1.0);
 }
-`;
+`,
+};

@@ -5,25 +5,20 @@ import { demoModules } from "@/demos/registry";
 import { CATEGORY_ORDER } from "@/types/fieldguide";
 
 describe("specimen registry", () => {
-  it("seeds 22 specimens across 6 categories", () => {
+  it("has every specimen, across 6 categories", () => {
     const specimens = listSpecimens();
-    expect(specimens).toHaveLength(22);
-    expect(specimenOrder).toHaveLength(22);
+    expect(specimens.map((item) => item.id).sort()).toEqual([...specimenOrder].sort());
     expect(new Set(specimens.map((item) => item.category))).toEqual(
       new Set(CATEGORY_ORDER),
     );
   });
 
-  it("includes the required named specimens and shader sources", () => {
+  it("includes the required named specimens", () => {
     expect(registry.wireframe.name).toBe("Wireframe");
     expect(registry["nine-patch"].name).toBe("Nine-patch");
     expect(registry["coyote-time"].name).toBe("Coyote Time");
     expect(registry["rice-the-design"].name).toBe("Rice the Design");
     expect(registry.sandbox.name).toBe("Sandbox");
-    expect(registry["fbm-terrain"].source?.label).toBe("Chunky83/stress");
-    expect(registry["toon-cel-shading"].source?.label).toBe("Chunky83/stress");
-    expect(registry["phong-attenuation"].source?.label).toBe("Chunky83/stress");
-    expect(registry["cubemap-skybox"].source?.label).toBe("Chunky83/stress");
   });
 
   it("keeps related ids valid and prompt recipes populated", () => {
@@ -47,6 +42,7 @@ describe("specimen registry", () => {
       "coyote-time": ["coyote time"],
       "spatial-flow": ["spatial flow"],
       sandbox: ["sandbox"],
+      shader: ["shader", "vertex", "fragment"],
       "fresnel-shader": ["fresnel"],
       dithering: ["dither"],
       "pbr-material": ["pbr"],

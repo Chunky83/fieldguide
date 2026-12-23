@@ -1,4 +1,9 @@
 export const VALUE_NOISE = /* glsl */ `
+// Which land you get. Any other number makes another one.
+#ifndef SEED
+#define SEED 143968u
+#endif
+
 // PCG hash. Whole numbers come out the same on every graphics card, fract(sin(n) * 43758.5) does not.
 uint scramble(uint n) {
   n = n * 747796405u + 2891336453u;
@@ -8,8 +13,7 @@ uint scramble(uint n) {
 
 float hash(vec2 cell) {
   uvec2 at = uvec2(ivec2(cell));
-  // The added number is the seed. It only decides which land you get.
-  return float(scramble(at.x + scramble(at.y + 143968u))) / 4294967295.0;
+  return float(scramble(at.x + scramble(at.y + SEED))) / 4294967295.0;
 }
 
 float noise(vec2 p) {

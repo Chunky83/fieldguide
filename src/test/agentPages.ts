@@ -20,7 +20,9 @@ interface Step {
 // One bridge for the whole file: it has no way to be removed.
 const agent = createAgent();
 
-const look = () => agent.snapshot().filter((entry) => !entry.offPage && entry.component !== "more");
+// A long page ends with a note about the rest, and a closed section has one about what is in it.
+const NOTES = ["more", "closed"];
+const look = () => agent.snapshot().filter((entry) => !entry.offPage && !NOTES.includes(entry.component));
 
 async function run(...steps: Step[]) {
   // React's own act holds updates back until it ends, and the agent waits to see them.

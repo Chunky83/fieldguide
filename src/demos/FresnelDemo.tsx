@@ -1,11 +1,12 @@
 import { useCallback } from "react";
 import { Color } from "three";
 import { CurvePlot } from "@/components/demo/CurvePlot";
+import { ShaderCode } from "@/components/demo/ShaderCode";
 import { ShapeGeometry } from "@/components/demo/ShapeGeometry";
 import { StageCanvas } from "@/components/demo/StageCanvas";
 import { useViewPosition } from "@/components/demo/useViewPosition";
 import { useSandbox } from "@/components/sandbox/SandboxProvider";
-import { fresnelFragment, fresnelVertex } from "@/shaders/fresnel";
+import { fresnel } from "@/shaders/fresnel";
 
 const RADIANS = Math.PI / 180;
 
@@ -13,8 +14,7 @@ function FresnelMaterial({ power, base, rim }: { power: number; base: string; ri
   const view = useViewPosition();
   return (
     <shaderMaterial
-      vertexShader={fresnelVertex}
-      fragmentShader={fresnelFragment}
+      {...fresnel}
       uniforms={{
         uViewPosition: { value: view },
         uPower: { value: power },
@@ -51,6 +51,7 @@ export default function FresnelDemo() {
         The more a surface turns away from you, the more rim color it gets. Here the glow reaches
         half strength at {Math.round(halfway)}°. Raise the power and that moves closer to the edge.
       </p>
+      <ShaderCode parts={{ Shape: fresnel }} />
     </div>
   );
 }

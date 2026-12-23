@@ -5,6 +5,11 @@ export function hexToRgb(hex: string): Rgb {
   return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
 }
 
+// From 0 to 1, the way a shader counts.
+export function shaderColor(hex: string): number[] {
+  return hexToRgb(hex).map((channel) => channel / 255);
+}
+
 export function rgbToHex(rgb: Rgb): string {
   return `#${rgb.map((channel) => Math.round(channel).toString(16).padStart(2, "0")).join("")}`;
 }

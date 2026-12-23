@@ -3,21 +3,20 @@ import { useReducedMotion } from "motion/react";
 import { useCallback, useMemo, useRef } from "react";
 import { Vector3, type Mesh } from "three";
 import { CurvePlot } from "@/components/demo/CurvePlot";
+import { ShaderCode } from "@/components/demo/ShaderCode";
+import { ShapeGeometry } from "@/components/demo/ShapeGeometry";
 import { StageCanvas } from "@/components/demo/StageCanvas";
 import { useViewPosition } from "@/components/demo/useViewPosition";
 import { useSandbox } from "@/components/sandbox/SandboxProvider";
-import { hexToRgb } from "@/lib/color";
-import { phongFragment, phongVertex } from "@/shaders/phong";
+import { shaderColor } from "@/lib/color";
+import { phong } from "@/shaders/phong";
 
 const FARTHEST = 12;
 const LAMP_TILT = 0.38;
 
-// This shader does its math on screen colors, so they go in without a conversion.
-const raw = (hex: string) => hexToRgb(hex).map((channel) => channel / 255);
-
-function LitBall({ moving }: { moving: boolean }) {
+function LitShape({ moving }: { moving: boolean }) {
   const { values } = useSandbox("phong-attenuation");
-  const { distance, constant, linear, quadratic, shininess } = values;
+  const { distance, constant, linear, quadratic, shininess, shape } = values;
   const view = useViewPosition();
   const light = useMemo(() => new Vector3(), []);
   const bulb = useRef<Mesh>(null);
@@ -31,22 +30,23 @@ function LitBall({ moving }: { moving: boolean }) {
 
   return (
     <>
-      <mesh>
-        <sphereGeometry args={[1.45, 96, 96]} />
+      <mesh rotation-y={0.65}>
+        <ShapeGeometry shape={shape} />
         <shaderMaterial
-          vertexShader={phongVertex}
-          fragmentShader={phongFragment}
+          {...phong}
           uniforms={{
             uViewPosition: { value: view },
             uLightPosition: { value: light },
-            uBaseColor: { value: raw("#3d78c8") },
+            uBaseColor: { value: shaderColor("#3d78c8") },
+            uTexture: { value: null },
+            uHasTexture: { value: false },
             uShininess: { value: shininess },
             uConstant: { value: constant },
             uLinear: { value: linear },
             uQuadratic: { value: quadratic },
-            uLightAmbient: { value: raw("#333333") },
-            uLightDiffuse: { value: raw("#ffffff") },
-            uLightSpecular: { value: raw("#ffffff") },
+            uLightAmbient: { value: shaderColor("#333333") },
+            uLightDiffuse: { value: shaderColor("#ffffff") },
+            uLightSpecular: { value: shaderColor("#ffffff") },
             uSpecularStrength: { value: 0.8 },
           }}
         />
@@ -61,7 +61,8 @@ function LitBall({ moving }: { moving: boolean }) {
 
 export default function PhongDemo() {
   const { values } = useSandbox("phong-attenuation");
-  const { distance, constant, linear, quadratic, orbit } = values;
+  const { distance, constant, linear, quadratic, orbit, shape } = values;
+  const name = shape === "Sphere" ? "ball" : shape.toLowerCase();
   const calm = useReducedMotion();
   const moving = orbit && !calm;
   const brightness = useCallback(
@@ -71,8 +72,8 @@ export default function PhongDemo() {
 
   return (
     <div className="flex flex-col gap-3">
-      <StageCanvas label="A ball lit by one small lamp." animated={moving}>
-        <LitBall moving={moving} />
+      <StageCanvas label={`A ${name} lit by one small lamp.`} animated={moving}>
+        <LitShape moving={moving} />
       </StageCanvas>
       <CurvePlot
         title="Brightness by distance"
@@ -86,9 +87,10 @@ export default function PhongDemo() {
       <p className="fg-note">
         The dot is where the lamp is now. {linear === 0 && quadratic === 0
           ? "With no linear or quadratic part, distance makes no difference at all, which never happens in real life."
-          : "Move the lamp away and the ball gets darker along this curve."}
+          : `Move the lamp away and the ${name} gets darker along this curve.`}
         {orbit && calm && " Your system asks for less motion, so the lamp stands still."}
       </p>
+      <ShaderCode parts={{ Shape: phong }} />
     </div>
   );
 }

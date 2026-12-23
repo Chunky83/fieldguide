@@ -22,15 +22,6 @@ export interface PromptRecipe {
   pairsWith: SpecimenId[];
 }
 
-export interface AssetBundle {
-  poster: string;
-  glb?: string;
-  textures?: string[];
-  sourceBlend?: string;
-  sizeKb: number;
-  license: string;
-}
-
 export interface TermEntry {
   id: SpecimenId;
   name: string;
@@ -45,9 +36,7 @@ export interface TermEntry {
   demo: {
     renderer: DemoRendererKind;
     module: string;
-    assets?: AssetBundle;
   };
-  source?: { label: string; url: string };
   fromPost?: boolean;
   status: "draft" | "reviewed";
 }

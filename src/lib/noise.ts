@@ -1,12 +1,15 @@
 // The same noise as `noise.glsl.ts`, so a page can draw a cut through the shader's hills.
+const SEED = 143968;
+
 function scramble(n: number) {
   n = (Math.imul(n, 747796405) + 2891336453) | 0;
   n = Math.imul((n >>> ((n >>> 28) + 4)) ^ n, 277803737);
   return ((n >>> 22) ^ n) >>> 0;
 }
 
-function hash(column: number, row: number) {
-  return scramble(column + scramble(row + 143968)) / 4294967295;
+// Looks random, from 0 to 1, but is always the same for the same place.
+export function hash(column: number, row: number) {
+  return scramble(column + scramble(row + SEED)) / 4294967295;
 }
 
 function noise(x: number, y: number) {

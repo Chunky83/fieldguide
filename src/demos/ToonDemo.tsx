@@ -1,11 +1,13 @@
 import { useCallback } from "react";
 import { Color, Vector3 } from "three";
 import { CurvePlot } from "@/components/demo/CurvePlot";
+import { ShaderCode } from "@/components/demo/ShaderCode";
+import { ShapeGeometry } from "@/components/demo/ShapeGeometry";
 import { StageCanvas } from "@/components/demo/StageCanvas";
 import { useViewPosition } from "@/components/demo/useViewPosition";
 import { useSandbox } from "@/components/sandbox/SandboxProvider";
 import { steppedLight } from "@/lib/toon";
-import { toonFragment, toonVertex } from "@/shaders/toon";
+import { toon } from "@/shaders/toon";
 
 const SMOOTH = { label: "Smooth light", curves: [(facing: number) => facing] };
 
@@ -15,14 +17,15 @@ function ToonMaterial() {
   const angle = (values.angle * Math.PI) / 180;
   return (
     <shaderMaterial
-      vertexShader={toonVertex}
-      fragmentShader={toonFragment}
+      {...toon}
       uniforms={{
         uViewPosition: { value: view },
         uNumLayers: { value: values.layers },
         uRimThreshold: { value: values.rim },
         uLightPosition: { value: new Vector3(Math.cos(angle) * 5, 2.4, Math.sin(angle) * 5) },
         uBaseColor: { value: new Color(values.base) },
+        uTexture: { value: null },
+        uHasTexture: { value: false },
         uShininess: { value: 32 },
       }}
     />
@@ -30,14 +33,14 @@ function ToonMaterial() {
 }
 
 export default function ToonDemo() {
-  const { layers } = useSandbox("toon-cel-shading").values;
+  const { layers, shape } = useSandbox("toon-cel-shading").values;
   const stepped = useCallback((facing: number) => steppedLight(facing, layers), [layers]);
 
   return (
     <div className="flex flex-col gap-3">
-      <StageCanvas label={`A knot lit in ${layers} flat shades, like a cartoon.`}>
-        <mesh>
-          <torusKnotGeometry args={[1.05, 0.38, 220, 32]} />
+      <StageCanvas label={`A ${shape.toLowerCase()} lit in ${layers} flat shades, like a cartoon.`}>
+        <mesh rotation-y={shape === "Monkey" ? 0.65 : 0} scale={1.1}>
+          <ShapeGeometry shape={shape} />
           <ToonMaterial />
         </mesh>
       </StageCanvas>
@@ -57,6 +60,7 @@ export default function ToonDemo() {
         Real light fades smoothly. The toon shader snaps it to {layers} flat shades, from shadow to
         full light. The highlight and the rim are extra steps on top.
       </p>
+      <ShaderCode parts={{ Shape: toon }} />
     </div>
   );
 }

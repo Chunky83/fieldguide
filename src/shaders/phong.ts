@@ -1,4 +1,5 @@
-export const phongVertex = /* glsl */ `
+export const phong = {
+  vertexShader: /* glsl */ `
 varying vec3 vWorldPos;
 varying vec3 vNormal;
 varying vec2 vUv;
@@ -9,12 +10,14 @@ void main() {
   vUv = uv;
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
 }
-`;
+`,
 
-export const phongFragment = /* glsl */ `
+  fragmentShader: /* glsl */ `
 uniform vec3 uViewPosition;
 uniform vec3 uLightPosition;
 uniform vec3 uBaseColor;
+uniform sampler2D uTexture;
+uniform bool uHasTexture;
 uniform float uShininess;
 uniform float uConstant;
 uniform float uLinear;
@@ -29,7 +32,7 @@ varying vec3 vNormal;
 varying vec2 vUv;
 
 void main() {
-  vec3 baseColor = uBaseColor;
+  vec3 baseColor = uHasTexture ? texture2D(uTexture, vUv).rgb : uBaseColor;
   vec3 normal = normalize(vNormal);
   vec3 lightDir = normalize(uLightPosition - vWorldPos);
   vec3 viewDir = normalize(uViewPosition - vWorldPos);
@@ -47,4 +50,5 @@ void main() {
   vec3 result = (ambient + diffuse + specular) * attenuation;
   gl_FragColor = vec4(result, 1.0);
 }
-`;
+`,
+};
