@@ -10,10 +10,16 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { setConsoleFunction } from "three";
 import { useSandboxState } from "@/components/sandbox/SandboxProvider";
 import { readableOn } from "@/lib/color";
 import { detectWebGL } from "@/lib/webgl";
 import { cn } from "cn";
+
+// React Three Fiber 9 makes a clock that three.js has retired. Version 10 won't, and then this can go.
+setConsoleFunction((type, message, ...rest) => {
+  if (!message.startsWith("THREE.Clock: This module")) console[type](message, ...rest);
+});
 
 export type OrbitHandle = ComponentRef<typeof OrbitControls>;
 

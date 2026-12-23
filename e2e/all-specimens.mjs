@@ -538,13 +538,17 @@ async function runJobs(context) {
   for (let job = queue.shift(); job; job = queue.shift()) {
     const [id, work] = job;
     const page = await context.newPage();
-    const errors = [];
-    page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
-    page.on("pageerror", (error) => errors.push(error.message));
+    const complaints = [];
+    page.on("console", (message) => {
+      if (!["error", "warning"].includes(message.type())) return;
+      // Motion points out that the test asked for less motion.
+      if (!message.text().startsWith("You have Reduced Motion enabled")) complaints.push(message.text());
+    });
+    page.on("pageerror", (error) => complaints.push(error.message));
     const clock = Date.now();
     try {
       const summary = await work(id, page);
-      check(errors.length === 0, `the console says: ${errors.join(" | ")}`);
+      check(complaints.length === 0, `the console says: ${complaints.join(" | ")}`);
       console.log(`ok    ${id} (${summary}, ${((Date.now() - clock) / 1000).toFixed(1)}s)`);
     } catch (error) {
       failures++;
