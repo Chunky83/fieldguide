@@ -1,57 +1,55 @@
-import { OrbitControls } from "@react-three/drei";
-import { useFrame, useThree } from "@react-three/fiber";
-import { useMemo, useRef, useState } from "react";
-import * as THREE from "three";
-import { ParamSlider } from "@/components/demo/ParamSlider";
+import { useCallback } from "react";
+import { Color } from "three";
+import { CurvePlot } from "@/components/demo/CurvePlot";
+import { ShapeGeometry } from "@/components/demo/ShapeGeometry";
 import { StageCanvas } from "@/components/demo/StageCanvas";
+import { useViewPosition } from "@/components/demo/useViewPosition";
+import { useSandbox } from "@/components/sandbox/SandboxProvider";
 import { fresnelFragment, fresnelVertex } from "@/shaders/fresnel";
 
-function FresnelMesh({ power }: { power: number }) {
-  const material = useRef<THREE.ShaderMaterial>(null);
-  const { camera } = useThree();
-  const uniforms = useMemo(
-    () => ({
-      uViewPosition: { value: new THREE.Vector3() },
-      uPower: { value: power },
-      uBaseColor: { value: new THREE.Color("#1d4ed8") },
-      uRimColor: { value: new THREE.Color("#bfdbfe") },
-    }),
-    [power],
-  );
+const RADIANS = Math.PI / 180;
 
-  useFrame(() => {
-    if (!material.current) return;
-    material.current.uniforms.uViewPosition.value.copy(camera.position);
-    material.current.uniforms.uPower.value = power;
-  });
-
+function FresnelMaterial({ power, base, rim }: { power: number; base: string; rim: string }) {
+  const view = useViewPosition();
   return (
-    <mesh>
-      <sphereGeometry args={[1.2, 64, 64]} />
-      <shaderMaterial
-        ref={material}
-        vertexShader={fresnelVertex}
-        fragmentShader={fresnelFragment}
-        uniforms={uniforms}
-      />
-    </mesh>
+    <shaderMaterial
+      vertexShader={fresnelVertex}
+      fragmentShader={fresnelFragment}
+      uniforms={{
+        uViewPosition: { value: view },
+        uPower: { value: power },
+        uBaseColor: { value: new Color(base) },
+        uRimColor: { value: new Color(rim) },
+      }}
+    />
   );
 }
 
 export default function FresnelDemo() {
-  const [power, setPower] = useState(3);
+  const { values } = useSandbox("fresnel-shader");
+  const { power, shape } = values;
+  const glow = useCallback((angle: number) => (1 - Math.cos(angle * RADIANS)) ** power, [power]);
+  const halfway = Math.acos(1 - 0.5 ** (1 / power)) / RADIANS;
+
   return (
-    <div className="flex flex-col gap-3" data-testid="fresnel-demo">
-      <ParamSlider label="Fresnel power" value={power} min={0.5} max={8} step={0.1} onChange={setPower} />
-      <StageCanvas
-        fallbackTitle="Fresnel Shader"
-        fallbackDetail="The Fresnel rim needs WebGL so glancing angles can brighten the sphere."
-      >
-        <FresnelMesh power={power} />
-        <OrbitControls enablePan={false} />
+    <div className="flex flex-col gap-3">
+      <StageCanvas label={`A ${shape.toLowerCase()} that glows where its surface turns away.`}>
+        <mesh>
+          <ShapeGeometry shape={shape} />
+          <FresnelMaterial {...values} />
+        </mesh>
       </StageCanvas>
-      <p className="text-sm text-[var(--fg-secondary)]">
-        Fresnel shader: rim intensity is pow(1.0 - dot(normal, viewDir), {power.toFixed(1)}). Orbit the sphere to see glancing angles brighten, and drag the power slider to tighten the rim.
+      <CurvePlot
+        title="Glow by viewing angle"
+        curve={glow}
+        domain={[0, 90]}
+        max={1}
+        ends={["Facing you", "Turned fully away"]}
+        read={(angle, value) => `${Math.round(angle)}° away: ${Math.round(value * 100)}% glow`}
+      />
+      <p className="fg-note">
+        The more a surface turns away from you, the more rim color it gets. Here the glow reaches
+        half strength at {Math.round(halfway)}°. Raise the power and that moves closer to the edge.
       </p>
     </div>
   );

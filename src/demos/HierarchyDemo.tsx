@@ -1,67 +1,119 @@
-import { useState } from "react";
-import { ParamSlider } from "@/components/demo/ParamSlider";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import type { ReactNode } from "react";
+import { Verdict } from "@/components/demo/Verdict";
+import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { readingOrder } from "@/lib/hierarchy";
+import { cn } from "cn";
+
+const BODY = 15;
+const SUPPORT = {
+  Full: { color: "#111827", strength: 1 },
+  Softer: { color: "#374151", strength: 0.85 },
+  Muted: { color: "#646b78", strength: 0.7 },
+};
 
 export default function HierarchyDemo() {
-  const [scale, setScale] = useState(1.6);
-  const [weight, setWeight] = useState(600);
-  const [squint, setSquint] = useState(false);
-  const [hover, setHover] = useState(false);
+  const { headline, scale, weight, support, single, squint } = useSandbox("visual-hierarchy").values;
+  const { color, strength } = SUPPORT[support];
+  const { names, clear } = readingOrder([
+    { name: "headline", fontSize: BODY * scale, weight, strength: 1 },
+    { name: "text", fontSize: BODY, weight: 400, strength },
+    { name: "date", fontSize: 13, weight: 400, strength },
+    { name: "main button", fontSize: 14, weight: 500, strength: 1, filled: true },
+    { name: "other button", fontSize: 14, weight: 500, strength: single ? strength : 1, filled: !single },
+  ]);
+  const place = (name: string) => names.indexOf(name) + 1;
+  const wins = names[0] === "headline" && clear;
 
   return (
-    <div className="flex flex-col gap-3" data-testid="hierarchy-demo">
-      <ParamSlider
-        label="Size contrast"
-        value={scale}
-        min={1}
-        max={2.4}
-        step={0.1}
-        unit="x"
-        onChange={setScale}
-      />
-      <ParamSlider
-        label="Headline weight"
-        value={weight}
-        min={400}
-        max={700}
-        step={100}
-        onChange={setWeight}
-      />
-      <div className="flex items-center gap-2">
-        <Switch checked={squint} onCheckedChange={setSquint} id="squint" />
-        <Label htmlFor="squint">Squint test</Label>
-      </div>
+    <div className="flex flex-col gap-3">
       <div
-        className="rounded-xl border border-[var(--fg-border)] bg-[var(--fg-surface)] p-5"
-        style={{ filter: squint ? "blur(2.4px)" : "none" }}
+        role="img"
+        aria-label={`A small card. The eye goes to these in order: ${names.join(", ")}.`}
+        className="flex min-h-72 flex-col items-center justify-center rounded-xl border border-[var(--fg-border-strong)] bg-white px-5 py-7 text-[#111827]"
       >
-        <h3
-          style={{ fontSize: `${12 * scale}px`, fontWeight: weight }}
-          className="text-[var(--fg-text)]"
-        >
-          Launch week
-        </h3>
-        <p className="mt-2 text-sm text-[var(--fg-secondary)]">
-          Three tasks need review before Friday.
-        </p>
-        <p className="mt-1 text-xs text-[var(--fg-muted)]">Updated 2 hours ago</p>
-        <div className="mt-5 flex items-center gap-4">
-          <button
-            type="button"
-            onPointerEnter={() => setHover(true)}
-            onPointerLeave={() => setHover(false)}
-            className="rounded-lg bg-[var(--fg-accent)] px-3 py-1.5 text-sm text-white transition-transform"
-            style={{ transform: hover ? "scale(1.04)" : "scale(1)" }}
-          >
-            Review now
-          </button>
-          <span className="text-sm text-[var(--fg-muted)]">Later</span>
+        <div className="flex w-full max-w-md flex-col gap-3">
+          <Ranked place={place("headline")} squint={squint}>
+            <span
+              className="block leading-tight tracking-tight text-balance [overflow-wrap:anywhere]"
+              style={{ fontSize: BODY * scale, fontWeight: weight }}
+            >
+              {headline || "Your headline"}
+            </span>
+          </Ranked>
+          <Ranked place={place("text")} squint={squint}>
+            <span className="block" style={{ fontSize: BODY, color }}>
+              Three tasks need a review before Friday.
+            </span>
+          </Ranked>
+          <Ranked place={place("date")} squint={squint}>
+            <span className="block text-[13px]" style={{ color }}>
+              Updated 2 hours ago
+            </span>
+          </Ranked>
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-3">
+            <Ranked place={place("main button")} squint={squint}>
+              <SampleButton filled>Review now</SampleButton>
+            </Ranked>
+            <Ranked place={place("other button")} squint={squint}>
+              <SampleButton filled={!single} color={color}>
+                Remind me
+              </SampleButton>
+            </Ranked>
+          </div>
         </div>
       </div>
-      <p className="text-sm text-[var(--fg-secondary)]">
-        Visual hierarchy comes from size, weight, contrast and spacing. Raise size contrast or weight and the headline leads. The squint test blurs the details so only the ranking remains.
-      </p>
+      <Verdict ok={wins}>
+        {wins
+          ? "The headline clearly wins, so people know where to start. The numbers estimate what the eye reads first."
+          : names[0] === "headline"
+            ? "The headline comes first, but only just. Make it bigger or bolder, or quiet the rest down."
+            : single
+              ? "The button beats the headline, so people see what to press before they know why."
+              : "Two buttons in the same color fight for attention, and the headline loses to both."}
+      </Verdict>
     </div>
+  );
+}
+
+function Ranked({ place, squint, children }: { place: number; squint: boolean; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span
+        className={cn(
+          "flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums transition-colors",
+          place === 1 ? "bg-[#c2410c] text-white" : "bg-[#eceef1] text-[#555d6b]",
+        )}
+      >
+        {place}
+      </span>
+      <span
+        className="min-w-0 transition-[filter] duration-300"
+        style={{ filter: squint ? "blur(4.5px)" : "blur(0)" }}
+      >
+        {children}
+      </span>
+    </div>
+  );
+}
+
+function SampleButton({
+  filled,
+  color,
+  children,
+}: {
+  filled?: boolean;
+  color?: string;
+  children: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-block rounded-lg px-3.5 py-2 text-sm font-medium",
+        filled ? "bg-[#2563eb] text-white" : "px-0",
+      )}
+      style={filled ? undefined : { color }}
+    >
+      {children}
+    </span>
   );
 }

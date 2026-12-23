@@ -1,12 +1,13 @@
 import * as THREE from "three";
 
-export type SkyMood = "day" | "dusk" | "night";
+// Every side fades from `top` to `bottom`, so the edges of the box disappear.
+export const SKIES = {
+  Day: { top: "#2f7de1", bottom: "#cfe8ff", stars: false },
+  Dusk: { top: "#2b2a63", bottom: "#f08a5d", stars: false },
+  Night: { top: "#05070f", bottom: "#1b2f5c", stars: true },
+} as const;
 
-const MOODS: Record<SkyMood, { top: string; bottom: string; star: boolean }> = {
-  day: { top: "#3b82f6", bottom: "#93c5fd", star: false },
-  dusk: { top: "#1e3a8a", bottom: "#3b82f6", star: false },
-  night: { top: "#0b1220", bottom: "#1e3a8a", star: true },
-};
+export type SkyMood = keyof typeof SKIES;
 
 function paintFace(label: string, mood: SkyMood) {
   const canvas = document.createElement("canvas");
@@ -14,13 +15,13 @@ function paintFace(label: string, mood: SkyMood) {
   canvas.height = 256;
   const ctx = canvas.getContext("2d");
   if (!ctx) return canvas;
-  const palette = MOODS[mood];
+  const palette = SKIES[mood];
   const gradient = ctx.createLinearGradient(0, 0, 0, 256);
-  gradient.addColorStop(0, palette.top);
-  gradient.addColorStop(1, palette.bottom);
+  gradient.addColorStop(0, label === "-Y" ? palette.bottom : palette.top);
+  gradient.addColorStop(1, label === "+Y" ? palette.top : palette.bottom);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 256, 256);
-  if (palette.star) {
+  if (palette.stars && label !== "-Y") {
     ctx.fillStyle = "#f4f4f5";
     for (let i = 0; i < 40; i++) {
       ctx.fillRect((i * 47) % 256, (i * 91) % 256, 2, 2);
@@ -48,6 +49,5 @@ export function createProceduralCubemap(mood: SkyMood) {
   );
   const texture = new THREE.CubeTexture(faces);
   texture.needsUpdate = true;
-  texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }

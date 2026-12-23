@@ -1,68 +1,57 @@
-import { OrbitControls } from "@react-three/drei";
-import { useFrame, useThree } from "@react-three/fiber";
-import { useMemo, useRef, useState } from "react";
-import * as THREE from "three";
-import { ParamSlider } from "@/components/demo/ParamSlider";
+import { useFrame } from "@react-three/fiber";
+import { useReducedMotion } from "motion/react";
+import { useCallback, useMemo, useRef } from "react";
+import { Vector3, type Mesh } from "three";
+import { CurvePlot } from "@/components/demo/CurvePlot";
 import { StageCanvas } from "@/components/demo/StageCanvas";
+import { useViewPosition } from "@/components/demo/useViewPosition";
+import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { hexToRgb } from "@/lib/color";
 import { phongFragment, phongVertex } from "@/shaders/phong";
 
-function PhongMesh({
-  distance,
-  constant,
-  linear,
-  quadratic,
-}: {
-  distance: number;
-  constant: number;
-  linear: number;
-  quadratic: number;
-}) {
-  const material = useRef<THREE.ShaderMaterial>(null);
-  const light = useRef<THREE.Mesh>(null);
-  const { camera } = useThree();
-  const uniforms = useMemo(
-    () => ({
-      uViewPosition: { value: new THREE.Vector3() },
-      uLightPosition: { value: new THREE.Vector3(distance, distance * 0.6, distance) },
-      uBaseColor: { value: new THREE.Color("#3d78c8") },
-      uShininess: { value: 32 },
-      uConstant: { value: constant },
-      uLinear: { value: linear },
-      uQuadratic: { value: quadratic },
-      uLightAmbient: { value: new THREE.Color("#333333") },
-      uLightDiffuse: { value: new THREE.Color("#ffffff") },
-      uLightSpecular: { value: new THREE.Color("#ffffff") },
-      uSpecularStrength: { value: 0.8 },
-    }),
-    [distance, constant, linear, quadratic],
-  );
+const FARTHEST = 12;
 
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime * 0.4;
-    const pos = new THREE.Vector3(Math.cos(t) * distance, 1.6, Math.sin(t) * distance);
-    if (material.current) {
-      material.current.uniforms.uViewPosition.value.copy(camera.position);
-      material.current.uniforms.uLightPosition.value.copy(pos);
-      material.current.uniforms.uConstant.value = constant;
-      material.current.uniforms.uLinear.value = linear;
-      material.current.uniforms.uQuadratic.value = quadratic;
-    }
-    light.current?.position.copy(pos);
+// This shader does its math on screen colors, so they go in without a conversion.
+const raw = (hex: string) => hexToRgb(hex).map((channel) => channel / 255);
+
+function LitBall({ moving }: { moving: boolean }) {
+  const { values } = useSandbox("phong-attenuation");
+  const { distance, constant, linear, quadratic, shininess } = values;
+  const view = useViewPosition();
+  const light = useMemo(() => new Vector3(), []);
+  const bulb = useRef<Mesh>(null);
+  const angle = useRef(0.9);
+
+  useFrame((_, seconds) => {
+    if (moving) angle.current += Math.min(seconds, 0.05) * 0.4;
+    light.set(Math.cos(angle.current) * distance, 1.6, Math.sin(angle.current) * distance);
+    bulb.current?.position.copy(light);
   });
 
   return (
     <>
       <mesh>
-        <sphereGeometry args={[1.15, 64, 64]} />
+        <sphereGeometry args={[1.45, 96, 96]} />
         <shaderMaterial
-          ref={material}
           vertexShader={phongVertex}
           fragmentShader={phongFragment}
-          uniforms={uniforms}
+          uniforms={{
+            uViewPosition: { value: view },
+            uLightPosition: { value: light },
+            uBaseColor: { value: raw("#3d78c8") },
+            uShininess: { value: shininess },
+            uConstant: { value: constant },
+            uLinear: { value: linear },
+            uQuadratic: { value: quadratic },
+            uLightAmbient: { value: raw("#333333") },
+            uLightDiffuse: { value: raw("#ffffff") },
+            uLightSpecular: { value: raw("#ffffff") },
+            uSpecularStrength: { value: 0.8 },
+          }}
         />
       </mesh>
-      <mesh ref={light}>
-        <sphereGeometry args={[0.08, 16, 16]} />
+      <mesh ref={bulb}>
+        <sphereGeometry args={[0.1, 16, 16]} />
         <meshBasicMaterial color="#fbbf24" />
       </mesh>
     </>
@@ -70,30 +59,34 @@ function PhongMesh({
 }
 
 export default function PhongDemo() {
-  const [distance, setDistance] = useState(4);
-  const [constant, setConstant] = useState(1);
-  const [linear, setLinear] = useState(0.09);
-  const [quadratic, setQuadratic] = useState(0.032);
-  const attenuation = 1 / (constant + linear * distance + quadratic * distance * distance);
+  const { values } = useSandbox("phong-attenuation");
+  const { distance, constant, linear, quadratic, orbit } = values;
+  const calm = useReducedMotion();
+  const moving = orbit && !calm;
+  const brightness = useCallback(
+    (d: number) => 1 / (constant + linear * d + quadratic * d * d),
+    [constant, linear, quadratic],
+  );
 
   return (
-    <div className="flex flex-col gap-3" data-testid="phong-demo">
-      <ParamSlider label="Light distance" value={distance} min={1.5} max={12} step={0.1} onChange={setDistance} />
-      <ParamSlider label="Constant" value={constant} min={0.1} max={2} step={0.05} onChange={setConstant} />
-      <ParamSlider label="Linear" value={linear} min={0} max={0.4} step={0.01} onChange={setLinear} />
-      <ParamSlider label="Quadratic" value={quadratic} min={0} max={0.2} step={0.001} onChange={setQuadratic} />
-      <p className="font-mono text-xs text-[var(--fg-muted)]">
-        attenuation ≈ {attenuation.toFixed(3)} at the current light distance
-      </p>
-      <StageCanvas
-        fallbackTitle="Phong + Attenuation"
-        fallbackDetail="The Phong specimen needs WebGL to show ambient, diffuse, specular and inverse-quadratic falloff."
-      >
-        <PhongMesh distance={distance} constant={constant} linear={linear} quadratic={quadratic} />
-        <OrbitControls enablePan={false} />
+    <div className="flex flex-col gap-3">
+      <StageCanvas label="A ball lit by one small lamp." animated={moving}>
+        <LitBall moving={moving} />
       </StageCanvas>
-      <p className="text-sm text-[var(--fg-secondary)]">
-        Phong lighting is ambient + diffuse + specular, then multiplied by attenuation 1 / (constant + linear × d + quadratic × d²). The yellow point light orbits so distance falloff stays visible.
+      <CurvePlot
+        title="Brightness by distance"
+        curve={brightness}
+        domain={[0, FARTHEST]}
+        max={1}
+        ends={["At the lamp", `${FARTHEST} units away`]}
+        marker={distance}
+        read={(d, value) => `At ${d.toFixed(1)} units: ${Math.round(value * 100)}% of the light`}
+      />
+      <p className="fg-note">
+        The dot is where the lamp is now. {linear === 0 && quadratic === 0
+          ? "With no linear or quadratic part, distance makes no difference at all, which never happens in real life."
+          : "Move the lamp away and the ball gets darker along this curve."}
+        {orbit && calm && " Your system asks for less motion, so the lamp stands still."}
       </p>
     </div>
   );

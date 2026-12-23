@@ -1,15 +1,16 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import App from "@/App";
 
 function renderAt(path: string) {
-  return render(
+  render(
     <MemoryRouter initialEntries={[path]}>
       <App />
     </MemoryRouter>,
   );
+  return { menu: within(screen.getByRole("navigation", { name: "Specimen list" })) };
 }
 
 describe("FieldGuide shell", () => {
@@ -18,15 +19,33 @@ describe("FieldGuide shell", () => {
     expect(await screen.findByRole("heading", { name: "Wireframe" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "FieldGuide" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copy prompt" })).toBeInTheDocument();
-    expect(screen.queryByText("FG-01")).not.toBeInTheDocument();
+    expect(document.title).toBe("Wireframe · FieldGuide");
+  });
+
+  it("lists every term as a link and marks the open one", () => {
+    const { menu } = renderAt("/t/sandbox");
+    expect(menu.getAllByRole("link")).toHaveLength(22);
+    expect(menu.getByRole("link", { current: "page" })).toHaveAccessibleName(/^Sandbox/);
   });
 
   it("filters the specimen list by search", async () => {
     const user = userEvent.setup();
-    renderAt("/t/wireframe");
+    const { menu } = renderAt("/t/wireframe");
     await user.type(screen.getByLabelText("Search specimens"), "skybox");
-    expect(await screen.findByRole("button", { name: /Cubemap Skybox/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Nine-patch/ })).not.toBeInTheDocument();
+    expect(await menu.findByRole("link", { name: /Cubemap Skybox/ })).toBeInTheDocument();
+    expect(menu.queryByRole("link", { name: /Nine-patch/ })).not.toBeInTheDocument();
+  });
+
+  it("filters by category, and says so when nothing matches", async () => {
+    const user = userEvent.setup();
+    const { menu } = renderAt("/t/wireframe");
+    await user.click(screen.getByRole("radio", { name: "Motion 2" }));
+    expect(menu.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/t/spring-physics",
+      "/t/easing-curve",
+    ]);
+    await user.type(screen.getByLabelText("Search specimens"), "zzzz");
+    expect(menu.getByText(/Nothing matches/)).toBeInTheDocument();
   });
 
   it("explains an unknown specimen slug", async () => {
@@ -35,12 +54,16 @@ describe("FieldGuide shell", () => {
     expect(screen.getByRole("heading", { name: "Wireframe" })).toBeInTheDocument();
   });
 
-  it("opens a related specimen from the detail stage", async () => {
+  it("opens a related term, clears the filters and moves focus to the new page", async () => {
     const user = userEvent.setup();
-    renderAt("/t/wireframe");
-    const related = await screen.findByRole("button", { name: /^Visual Hierarchy$/ });
-    await user.click(related);
+    const { menu } = renderAt("/t/wireframe");
+    await user.type(screen.getByLabelText("Search specimens"), "wireframe");
+    const page = within(screen.getByRole("main"));
+    await user.click(page.getByRole("link", { name: "Visual Hierarchy" }));
     expect(await screen.findByRole("heading", { name: "Visual Hierarchy" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Search specimens")).toHaveValue("");
+    expect(menu.getAllByRole("link")).toHaveLength(22);
+    expect(screen.getByRole("main")).toHaveFocus();
   });
 
   it("names affordance and signifiers on the affordance specimen", async () => {
@@ -48,6 +71,6 @@ describe("FieldGuide shell", () => {
     expect(await screen.findByRole("heading", { name: "Affordance" })).toBeInTheDocument();
     expect(screen.getByText(/An affordance is an action/)).toBeInTheDocument();
     expect(screen.getByText(/Signifiers are the perceivable cues/)).toBeInTheDocument();
-    expect(screen.getByText(/Separate affordance from signifiers/)).toBeInTheDocument();
+    expect(screen.getByTestId("prompt")).toHaveTextContent(/Separate affordance from signifiers/);
   });
 });

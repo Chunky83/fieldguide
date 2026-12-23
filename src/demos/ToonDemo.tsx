@@ -1,75 +1,63 @@
-import { OrbitControls } from "@react-three/drei";
-import { useFrame, useThree } from "@react-three/fiber";
-import { useMemo, useRef, useState } from "react";
-import * as THREE from "three";
-import { ParamSlider } from "@/components/demo/ParamSlider";
+import { useCallback } from "react";
+import { Color, Vector3 } from "three";
+import { CurvePlot } from "@/components/demo/CurvePlot";
 import { StageCanvas } from "@/components/demo/StageCanvas";
+import { useViewPosition } from "@/components/demo/useViewPosition";
+import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { shadeCount, steppedLight } from "@/lib/toon";
 import { toonFragment, toonVertex } from "@/shaders/toon";
 
-function ToonMesh({
-  numLayers,
-  rimThreshold,
-  lightAngle,
-}: {
-  numLayers: number;
-  rimThreshold: number;
-  lightAngle: number;
-}) {
-  const material = useRef<THREE.ShaderMaterial>(null);
-  const { camera } = useThree();
-  const uniforms = useMemo(
-    () => ({
-      uViewPosition: { value: new THREE.Vector3() },
-      uNumLayers: { value: numLayers },
-      uRimThreshold: { value: rimThreshold },
-      uLightPosition: { value: new THREE.Vector3(4, 3, 4) },
-      uBaseColor: { value: new THREE.Color("#c84a32") },
-      uShininess: { value: 32 },
-    }),
-    [numLayers, rimThreshold],
-  );
+const SMOOTH = { label: "Smooth light", curves: [(facing: number) => facing] };
 
-  useFrame(() => {
-    if (!material.current) return;
-    const rad = (lightAngle * Math.PI) / 180;
-    material.current.uniforms.uViewPosition.value.copy(camera.position);
-    material.current.uniforms.uNumLayers.value = numLayers;
-    material.current.uniforms.uRimThreshold.value = rimThreshold;
-    material.current.uniforms.uLightPosition.value.set(Math.cos(rad) * 5, 2.4, Math.sin(rad) * 5);
-  });
-
+function ToonMaterial() {
+  const { values } = useSandbox("toon-cel-shading");
+  const view = useViewPosition();
+  const angle = (values.angle * Math.PI) / 180;
   return (
-    <mesh>
-      <torusKnotGeometry args={[1.05, 0.34, 180, 24]} />
-      <shaderMaterial
-        ref={material}
-        vertexShader={toonVertex}
-        fragmentShader={toonFragment}
-        uniforms={uniforms}
-      />
-    </mesh>
+    <shaderMaterial
+      vertexShader={toonVertex}
+      fragmentShader={toonFragment}
+      uniforms={{
+        uViewPosition: { value: view },
+        uNumLayers: { value: values.layers },
+        uRimThreshold: { value: values.rim },
+        uLightPosition: { value: new Vector3(Math.cos(angle) * 5, 2.4, Math.sin(angle) * 5) },
+        uBaseColor: { value: new Color(values.base) },
+        uShininess: { value: 32 },
+      }}
+    />
   );
 }
 
 export default function ToonDemo() {
-  const [numLayers, setNumLayers] = useState(3);
-  const [rimThreshold, setRimThreshold] = useState(0.7);
-  const [lightAngle, setLightAngle] = useState(40);
+  const { layers } = useSandbox("toon-cel-shading").values;
+  const stepped = useCallback((facing: number) => steppedLight(facing, layers), [layers]);
+  const shades = shadeCount(layers);
 
   return (
-    <div className="flex flex-col gap-3" data-testid="toon-demo">
-      <ParamSlider label="numLayers" value={numLayers} min={2} max={6} step={1} onChange={setNumLayers} />
-      <ParamSlider label="Rim threshold" value={rimThreshold} min={0.3} max={0.95} step={0.01} onChange={setRimThreshold} />
-      <ParamSlider label="Light angle" value={lightAngle} min={0} max={360} step={1} unit="deg" onChange={setLightAngle} />
-      <StageCanvas
-        fallbackTitle="Toon / Cel Shading"
-        fallbackDetail="The ported toon shader needs WebGL to step diffuse light, specular and rim lighting."
-      >
-        <ToonMesh numLayers={numLayers} rimThreshold={rimThreshold} lightAngle={lightAngle} />
-        <OrbitControls enablePan={false} />
+    <div className="flex flex-col gap-3">
+      <StageCanvas label={`A knot lit in ${shades} flat shades, like a cartoon.`}>
+        <mesh>
+          <torusKnotGeometry args={[1.05, 0.38, 220, 32]} />
+          <ToonMaterial />
+        </mesh>
       </StageCanvas>
-      <p className="text-sm text-[var(--fg-secondary)]">
-        Toon / cel shading: diffuse light is quantized into {numLayers} bands, specular is stepped, and the rim appears where 1.0 - dot(V, N) passes {rimThreshold.toFixed(2)}. Orbit the knot and move the light angle.
+      <CurvePlot
+        title="Light on the surface"
+        curve={stepped}
+        label="Toon light"
+        compare={SMOOTH}
+        domain={[0, 1]}
+        max={1}
+        ends={["Turned away from the light", "Facing the light"]}
+        read={(facing, value) =>
+          `${Math.round(facing * 100)}% light becomes ${Math.round(value * 100)}%`
+        }
+      />
+      <p className="fg-note">
+        Real light fades smoothly. The toon shader snaps it to {shades} flat shades
+        {layers > 2 && `, one fewer than the ${layers} layers you set, because its brightest step is never reached`}
+        . The highlight and the rim are extra steps on top.
       </p>
     </div>
   );

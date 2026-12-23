@@ -1,0 +1,662 @@
+import type { SpecimenId } from "@/data/terms";
+import { countSizes, type TileSize } from "@/lib/bento";
+import { hslToHex } from "@/lib/color";
+import { describeEasing } from "@/lib/easing";
+import { describeMaterial } from "@/lib/material";
+import {
+  choice,
+  color,
+  live,
+  range,
+  sandbox,
+  stage,
+  text,
+  toggle,
+  type Sandbox,
+} from "@/lib/params";
+import { springFeel } from "@/lib/spring";
+import { weakestColor } from "@/lib/terminal";
+import { shadeCount } from "@/lib/toon";
+import { leadBlock } from "@/lib/wireframe";
+
+const list = new Intl.ListFormat("en-GB");
+const EVEN_GRID: TileSize[] = ["1x1", "1x1", "1x1", "1x1", "1x1", "1x1"];
+const BENTO: TileSize[] = ["2x2", "1x1", "1x1", "1x2", "1x2", "2x1"];
+
+// 0 degrees is from the right.
+function lightFrom(degrees: number) {
+  const names = ["the right", "the top right", "above", "the top left", "the left", "the bottom left", "below", "the bottom right"];
+  return names[Math.round(degrees / 45) % 8];
+}
+
+// One entry per term. Its settings draw the panel, drive the demo and fill in the prompt, so the
+// three can't disagree. Wrap every value that follows a setting in ${...}.
+export const sandboxes = {
+  wireframe: sandbox({
+    params: {
+      screen: choice("Screen", ["Dashboard", "Product", "Sign-up"], "Dashboard"),
+      fidelity: choice("Fidelity", ["Lo-fi", "Mid-fi", "Hi-fi"], "Mid-fi", {
+        hint: "How finished it looks. The layout never moves.",
+      }),
+      notes: toggle("Numbered notes", true, { hint: "Marks what matters, in reading order." }),
+      lead: stage("Main thing on the screen", "action", "title"),
+    },
+    presets: {
+      "First sketch": { fidelity: "Lo-fi", notes: false },
+      "Ready to discuss": { fidelity: "Mid-fi", notes: true },
+      "Final mockup": { fidelity: "Hi-fi", notes: false },
+    },
+    prompt: (v) => {
+      const kind = {
+        "Lo-fi": live`a ${"low-fidelity wireframe"} of the ${v.screen.toLowerCase()} screen: ${"plain boxes and lines, no real text, no color"}`,
+        "Mid-fi": live`a ${"mid-fidelity wireframe"} of the ${v.screen.toLowerCase()} screen: ${"grayscale, real labels, no color"}`,
+        "Hi-fi": live`a ${"high-fidelity mockup"} of the ${v.screen.toLowerCase()} screen: ${"final color, type, spacing and real content"}`,
+      }[v.fidelity];
+      const lead = leadBlock(v.screen, v.lead).name;
+      return v.notes
+        ? live`Create ${kind}, ${"with numbered annotations"} in reading order. Make the ${lead} the main thing on the screen.`
+        : live`Create ${kind}, ${"without annotations"}. Make the ${lead} the main thing on the screen.`;
+    },
+  }),
+
+  "visual-hierarchy": sandbox({
+    params: {
+      headline: text("Headline text", "Launch week", { maxLength: 32 }),
+      scale: range("Headline size", {
+        min: 1,
+        max: 2.4,
+        step: 0.1,
+        initial: 1.6,
+        unit: "x",
+        hint: "Compared with the body text.",
+      }),
+      weight: range("Headline weight", { min: 400, max: 700, step: 100, initial: 600 }),
+      support: choice("Supporting text", ["Full", "Softer", "Muted"], "Muted", {
+        hint: "Every step stays readable at 4.5 to 1.",
+      }),
+      single: toggle("One main button", true, { hint: "Off gives both buttons the same color." }),
+      squint: toggle("Squint test", false, { view: true, hint: "Blurs the detail so only the order is left." }),
+    },
+    presets: {
+      "Clear leader": { scale: 1.8, weight: 700, support: "Muted", single: true },
+      "Everything shouts": { scale: 1.2, weight: 700, support: "Full", single: false },
+      "Nothing leads": { scale: 1, weight: 400, support: "Full", single: false },
+    },
+    prompt: (v, t) => {
+      const support = {
+        Full: live`supporting text at ${"full strength"}`,
+        Softer: live`a ${"slightly softer"} secondary tier`,
+        Muted: live`a clear secondary tier, ${"muted"} metadata`,
+      }[v.support];
+      const action = v.single ? "a single high-contrast primary action" : "two actions of equal weight";
+      return live`Strengthen the visual hierarchy: make “${v.headline || "the headline"}” the one dominant headline at ${t.scale} the body size and weight ${t.weight}, with ${support} and ${action}. It should pass the squint test.`;
+    },
+  }),
+
+  "bento-grid": sandbox({
+    params: {
+      columns: range("Columns", { min: 3, max: 6, step: 1, initial: 4 }),
+      gap: range("Gap", { min: 0, max: 24, step: 2, initial: 12, unit: "px" }),
+      radius: range("Corner radius", { min: 0, max: 28, step: 2, initial: 16, unit: "px" }),
+      tiles: stage<TileSize[]>("Tile sizes", BENTO, EVEN_GRID),
+    },
+    presets: {
+      Bento: { columns: 4, gap: 12, radius: 16, tiles: BENTO },
+      "Even grid": { columns: 3, gap: 12, radius: 16, tiles: EVEN_GRID },
+      "Tight and sharp": { columns: 4, gap: 4, radius: 4, tiles: BENTO },
+    },
+    prompt: (v, t) => {
+      const heroes = v.tiles.filter((size) => size === "2x2").length;
+      const lead =
+        heroes === 0 ? "Use no hero tile" : heroes === 1 ? "Lead with the 2x2 hero tile" : "Let the 2x2 tiles share the lead";
+      return live`Lay the features out as a bento grid: ${t.columns} columns with ${countSizes(v.tiles)} tiles, ${t.gap} gaps and a consistent ${t.radius} corner radius. ${lead} and leave no empty cells.`;
+    },
+  }),
+
+  "nine-patch": sandbox({
+    params: {
+      width: range("Panel width", { min: 100, max: 290, step: 2, initial: 240, unit: "px" }),
+      height: range("Panel height", { min: 48, max: 96, step: 2, initial: 64, unit: "px" }),
+      corner: range("Corner size", {
+        min: 4,
+        max: 24,
+        step: 1,
+        initial: 12,
+        unit: "px",
+        hint: "The part of the image that must never stretch.",
+      }),
+      guides: toggle("Show the nine parts", true, { view: true }),
+    },
+    presets: {
+      Button: { width: 132, height: 48, corner: 10 },
+      "Chat bubble": { width: 220, height: 84, corner: 22 },
+      Banner: { width: 290, height: 48, corner: 6 },
+    },
+    prompt: (_, t) =>
+      live`Build this panel as a nine-patch: fixed ${t.corner} corners, stretchable edges and center, so it resizes to ${t.width} by ${t.height} without warping its border.`,
+  }),
+
+  "rice-the-design": sandbox({
+    params: {
+      bg: color("Background", "#0b1220"),
+      fg: color("Text", "#e5e7eb"),
+      accent: color("Accent", "#3b82f6"),
+      ok: color("Success", "#34d399"),
+      warn: color("Warning", "#fbbf24"),
+      border: choice("Border", ["Square", "Rounded", "Double"], "Rounded"),
+      symbol: text("Prompt symbol", "❯", { maxLength: 3 }),
+      status: toggle("Status line", true),
+    },
+    presets: {
+      Riced: { bg: "#0b1220", fg: "#e5e7eb", accent: "#3b82f6", ok: "#34d399", warn: "#fbbf24", border: "Rounded", symbol: "❯", status: true },
+      Default: { bg: "#ffffff", fg: "#374151", accent: "#4b5563", ok: "#4b5563", warn: "#4b5563", border: "Square", symbol: "$", status: false },
+      Ink: { bg: "#111827", fg: "#f9fafb", accent: "#60a5fa", ok: "#93c5fd", warn: "#fb7185", border: "Double", symbol: "λ", status: true },
+      Amber: { bg: "#1a1206", fg: "#ffcf7d", accent: "#ff9f1c", ok: "#e9c46a", warn: "#ff6b35", border: "Square", symbol: ">", status: true },
+    },
+    shuffle: (random) => {
+      const hue = random() * 360;
+      const dark = random() < 0.75;
+      return {
+        bg: hslToHex(hue, 35, dark ? 9 : 95),
+        fg: hslToHex(hue, 25, dark ? 88 : 18),
+        accent: hslToHex(hue + 150 + random() * 60, 85, dark ? 66 : 36),
+        ok: hslToHex(130 + random() * 40, 55, dark ? 64 : 28),
+        warn: hslToHex(25 + random() * 30, 90, dark ? 64 : 30),
+        border: (["Square", "Rounded", "Double"] as const)[Math.floor(random() * 3)],
+        symbol: ["❯", "λ", "$", ">", "→"][Math.floor(random() * 5)],
+        status: random() < 0.8,
+      };
+    },
+    prompt: (v, t) => {
+      const weakest = weakestColor(v);
+      return live`Rice the terminal UI: a cohesive palette with ${t.bg} background, ${t.fg} text, ${t.accent} accent, ${t.ok} for success and ${t.warn} for warnings, ${v.border.toLowerCase()} box-drawing borders, ${v.status ? "a segmented status line" : "no status line"} and a “${v.symbol || "$"}” prompt symbol instead of default ANSI colors.${weakest.ratio >= 4.5 ? "" : live` ${`Raise the ${weakest.name} color to at least 4.5 to 1 against the background.`}`}`;
+    },
+  }),
+
+  affordance: sandbox({
+    params: {
+      border: toggle("Border", true),
+      shadow: toggle("Shadow", true),
+      lift: toggle("Hover lift", true),
+      cursor: toggle("Pointer cursor", true),
+      icon: toggle("Icon", true),
+      focus: toggle("Focus ring", true, { hint: "Never ship without it. Keyboard users need it." }),
+    },
+    presets: {
+      Clear: { border: true, shadow: true, lift: true, cursor: true, icon: true, focus: true },
+      Hidden: { border: false, shadow: false, lift: false, cursor: false, icon: false, focus: false },
+      "Flat but fair": { border: true, shadow: false, lift: false, cursor: true, icon: true, focus: true },
+    },
+    prompt: (v) => {
+      const cues = [
+        v.border && "border",
+        v.shadow && "shadow",
+        v.lift && "hover lift",
+        v.cursor && "pointer cursor",
+        v.icon && "icon",
+        v.focus && "focus ring",
+      ].filter((cue): cue is string => Boolean(cue));
+      const signs = cues.length
+        ? live`Add clear signifiers so those actions are discoverable: ${list.format(cues)}.`
+        : live`${"Add no signifiers yet"}, so I can test how hard the actions are to find.`;
+      return live`Separate affordance from signifiers. Keep the real affordances: the control can be clicked, dragged or edited. ${signs}`;
+    },
+  }),
+
+  "coyote-time": sandbox({
+    wide: true,
+    params: {
+      grace: range("Grace window", {
+        min: 0,
+        max: 250,
+        step: 10,
+        initial: 120,
+        unit: "ms",
+        hint: "How long a late press still counts.",
+      }),
+      speed: choice("Playback speed", ["Slow motion", "Full speed"], "Slow motion", { view: true }),
+    },
+    presets: { "No mercy": { grace: 0 }, Tight: { grace: 60 }, Forgiving: { grace: 200 } },
+    prompt: (v, t) =>
+      v.grace === 0
+        ? live`Use ${"no coyote time"}: ${"stop accepting the action the moment"} the user leaves the valid zone.`
+        : live`Add coyote time: keep accepting the action for ${t.grace} after the user leaves the valid zone, so near misses still register.`,
+  }),
+
+  "spatial-flow": sandbox({
+    params: {
+      depth: range("Shrink per layer", {
+        min: 0,
+        max: 20,
+        step: 1,
+        initial: 8,
+        unit: "%",
+        hint: "How far back each older screen looks.",
+      }),
+      lift: range("Lift per layer", {
+        min: 0,
+        max: 32,
+        step: 2,
+        initial: 16,
+        unit: "px",
+        hint: "How much of the older screen peeks out on top.",
+      }),
+      entry: choice("New screens come from", ["Front", "Right", "Below"], "Front"),
+    },
+    presets: {
+      Subtle: { depth: 4, lift: 10, entry: "Front" },
+      "Deep stack": { depth: 14, lift: 26, entry: "Below" },
+      "No depth": { depth: 0, lift: 0, entry: "Right" },
+    },
+    prompt: (v, t) => {
+      const from = { Front: "from the front", Right: "from the right", Below: "from below" }[v.entry];
+      const push = [
+        v.depth > 0 && `scaling it down by ${t.depth}`,
+        v.lift > 0 && `lifting it ${t.lift}`,
+      ].filter((part): part is string => Boolean(part));
+      const back = push.length
+        ? live`Forward pushes the current layer back, ${push.join(" and ")}`
+        : live`Forward ${"leaves the current layer where it is"}`;
+      return live`Use spatial flow: Browse, Detail and Edit sit on layers in depth. ${back}, and the next one arrives ${from}. Back reverses the same path. Keep the direction consistent.`;
+    },
+  }),
+
+  sandbox: sandbox({
+    params: {
+      label: text("Button text", "Buy now", { maxLength: 18 }),
+      fill: color("Button color", "#2563eb"),
+      radius: range("Corner radius", { min: 0, max: 24, step: 1, initial: 8, unit: "px" }),
+      padding: range("Side padding", { min: 8, max: 40, step: 2, initial: 18, unit: "px" }),
+      isolated: toggle("Isolated", true, {
+        hint: "The wall around the sandbox. Turn it off and watch the live site.",
+      }),
+    },
+    presets: {
+      "Friendly pill": { label: "Get yours", fill: "#15803d", radius: 24, padding: 28 },
+      "Sharp and dark": { label: "Buy now", fill: "#111827", radius: 0, padding: 22 },
+      "Risky idea": { label: "BUY!!!", fill: "#dc2626", radius: 3, padding: 40 },
+    },
+    prompt: (v, t) => {
+      const rules = v.isolated
+        ? live`${"Edit a private copy with sample data"}, show the result at once, and ${"change the live version only when I press Publish"}. Add a Reset that puts the copy back.`
+        : live`${"Apply every edit straight to the live version"}, ${"with no private copy and no Publish step"}. Warn me that visitors will see half-finished work.`;
+      return live`Build a sandbox where I can try changes to the button: text “${v.label || "Button"}”, color ${t.fill}, ${t.radius} corners and ${t.padding} side padding. ${rules}`;
+    },
+  }),
+
+  "fresnel-shader": sandbox({
+    params: {
+      power: range("Fresnel power", {
+        min: 0.5,
+        max: 8,
+        step: 0.1,
+        initial: 3,
+        hint: "Higher squeezes the glow into a thinner rim.",
+      }),
+      base: color("Base color", "#1d4ed8"),
+      rim: color("Rim color", "#bfdbfe"),
+      shape: choice("Shape", ["Sphere", "Knot", "Cube"], "Sphere", {
+        view: true,
+        hint: "Flat faces have one angle, so a cube hardly shows it.",
+      }),
+    },
+    presets: {
+      "Soft glow": { power: 1.4, base: "#1d4ed8", rim: "#bfdbfe" },
+      "Thin rim": { power: 5, base: "#1f2937", rim: "#f9fafb" },
+      "Force field": { power: 2.2, base: "#04121f", rim: "#22d3ee" },
+      "Hot metal": { power: 2.6, base: "#450a0a", rim: "#fb923c" },
+    },
+    prompt: (_, t) =>
+      live`Add a Fresnel rim effect: pow(1.0 - dot(normal, viewDir), ${t.power}) mixed into the emissive color, from a ${t.base} base to a ${t.rim} rim, with a power uniform I can tweak.`,
+  }),
+
+  dithering: sandbox({
+    params: {
+      mode: choice("Pattern", ["None", "Bayer 4x4", "Noise"], "Bayer 4x4"),
+      levels: range("Levels", {
+        min: 2,
+        max: 8,
+        step: 1,
+        initial: 4,
+        hint: "How many shades the picture may use.",
+      }),
+      pixel: range("Pixel size", { min: 1, max: 8, step: 1, initial: 3, unit: "px" }),
+      ink: color("Light color", "#8ce6ff"),
+      scene: choice("Picture", ["Ball", "Gradient"], "Ball", { view: true }),
+    },
+    presets: {
+      "1-bit": { mode: "Bayer 4x4", levels: 2, pixel: 3, ink: "#ffffff" },
+      Handheld: { mode: "Bayer 4x4", levels: 4, pixel: 5, ink: "#9bbc0f" },
+      "Film grain": { mode: "Noise", levels: 6, pixel: 1, ink: "#ffe8c7" },
+      Banding: { mode: "None", levels: 4, pixel: 3, ink: "#8ce6ff" },
+    },
+    prompt: (v, t) => {
+      const look = live`with ${t.levels} levels per channel in a palette built from ${t.ink}, drawn in ${t.pixel} cells and scaled with nearest neighbor so pixels stay crisp`;
+      return {
+        None: live`Reduce the final color ${"without dithering"}, ${look}. ${"Let the hard bands show."}`,
+        "Bayer 4x4": live`Apply ${"ordered Bayer 4x4"} dithering to the final color ${look}.`,
+        Noise: live`Apply ${"random noise"} dithering to the final color ${look}.`,
+      }[v.mode];
+    },
+  }),
+
+  "pbr-material": sandbox({
+    params: {
+      base: color("Base color", "#2563eb"),
+      roughness: range("Roughness", {
+        min: 0,
+        max: 1,
+        step: 0.01,
+        initial: 0.35,
+        hint: "0 is a mirror, 1 is chalk.",
+      }),
+      metalness: range("Metalness", {
+        min: 0,
+        max: 1,
+        step: 0.01,
+        initial: 0.9,
+        hint: "Metal tints its reflections. Plastic keeps them white.",
+      }),
+      shape: choice("Shape", ["Sphere", "Knot", "Cube"], "Sphere", { view: true }),
+    },
+    presets: {
+      Chrome: { base: "#d7dce3", roughness: 0.04, metalness: 1 },
+      "Brushed gold": { base: "#d9a441", roughness: 0.55, metalness: 1 },
+      "Toy plastic": { base: "#dc2626", roughness: 0.12, metalness: 0 },
+      "Matte clay": { base: "#c2714f", roughness: 0.95, metalness: 0 },
+    },
+    prompt: (v, t) =>
+      live`Use a PBR material: base color ${t.base}, roughness ${t.roughness}, metalness ${t.metalness}, lit by an HDRI environment map. It should read as ${describeMaterial(v.roughness, v.metalness)}.`,
+  }),
+
+  "fbm-terrain": sandbox({
+    params: {
+      octaves: range("Octaves", {
+        min: 1,
+        max: 6,
+        step: 1,
+        initial: 6,
+        hint: "Layers of noise. Each adds finer, smaller bumps.",
+      }),
+      scale: range("Frequency", {
+        min: 0.008,
+        max: 0.06,
+        step: 0.001,
+        initial: 0.02,
+        hint: "Higher packs more hills into the same space.",
+      }),
+      height: range("Height", { min: 4, max: 48, step: 1, initial: 30 }),
+      biome: toggle("Biome colors", true),
+      wire: toggle("Wireframe", false, { view: true }),
+    },
+    presets: {
+      "Rolling hills": { octaves: 2, scale: 0.02, height: 22, biome: true },
+      "Sharp peaks": { octaves: 6, scale: 0.034, height: 46, biome: true },
+      "Height map": { octaves: 6, scale: 0.02, height: 30, biome: false },
+    },
+    prompt: (v, t) =>
+      live`Write a GLSL 410 fBm terrain shader: ${v.octaves === 1 ? "1 octave" : `${t.octaves} octaves`} of 2D value noise with Hermite smoothing f*f*(3.0-2.0*f) at frequency ${t.scale}, displace vertices by the height times ${t.height}, compute normals from finite differences of the height field, and color by ${v.biome ? "six biome bands from deep water to snow, after stretching the height to the full 0 to 1 range so every band shows" : "height in plain grayscale"}.`,
+  }),
+
+  "toon-cel-shading": sandbox({
+    params: {
+      layers: range("Light layers", {
+        min: 2,
+        max: 6,
+        step: 1,
+        initial: 3,
+        hint: "Called numLayers in the shader.",
+      }),
+      rim: range("Rim threshold", {
+        min: 0.3,
+        max: 0.95,
+        step: 0.01,
+        initial: 0.7,
+        hint: "Higher makes the outline glow thinner.",
+      }),
+      angle: range("Light angle", { min: 0, max: 360, step: 5, initial: 40, unit: "°" }),
+      base: color("Base color", "#c84a32"),
+    },
+    presets: {
+      "Two-tone": { layers: 2, rim: 0.9, angle: 40, base: "#c84a32" },
+      "Comic book": { layers: 4, rim: 0.7, angle: 60, base: "#e0a100" },
+      "Neon rim": { layers: 3, rim: 0.45, angle: 200, base: "#7c3aed" },
+    },
+    prompt: (v, t) =>
+      live`Write a toon shader in GLSL 410: quantize the diffuse term with getSteppedLight(ndl, ${t.layers}), which gives ${String(shadeCount(v.layers))} flat shades, add a stepped specular highlight, add a rim light where 1.0 - dot(V, N) passes ${t.rim}, then apply gamma correction. Use a ${t.base} base color and a light at ${t.angle}.`,
+  }),
+
+  "phong-attenuation": sandbox({
+    params: {
+      distance: range("Light distance", { min: 1.5, max: 12, step: 0.1, initial: 4 }),
+      constant: range("Constant", {
+        min: 0.1,
+        max: 2,
+        step: 0.05,
+        initial: 1,
+        hint: "Dims the light the same amount everywhere.",
+      }),
+      linear: range("Linear", {
+        min: 0,
+        max: 0.4,
+        step: 0.01,
+        initial: 0.09,
+        hint: "Dims it steadily with distance.",
+      }),
+      quadratic: range("Quadratic", {
+        min: 0,
+        max: 0.2,
+        step: 0.001,
+        initial: 0.032,
+        hint: "Barely matters up close, takes over far away.",
+      }),
+      shininess: range("Shininess", { min: 2, max: 128, step: 2, initial: 32 }),
+      orbit: toggle("Orbit the light", true, { view: true }),
+    },
+    presets: {
+      "Short reach": { constant: 1, linear: 0.22, quadratic: 0.2 },
+      "Medium reach": { constant: 1, linear: 0.09, quadratic: 0.032 },
+      "Long reach": { constant: 1, linear: 0.04, quadratic: 0.008 },
+      "No falloff": { constant: 1, linear: 0, quadratic: 0 },
+    },
+    prompt: (_, t) =>
+      live`Write a Phong fragment shader: ambient + diffuse + specular, all multiplied by attenuation 1.0 / (${t.constant} + ${t.linear} * d + ${t.quadratic} * d * d), with a shininess uniform set to ${t.shininess} and a point light position uniform ${t.distance} units away.`,
+  }),
+
+  "cubemap-skybox": sandbox({
+    params: {
+      fov: range("Field of view", {
+        min: 30,
+        max: 90,
+        step: 1,
+        initial: 60,
+        unit: "°",
+        hint: "Wider shows more of the box at once.",
+      }),
+      mood: choice("Sky", ["Day", "Dusk", "Night"], "Dusk"),
+    },
+    presets: {
+      Telescope: { fov: 30, mood: "Night" },
+      "Eye level": { fov: 60, mood: "Day" },
+      "Wide angle": { fov: 90, mood: "Dusk" },
+    },
+    prompt: (v, t) =>
+      live`Render a cubemap skybox: load six ${v.mood.toLowerCase()} sky face images into a samplerCube, draw a unit cube around the camera, and sample the cubemap with the view direction in the fragment shader. Use a ${t.fov} field of view.`,
+  }),
+
+  glassmorphism: sandbox({
+    params: {
+      blur: range("Backdrop blur", { min: 0, max: 28, step: 1, initial: 16, unit: "px" }),
+      fill: range("White fill", {
+        min: 4,
+        max: 60,
+        step: 1,
+        initial: 18,
+        unit: "%",
+        hint: "More fill reads better but looks less like glass.",
+      }),
+      ink: choice("Text color", ["Dark", "Light"], "Dark"),
+    },
+    presets: {
+      Frosted: { blur: 16, fill: 18, ink: "Dark" },
+      "Barely there": { blur: 3, fill: 6, ink: "Dark" },
+      Milky: { blur: 24, fill: 48, ink: "Dark" },
+      "Light text trap": { blur: 16, fill: 18, ink: "Light" },
+    },
+    prompt: (v, t) =>
+      live`Use glassmorphism: ${t.blur} backdrop blur, a ${t.fill} white fill, 1px light border and a soft shadow over a vivid gradient. Set ${v.ink.toLowerCase()} text on it and keep its contrast at least 4.5 to 1.`,
+  }),
+
+  skeuomorphism: sandbox({
+    params: {
+      material: choice("Material", ["Plastic", "Metal", "Wood"], "Plastic"),
+      realism: range("Realism", {
+        min: 0,
+        max: 100,
+        step: 5,
+        initial: 100,
+        unit: "%",
+        hint: "How strong the bevel, shine and shadow are.",
+      }),
+      travel: range("Press travel", {
+        min: 0,
+        max: 6,
+        step: 1,
+        initial: 2,
+        unit: "px",
+        hint: "How far a button sinks when you press it.",
+      }),
+      light: range("Light angle", { min: 0, max: 315, step: 45, initial: 90, unit: "°" }),
+    },
+    presets: {
+      "Hi-fi amp": { material: "Metal", realism: 100, travel: 2, light: 90 },
+      "Toy radio": { material: "Plastic", realism: 80, travel: 5, light: 135 },
+      "Old synth": { material: "Wood", realism: 100, travel: 3, light: 90 },
+      Flat: { realism: 0, travel: 0 },
+    },
+    prompt: (v, t) => {
+      const press = v.travel > 0 ? live`a physical pressed state that sinks ${t.travel}` : live`${"no movement"} on press`;
+      return v.realism === 0
+        ? live`Style the controls ${"flat, with nothing skeuomorphic"}: one solid color, ${"no bevel, shine or shadow"}, and ${press}.`
+        : live`Style the controls as skeuomorphic ${v.material.toLowerCase()} at ${t.realism} realism: beveled gradient, inner highlight and soft drop shadow lit from ${lightFrom(v.light)}, and ${press}.`;
+    },
+  }),
+
+  isometric: sandbox({
+    params: {
+      view: choice("Projection", ["Isometric", "Perspective"], "Isometric"),
+      height: range("Floor height", { min: 0.5, max: 2, step: 0.1, initial: 1, unit: "x" }),
+      base: color("Block color", "#3b82f6"),
+      floors: stage<number[]>(
+        "Floors",
+        [0, 2, 0, 2, 3, 1, 3, 1, 2, 0, 2, 0, 1, 3, 1, 3],
+        [4, 2, 0, 2, 3, 1, 3, 1, 2, 0, 2, 0, 1, 3, 1, 3],
+      ),
+    },
+    presets: {
+      City: { view: "Isometric", floors: [0, 2, 0, 2, 3, 1, 3, 1, 2, 0, 2, 0, 1, 3, 1, 3] },
+      Stairs: { view: "Isometric", floors: [3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0] },
+      Courtyard: { view: "Isometric", floors: [3, 3, 3, 3, 3, 0, 0, 3, 3, 0, 0, 3, 3, 1, 1, 3] },
+    },
+    prompt: (v, t) => {
+      const rows = [0, 4, 8, 12].map((from) => v.floors.slice(from, from + 4).map((n) => n + 1).join(" "));
+      const scene = live`a 4 by 4 block scene in ${t.base} with these floors, row by row: ${rows.join(", ")}. Make each floor ${t.height} the usual height`;
+      return v.view === "Isometric"
+        ? live`Illustrate ${scene}. Use ${"isometric projection: 30 degree axes, no perspective"}, flat colors with three tones per cube and a soft ground shadow.`
+        : live`Illustrate ${scene}. Use ${"perspective, not isometric, so nearer blocks look larger"}, flat colors with three tones per cube and a soft ground shadow.`;
+    },
+  }),
+
+  "low-poly": sandbox({
+    params: {
+      detail: range("Detail", {
+        min: 0,
+        max: 3,
+        step: 1,
+        initial: 1,
+        hint: "Splits every triangle into smaller ones.",
+      }),
+      rough: range("Irregularity", {
+        min: 0,
+        max: 40,
+        step: 1,
+        initial: 12,
+        unit: "%",
+        hint: "Pushes the corners in and out at random.",
+      }),
+      base: color("Base color", "#3b82f6"),
+      flat: toggle("Flat shading", true, { hint: "One color per triangle. Off blends the edges away." }),
+    },
+    presets: {
+      Gem: { detail: 0, rough: 0, base: "#0ea5e9", flat: true },
+      Boulder: { detail: 1, rough: 30, base: "#8b8378", flat: true },
+      Planet: { detail: 3, rough: 8, base: "#16a34a", flat: true },
+      "Not low poly": { detail: 3, rough: 0, base: "#3b82f6", flat: false },
+    },
+    prompt: (v, t) =>
+      live`Render in a low poly style: about ${String(triangleCount(v.detail))} ${v.flat ? "flat shaded" : "smooth shaded"} triangles per shape, ${v.rough === 0 ? "regular corners" : `corners pushed around by ${t.rough}`}, a limited gradient palette built from ${t.base} and no textures.`,
+  }),
+
+  "spring-physics": sandbox({
+    params: {
+      stiffness: range("Stiffness", {
+        min: 20,
+        max: 400,
+        step: 5,
+        initial: 180,
+        hint: "How hard it pulls toward the target.",
+      }),
+      damping: range("Damping", {
+        min: 2,
+        max: 60,
+        step: 1,
+        initial: 14,
+        hint: "Friction. Low keeps bouncing, high just glides.",
+      }),
+      mass: range("Mass", {
+        min: 0.5,
+        max: 4,
+        step: 0.1,
+        initial: 1,
+        hint: "Heavier starts slower and swings longer.",
+      }),
+    },
+    presets: {
+      Snappy: { stiffness: 400, damping: 30, mass: 1 },
+      Wobbly: { stiffness: 180, damping: 6, mass: 1 },
+      "No bounce": { stiffness: 220, damping: 30, mass: 1 },
+      Heavy: { stiffness: 120, damping: 14, mass: 3 },
+    },
+    prompt: (v, t) => {
+      const feel = springFeel(v);
+      return live`Animate with a spring: stiffness ${t.stiffness}, damping ${t.damping}, mass ${t.mass}. Expect ${feel.overshoot > 0 ? `about ${feel.overshoot}% overshoot` : "no overshoot"} and a settle time near ${`${feel.settle.toFixed(2)}s`}. Allow interruption and carry velocity over.`;
+    },
+  }),
+
+  "easing-curve": sandbox({
+    params: {
+      x1: range("Start x", { min: 0, max: 1, step: 0.01, initial: 0 }),
+      y1: range("Start y", { min: -0.5, max: 1.6, step: 0.01, initial: 0 }),
+      x2: range("End x", { min: 0, max: 1, step: 0.01, initial: 0.58 }),
+      y2: range("End y", { min: -0.5, max: 1.6, step: 0.01, initial: 1 }),
+      duration: range("Duration", { min: 100, max: 1200, step: 20, initial: 200, unit: "ms" }),
+      slow: toggle("Slow motion", true, { view: true, hint: "Plays it 5 times slower so you can see the shape." }),
+    },
+    presets: {
+      Linear: { x1: 0, y1: 0, x2: 1, y2: 1 },
+      "Ease in": { x1: 0.42, y1: 0, x2: 1, y2: 1 },
+      "Ease out": { x1: 0, y1: 0, x2: 0.58, y2: 1 },
+      "Ease in out": { x1: 0.42, y1: 0, x2: 0.58, y2: 1 },
+      Overshoot: { x1: 0.34, y1: 1.56, x2: 0.64, y2: 1 },
+    },
+    prompt: (v, t) =>
+      live`Use ${describeEasing([v.x1, v.y1, v.x2, v.y2]).name} easing curve, cubic-bezier(${t.x1}, ${t.y1}, ${t.x2}, ${t.y2}), over ${t.duration}. Use the same curve everywhere this movement appears, and skip it when the user asks for reduced motion.`,
+  }),
+} satisfies Record<SpecimenId, Sandbox>;
+
+export type SandboxId = keyof typeof sandboxes;
+
+// The ball starts with 20 sides, and each one splits into (detail + 1) squared.
+export function triangleCount(detail: number): number {
+  return 20 * (detail + 1) ** 2;
+}

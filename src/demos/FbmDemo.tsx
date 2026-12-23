@@ -1,92 +1,76 @@
-import { OrbitControls } from "@react-three/drei";
-import { useMemo, useState } from "react";
-import * as THREE from "three";
-import { ParamSlider } from "@/components/demo/ParamSlider";
+import { useCallback, useEffect, useMemo } from "react";
+import { DoubleSide, PlaneGeometry } from "three";
+import { CurvePlot } from "@/components/demo/CurvePlot";
 import { StageCanvas } from "@/components/demo/StageCanvas";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { fbmAt, octaveAt } from "@/lib/noise";
 import { fbmFragment, fbmVertex } from "@/shaders/fbm";
 
-function Terrain({
-  octaves,
-  scale,
-  heightScale,
-  wireframe,
-  biome,
-}: {
-  octaves: number;
-  scale: number;
-  heightScale: number;
-  wireframe: boolean;
-  biome: boolean;
-}) {
-  const uniforms = useMemo(
-    () => ({
-      uScale: { value: scale },
-      uHeightScale: { value: heightScale },
-      uOctaves: { value: octaves },
-      uBiome: { value: biome ? 1 : 0 },
-    }),
-    [scale, heightScale, octaves, biome],
-  );
-
-  uniforms.uScale.value = scale;
-  uniforms.uHeightScale.value = heightScale;
-  uniforms.uOctaves.value = octaves;
-  uniforms.uBiome.value = biome ? 1 : 0;
-
-  return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]}>
-      <planeGeometry args={[48, 48, 160, 160]} />
-      <shaderMaterial
-        vertexShader={fbmVertex}
-        fragmentShader={fbmFragment}
-        uniforms={uniforms}
-        wireframe={wireframe}
-        side={THREE.DoubleSide}
-      />
-    </mesh>
-  );
-}
+const SIZE = 48;
+// The noise is always zero at the world origin, which leaves a pit there, so the hills stand elsewhere.
+const PLACE = { x: 62, z: 47 };
 
 export default function FbmDemo() {
-  const [octaves, setOctaves] = useState(6);
-  const [scale, setScale] = useState(0.02);
-  const [heightScale, setHeightScale] = useState(30);
-  const [wireframe, setWireframe] = useState(false);
-  const [biome, setBiome] = useState(true);
+  const { values } = useSandbox("fbm-terrain");
+  const { octaves, scale, height, biome, wire } = values;
+  const cut = useCallback(
+    (x: number) => fbmAt((PLACE.x + x) * scale, PLACE.z * scale, octaves) * height,
+    [scale, octaves, height],
+  );
+  const layers = useMemo(
+    () => ({
+      label: "One octave each",
+      curves: Array.from(
+        { length: octaves },
+        (_, i) => (x: number) =>
+          octaveAt((PLACE.x + x) * scale, PLACE.z * scale, i) * height,
+      ),
+    }),
+    [scale, octaves, height],
+  );
+  // Laid flat here and not on the mesh, because the shader works out its normals in world space.
+  const ground = useMemo(() => new PlaneGeometry(SIZE, SIZE, 160, 160).rotateX(-Math.PI / 2), []);
+
+  useEffect(() => () => ground.dispose(), [ground]);
 
   return (
-    <div className="flex flex-col gap-3" data-testid="fbm-demo">
-      <ParamSlider label="Octaves" value={octaves} min={1} max={6} step={1} onChange={setOctaves} />
-      <ParamSlider label="Frequency / scale" value={scale} min={0.008} max={0.06} step={0.001} onChange={setScale} />
-      <ParamSlider label="Height scale" value={heightScale} min={4} max={48} step={1} onChange={setHeightScale} />
-      <div className="flex flex-wrap gap-4">
-        <div className="flex items-center gap-2">
-          <Switch checked={wireframe} onCheckedChange={setWireframe} id="fbm-wire" />
-          <Label htmlFor="fbm-wire">Wireframe</Label>
-        </div>
-        <div className="flex items-center gap-2">
-          <Switch checked={biome} onCheckedChange={setBiome} id="fbm-biome" />
-          <Label htmlFor="fbm-biome">Biome color</Label>
-        </div>
-      </div>
+    <div className="flex flex-col gap-3">
       <StageCanvas
-        fallbackTitle="fBm Terrain"
-        fallbackDetail="This specimen displaces a mesh with 6-octave value noise. A WebGL canvas is required to run the ported GLSL."
-        camera={{ position: [20, 26, 24], fov: 40 }}
+        label={`Hills made from ${octaves} layers of noise.`}
+        camera={{ position: [PLACE.x + 25, 34, PLACE.z + 31], fov: 40 }}
+        orbit={{ target: [PLACE.x, 11, PLACE.z], maxPolarAngle: Math.PI / 2.15 }}
       >
-        <Terrain
-          octaves={octaves}
-          scale={scale}
-          heightScale={heightScale}
-          wireframe={wireframe}
-          biome={biome}
-        />
-        <OrbitControls enablePan={false} target={[0, 10, 0]} maxPolarAngle={Math.PI / 2.15} />
+        <mesh geometry={ground} position={[PLACE.x, 0, PLACE.z]} frustumCulled={false}>
+          <shaderMaterial
+            vertexShader={fbmVertex}
+            fragmentShader={fbmFragment}
+            uniforms={{
+              uScale: { value: scale },
+              uHeightScale: { value: height },
+              uOctaves: { value: octaves },
+              uBiome: { value: biome ? 1 : 0 },
+            }}
+            wireframe={wire}
+            side={DoubleSide}
+          />
+        </mesh>
       </StageCanvas>
-      <p className="text-sm text-[var(--fg-secondary)]">
-        fBm terrain stacks {octaves} octaves of value noise, displaces the mesh, and rebuilds normals from finite differences. Orbit to read the height field. Biome color maps deep water through snow.
+      <CurvePlot
+        title="A cut through the hills"
+        curve={cut}
+        label="All added up"
+        compare={layers}
+        domain={[-SIZE / 2, SIZE / 2]}
+        max={SIZE}
+        ends={["West edge", "East edge"]}
+        read={(_, value) => `Height here: ${value.toFixed(1)}`}
+      />
+      <p className="fg-note">
+        {octaves === 1
+          ? "One octave gives smooth, round hills. Add more and the detail builds up."
+          : `Each of the ${octaves} octaves is twice as fine and half as tall as the one before it. Added together, they look like real ground.`}
+        {biome &&
+          " This shader's noise never drops below zero, so even its lowest ground is grass. Water and sand only show up once you stretch the height to the full range, and the prompt asks for that."}
       </p>
     </div>
   );

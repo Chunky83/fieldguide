@@ -1,87 +1,102 @@
-import { OrbitControls } from "@react-three/drei";
-import { useState } from "react";
-import type { ThreeEvent } from "@react-three/fiber";
-import { ParamSlider } from "@/components/demo/ParamSlider";
+import { useState, type KeyboardEvent } from "react";
 import { StageCanvas } from "@/components/demo/StageCanvas";
-import { ModeSwitch } from "@/components/demo/ModeSwitch";
+import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { cn } from "cn";
 
-function IsoCity({
-  height,
-  selected,
-  onSelect,
-}: {
-  height: number;
-  selected: string | null;
-  onSelect: (id: string) => void;
-}) {
-  const cubes = [];
-  for (let i = 0; i < 4; i++) {
-    for (let j = 0; j < 4; j++) {
-      const id = `${i}-${j}`;
-      const h = (((i * 3 + j * 2) % 4) * height) / 2 + 0.5;
-      const active = selected === id;
-      cubes.push(
-        <mesh
-          key={id}
-          position={[i - 1.5, h / 2, j - 1.5]}
-          onClick={(event: ThreeEvent<MouseEvent>) => {
-            event.stopPropagation();
-            onSelect(id);
-          }}
-          onPointerOver={(event: ThreeEvent<PointerEvent>) => {
-            event.stopPropagation();
-            document.body.style.cursor = "pointer";
-          }}
-          onPointerOut={() => {
-            document.body.style.cursor = "";
-          }}
-        >
-          <boxGeometry args={[0.92, h, 0.92]} />
-          <meshStandardMaterial color={active ? "#1d4ed8" : "#3b82f6"} flatShading />
-        </mesh>,
-      );
-    }
-  }
-  return <group>{cubes}</group>;
-}
+const SIDE = 4;
+const MOST_FLOORS = 4;
+const FLOOR = 0.5;
+const STEPS: Record<string, [column: number, row: number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
 
 export default function IsoDemo() {
-  const [height, setHeight] = useState(1);
-  const [view, setView] = useState("Isometric");
-  const [selected, setSelected] = useState<string | null>(null);
-  const iso = view === "Isometric";
+  const { values, set } = useSandbox("isometric");
+  const { view, height, base, floors } = values;
+  const [picked, setPicked] = useState<number | null>(null);
+  const flat = view === "Isometric";
+
+  function addFloor(index: number) {
+    set({ floors: floors.map((extra, i) => (i === index ? (extra + 1) % MOST_FLOORS : extra)) });
+  }
+
+  function onKeyDown(event: KeyboardEvent) {
+    const step = STEPS[event.key];
+    if (step) {
+      event.preventDefault();
+      const from = picked ?? 0;
+      const column = Math.min(SIDE - 1, Math.max(0, (from % SIDE) + step[0]));
+      const row = Math.min(SIDE - 1, Math.max(0, Math.floor(from / SIDE) + step[1]));
+      setPicked(row * SIDE + column);
+    } else if ((event.key === "Enter" || event.key === " ") && picked !== null) {
+      event.preventDefault();
+      addFloor(picked);
+    }
+  }
 
   return (
-    <div className="flex flex-col gap-3" data-testid="iso-demo">
-      <ModeSwitch
-        label="Projection"
-        options={["Isometric", "Perspective"]}
-        value={view}
-        onChange={setView}
-      />
-      <ParamSlider label="Height scale" value={height} min={0.5} max={2} step={0.1} unit="x" onChange={setHeight} />
+    <div className="flex flex-col gap-3">
       <StageCanvas
         key={view}
-        fallbackTitle="Isometric"
-        fallbackDetail="The isometric specimen uses an orthographic camera in React Three Fiber and needs WebGL."
-        orthographic={iso}
-        camera={iso ? { position: [6, 6, 6], zoom: 48 } : { position: [6, 5, 6], fov: 40 }}
-        background="#f8fafc"
+        label={`A block city in ${flat ? "isometric" : "perspective"} view.`}
+        hint="Click a block to add a floor, or use the arrow keys and Enter"
+        orthographic={flat}
+        shadows
+        camera={flat ? { position: [8, 9.1, 8], zoom: 46 } : { position: [4.6, 4.8, 4.6], fov: 48 }}
+        orbit={{ target: [0, 1.1, 0], enableRotate: !flat }}
+        background="#f1f5f9"
+        onKeyDown={onKeyDown}
+        className={cn(picked === null ? "cursor-default" : "cursor-pointer", "active:cursor-pointer")}
       >
-        <ambientLight intensity={0.85} />
-        <directionalLight position={[4, 8, 2]} intensity={1.15} />
-        <IsoCity height={height} selected={selected} onSelect={setSelected} />
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]}>
-          <planeGeometry args={[8, 8]} />
-          <meshStandardMaterial color="#e5e7eb" />
+        <ambientLight intensity={1.1} />
+        <directionalLight
+          castShadow
+          position={[1.5, 8, 6]}
+          intensity={2.2}
+          shadow-mapSize={[1024, 1024]}
+          shadow-camera-left={-5}
+          shadow-camera-right={5}
+          shadow-camera-top={5}
+          shadow-camera-bottom={-5}
+        />
+        {floors.map((extra, index) => (
+          <group
+            key={index}
+            position={[(index % SIDE) - 1.5, 0, Math.floor(index / SIDE) - 1.5]}
+            onClick={(event) => {
+              event.stopPropagation();
+              addFloor(index);
+            }}
+            onPointerOver={(event) => {
+              event.stopPropagation();
+              setPicked(index);
+            }}
+            onPointerOut={() => setPicked(null)}
+          >
+            {Array.from({ length: extra + 1 }, (_, floor) => (
+              <mesh key={floor} castShadow receiveShadow position={[0, (floor + 0.5) * FLOOR * height, 0]}>
+                <boxGeometry args={[0.9, FLOOR * height - 0.035, 0.9]} />
+                <meshStandardMaterial
+                  color={base}
+                  emissive={base}
+                  emissiveIntensity={picked === index ? 0.45 : 0}
+                />
+              </mesh>
+            ))}
+          </group>
+        ))}
+        <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[40, 40]} />
+          <shadowMaterial opacity={0.16} />
         </mesh>
-        <OrbitControls enablePan={false} enableRotate={!iso} />
       </StageCanvas>
-      <p className="text-sm text-[var(--fg-secondary)]">
-        {iso
-          ? "Isometric projection: orthographic camera, 30 degree axes, no perspective. Size stays constant with distance. Click a cube to select it."
-          : "Perspective view: nearer cubes look larger. Switch back to Isometric to lock the angles."}
-        {selected ? ` Selected cube ${selected}.` : ""}
+      <p className="fg-note">
+        {flat
+          ? "Isometric view has no vanishing point. A block at the back is drawn exactly as big as one at the front, so you can compare any two of them."
+          : "In perspective, blocks shrink as they get farther away. It looks natural, but you can no longer compare their sizes. Drag to turn the city."}
       </p>
     </div>
   );

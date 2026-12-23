@@ -1,225 +1,465 @@
-import { chromium } from "playwright";
-import { mkdir, writeFile } from "node:fs/promises";
+// Works every term page in a real browser: each control from the keyboard, then the stage by hand.
+// Start the app first. FIELDGUIDE_ONLY=wireframe,dithering sticks to those pages.
+import { mkdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
+import { chromium } from "playwright";
 
 const BASE = process.env.FIELDGUIDE_URL ?? "http://127.0.0.1:4173";
-const OUT = process.env.FIELDGUIDE_SHOTS ?? "/tmp/fieldguide-shots";
+const SHOTS = process.env.FIELDGUIDE_SHOTS ?? path.join(tmpdir(), "fieldguide-shots");
+const ONLY = process.env.FIELDGUIDE_ONLY?.split(",");
+const WINDOWS = 4;
+const DESKTOP = { width: 1280, height: 1500 };
+const PHONE = { width: 390, height: 844 };
 
-const specimens = [
-  { id: "wireframe", name: "Wireframe", category: "UI" },
-  { id: "visual-hierarchy", name: "Visual Hierarchy", category: "UI" },
-  { id: "bento-grid", name: "Bento Grid", category: "UI" },
-  { id: "nine-patch", name: "Nine-patch", category: "UI" },
-  { id: "rice-the-design", name: "Rice the Design", category: "UI" },
-  { id: "affordance", name: "Affordance", category: "UX & Flow" },
-  { id: "coyote-time", name: "Coyote Time", category: "UX & Flow" },
-  { id: "spatial-flow", name: "Spatial Flow", category: "UX & Flow" },
-  { id: "fresnel-shader", name: "Fresnel Shader", category: "Shaders" },
-  { id: "dithering", name: "Dithering", category: "Shaders" },
-  { id: "pbr-material", name: "PBR Material", category: "Shaders" },
-  { id: "fbm-terrain", name: "fBm Terrain (Fractal Brownian Motion)", category: "Shaders" },
-  { id: "toon-cel-shading", name: "Toon / Cel Shading", category: "Shaders" },
-  { id: "phong-attenuation", name: "Phong + Attenuation", category: "Shaders" },
-  { id: "cubemap-skybox", name: "Cubemap Skybox", category: "Shaders" },
-  { id: "glassmorphism", name: "Glassmorphism", category: "Visual Styles" },
-  { id: "skeuomorphism", name: "Skeuomorphism", category: "Visual Styles" },
-  { id: "isometric", name: "Isometric", category: "Art Styles" },
-  { id: "low-poly", name: "Low Poly", category: "Art Styles" },
-  { id: "spring-physics", name: "Spring Physics", category: "Motion" },
-  { id: "easing-curve", name: "Easing Curve", category: "Motion" },
+// A graphics card draws WebGL many times faster, but Linux build servers have none.
+const GRAPHICS =
+  process.platform === "linux"
+    ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+    : ["--enable-gpu"];
+
+// A picture at rest can't show these. They need motion or the pointer, so BY_HAND covers them.
+const NOT_AT_REST = [
+  "affordance lift",
+  "affordance cursor",
+  "coyote-time speed",
+  "spatial-flow entry",
+  "phong-attenuation orbit",
+  "easing-curve duration",
+  "easing-curve slow",
 ];
 
-function assert(condition, message) {
-  if (!condition) throw new Error(message);
+function check(ok, message) {
+  if (!ok) throw new Error(message);
 }
 
-async function interact(page, id) {
-  if (id === "wireframe") {
-    await page.getByRole("tab", { name: "Hi-fi" }).click();
-    await page.getByText("Aurora lamp").waitFor();
-    await page.getByRole("tab", { name: "Mid-fi" }).click();
-  } else if (id === "visual-hierarchy") {
-    const slider = page.getByRole("slider").first();
+// Gives up after 5 seconds, but never before 5 tries, because a busy computer is slow at each one.
+async function until(done, message) {
+  const end = Date.now() + 5000;
+  for (let tries = 1; !(await done()); tries++) {
+    check(tries < 5 || Date.now() < end, message);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+  }
+}
+
+async function still(picture) {
+  let last = await picture.screenshot();
+  await until(async () => {
+    const next = await picture.screenshot();
+    const same = next.equals(last);
+    last = next;
+    return same;
+  }, "the picture never comes to rest");
+  return last;
+}
+
+async function open(page, id, reducedMotion) {
+  await page.emulateMedia({ reducedMotion });
+  await page.goto(`${BASE}/t/${id}`, { waitUntil: "commit" });
+  await page.waitForFunction(() => {
+    const stage = document.querySelector("[data-testid=stage]");
+    return stage?.querySelector("canvas, svg, button") && !/Loading the demo/.test(stage.textContent);
+  });
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    const frame = () => new Promise(requestAnimationFrame);
+    // Three.js signs its canvas once it can draw. The coyote page has a plain 2D canvas.
+    const canvas = document.querySelector("[data-testid=stage] canvas:not([data-testid])");
+    while (canvas && !canvas.dataset.engine) await frame();
+    for (let i = 0; i < 3; i++) await frame();
+  });
+
+  const stage = page.getByTestId("stage");
+  // Not the stage itself, which grows along when the prompt gets longer.
+  const canvas = stage.locator("canvas");
+  const picture = (await canvas.count()) > 0 ? canvas : stage.locator("> *");
+  const prompt = () => page.getByTestId("prompt").textContent();
+  return {
+    page,
+    stage,
+    picture,
+    prompt,
+    panel: page.getByTestId("panel"),
+    async rewrites(act) {
+      const before = await prompt();
+      await act();
+      await until(async () => (await prompt()) !== before, "the prompt did not follow");
+    },
+    async redraws(act) {
+      const before = await still(picture);
+      await act();
+      await until(async () => !(await picture.screenshot()).equals(before), "the picture did not change");
+    },
+  };
+}
+
+const WORK = {
+  async range(page, control) {
+    const slider = control.getByRole("slider");
+    const read = () => slider.evaluate((node) => node.getAttribute("aria-valuenow") ?? node.value);
     await slider.focus();
+    const before = await read();
+    for (const key of ["ArrowRight", "ArrowLeft"]) {
+      for (let press = 0; press < 3; press++) await page.keyboard.press(key);
+      if ((await read()) !== before) return;
+    }
+  },
+  async choice(page, control) {
+    await control.getByRole("radio", { checked: true }).focus();
     await page.keyboard.press("ArrowRight");
-    await page.getByRole("switch", { name: "Squint test" }).click();
-  } else if (id === "bento-grid") {
-    await page.getByTestId("bento-tile-Hero").hover();
-    await page.getByTestId("bento-tile-Hero").getByText("2x2").waitFor();
-    await page.getByRole("tab", { name: "Even grid" }).click();
-    await page.getByRole("tab", { name: "Bento" }).click();
-  } else if (id === "nine-patch") {
-    const slider = page.getByRole("slider").first();
-    await slider.focus();
-    await page.keyboard.press("ArrowRight");
-    await page.getByText("Nine-patch: corners stay round").waitFor();
-  } else if (id === "rice-the-design") {
-    await page.getByRole("tab", { name: "Ink" }).click();
-    await page.getByText("#60a5fa").waitFor();
-  } else if (id === "affordance") {
-    await page.getByRole("tab", { name: "Hidden" }).click();
-    await page.getByTestId("affordance-save").click();
-    await page.getByText("Saved 1 time.").waitFor();
-    await page.getByTestId("affordance-note").fill("Still editable");
-    await page.getByRole("tab", { name: "Clear" }).click();
-  } else if (id === "coyote-time") {
-    const demo = page.getByTestId("coyote-demo");
-    await page.getByTestId("coyote-jump").click();
-    await page.locator('[data-testid="coyote-demo"][data-phase="running"]').waitFor();
-    // No press: the runner leaves the ledge, falls, and waits for a retry.
-    await page.locator('[data-testid="coyote-demo"][data-phase="down"]').waitFor({ timeout: 15000 });
-    const status = await page.getByTestId("coyote-status").innerText();
-    assert(/Fell without a jump/.test(status), `Coyote status did not update: ${status}`);
-    await page.waitForTimeout(500);
+  },
+  async toggle(page, control) {
+    await control.getByRole("switch").focus();
     await page.keyboard.press("Space");
-    assert((await demo.getAttribute("data-phase")) === "running", "Space did not restart the run");
-    await page.getByTestId("coyote-reset").click();
-  } else if (id === "spatial-flow") {
-    await page.getByRole("button", { name: "Forward" }).click();
-    await page.getByTestId("spatial-layer-Edit").waitFor();
-    await page.getByRole("button", { name: "Back" }).click();
-  } else if (id === "fresnel-shader" || id === "dithering" || id === "pbr-material" || id === "fbm-terrain" || id === "toon-cel-shading" || id === "phong-attenuation" || id === "cubemap-skybox" || id === "isometric" || id === "low-poly") {
-    const slider = page.getByRole("slider").first();
-    if (await slider.count()) {
-      await slider.focus();
-      await page.keyboard.press("ArrowRight");
+  },
+  async text(page, control) {
+    await control.getByRole("textbox").focus();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type("Hi");
+  },
+  async color(page, control) {
+    await control.getByRole("button").focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("textbox", { name: /as hex$/ }).fill("#0f766e");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Escape");
+  },
+};
+
+async function workControls(id, page) {
+  const { panel, picture, prompt } = await open(page, id, "reduce");
+  const start = await prompt();
+  const rest = await still(picture);
+  const atRest = async () => (await picture.screenshot()).equals(rest);
+  const reset = page.getByRole("button", { name: "Reset" });
+  const controls = await panel.locator("[data-param]").all();
+  check(controls.length > 0, "no controls");
+
+  for (const control of controls) {
+    const { param, kind, view } = await control.evaluate((node) => ({ ...node.dataset }));
+    await WORK[kind](page, control);
+    if (view) {
+      check((await prompt()) === start, `${param} is only for viewing, but it changed the prompt`);
+    } else {
+      await until(async () => (await prompt()) !== start, `${param} does not change the prompt`);
     }
-    const canvas = page.locator("canvas").first();
-    await canvas.waitFor({ timeout: 8000 });
-    const box = await canvas.boundingBox();
-    assert(box && box.width > 80 && box.height > 80, `${id} canvas is missing or tiny`);
-    await canvas.hover();
-    if (id === "dithering") {
-      await page.getByRole("tab", { name: "Noise" }).click();
+    if (!NOT_AT_REST.includes(`${id} ${param}`)) {
+      await until(async () => !(await atRest()), `${param} does not change the picture`);
     }
-    if (id === "cubemap-skybox") {
-      await page.getByRole("tab", { name: "night" }).click();
-    }
-    if (id === "isometric") {
-      await page.getByRole("tab", { name: "Perspective" }).click();
-      await page.getByRole("tab", { name: "Isometric" }).click();
-    }
-    if (id === "fbm-terrain") {
-      await page.getByRole("switch", { name: "Wireframe" }).click();
-    }
-  } else if (id === "glassmorphism") {
-    const pane = page.getByTestId("glass-pane");
-    const box = await pane.boundingBox();
-    assert(box, "glass pane missing");
-    await page.mouse.move(box.x + 20, box.y + 20);
-    await page.mouse.down();
-    await page.mouse.move(box.x + 70, box.y + 40);
-    await page.mouse.up();
-  } else if (id === "skeuomorphism") {
-    await page.getByTestId("skeuo-play").hover();
-    await page.getByTestId("skeuo-play").dispatchEvent("pointerdown");
-    await page.getByTestId("skeuo-switch").click();
-  } else if (id === "spring-physics") {
-    const track = page.getByTestId("spring-track");
-    const box = await track.boundingBox();
-    assert(box, "spring track missing");
-    await page.mouse.move(box.x + 24, box.y + 20);
-    await page.mouse.down();
-    await page.mouse.move(box.x + 140, box.y + 20);
-    await page.mouse.up();
-    await page.getByRole("button", { name: "Release spring" }).click();
-  } else if (id === "easing-curve") {
-    await page.getByRole("tab", { name: "Ease in", exact: true }).click();
-    const handle = page.getByTestId("easing-handle-2");
-    const box = await handle.boundingBox();
-    assert(box, "easing handle missing");
-    await page.mouse.move(box.x + 4, box.y + 4);
-    await page.mouse.down();
-    await page.mouse.move(box.x + 18, box.y - 10);
-    await page.mouse.up();
-    await page.getByRole("button", { name: "Pause playback" }).click();
+    const focused = await page.evaluate(() => document.activeElement !== document.body);
+    check(focused, `${param} loses the keyboard focus`);
+    await reset.click();
+    await until(async () => (await prompt()) === start, `Reset does not undo ${param} in the prompt`);
+    await until(atRest, `Reset does not undo ${param} in the picture`);
   }
+
+  await page.getByRole("button", { name: "Shuffle" }).click();
+  await until(async () => (await prompt()) !== start, "Shuffle does nothing");
+  await checkLayout(page, "after a shuffle");
+  return controls.length;
 }
 
-async function inspectLayout(page, id) {
-  const report = await page.evaluate(() => {
-    const text = document.body.innerText;
-    const nan = /\bNaN\b/.test(text);
-    const detail = document.getElementById("specimen-detail");
-    const overflow = [];
-    if (detail) {
-      const nodes = detail.querySelectorAll("svg, canvas, button, input, pre");
-      for (const node of nodes) {
-        const rect = node.getBoundingClientRect();
-        const hidden = node.getAttribute("aria-hidden") === "true" || node.closest("[aria-hidden='true']");
-        if (!hidden && (rect.width < 1 || rect.height < 1)) {
-          overflow.push(`${node.tagName} collapsed`);
-        }
-      }
+async function checkLayout(page, when) {
+  const problems = await page.evaluate(() => {
+    const found = [];
+    const { scrollWidth, clientWidth } = document.documentElement;
+    if (scrollWidth > clientWidth) found.push(`the page is ${scrollWidth - clientWidth}px too wide`);
+    const main = document.querySelector("main");
+    const junk = main.innerText.match(/\bNaN\b|\bundefined\b|\[object \w+\]/);
+    if (junk) found.push(`the text says ${junk[0]}`);
+    for (const node of main.querySelectorAll("svg, canvas, button, input:not([type=hidden]), pre")) {
+      const { width, height } = node.getBoundingClientRect();
+      const hidden = node.closest("[aria-hidden='true']");
+      if (!hidden && (width < 1 || height < 1)) found.push(`a ${node.localName} has no size`);
     }
-    const canvases = [...document.querySelectorAll("canvas")].map((canvas) => ({
-      w: canvas.width,
-      h: canvas.height,
-      cw: canvas.clientWidth,
-      ch: canvas.clientHeight,
-    }));
-    return { nan, overflow, canvases, title: document.querySelector("h2")?.textContent ?? "" };
+    return found;
   });
-  assert(!report.nan, `${id} rendered NaN`);
-  assert(report.overflow.length === 0, `${id} collapsed nodes: ${report.overflow.join(", ")}`);
-  return report;
+  check(problems.length === 0, `${when}: ${problems.join(", ")}`);
 }
 
-async function main() {
-  await mkdir(OUT, { recursive: true });
-  const browser = await chromium.launch({
-    channel: "chrome",
-    headless: true,
-    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"],
-  });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  const failures = [];
+async function drag(page, target, right, down) {
+  const box = await target.boundingBox();
+  check(box, "nothing to drag");
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + right / 2, y + down / 2, { steps: 4 });
+  await page.mouse.move(x + right, y + down, { steps: 4 });
+  await page.mouse.up();
+}
 
-  for (const specimen of specimens) {
+async function turnTheView({ page, picture, redraws }) {
+  await redraws(() => drag(page, picture, 90, 20));
+  await redraws(() => page.getByRole("application").press("ArrowLeft"));
+}
+
+const BY_HAND = {
+  async wireframe({ stage, rewrites }) {
+    await rewrites(() => stage.getByTestId("wireframe-chart").click());
+  },
+
+  async "visual-hierarchy"({ page, panel, redraws }) {
+    await redraws(() => panel.getByRole("radio", { name: "Everything shouts" }).click());
+    check((await page.getByTestId("verdict").getAttribute("data-ok")) === "false", "shouting passes");
+  },
+
+  async "bento-grid"({ page, stage, rewrites }) {
+    // The page works out the holes itself, so compare that with where the browser puts the tiles.
+    for (const name of ["Steps", "Water", "Steps", "Heart", "Water", "Workouts"]) {
+      await rewrites(() => stage.getByTestId(`bento-tile-${name}`).click());
+      const { cells, filled } = await stage.getByTestId("bento-tile-Steps").evaluate((tile) => {
+        const grid = tile.parentElement;
+        const { gridTemplateColumns, gridTemplateRows } = getComputedStyle(grid);
+        const span = (line) => Number(/span (\d+)/.exec(line)?.[1] ?? 1);
+        return {
+          cells: gridTemplateColumns.split(" ").length * gridTemplateRows.split(" ").length,
+          filled: [...grid.children]
+            .map((child) => getComputedStyle(child))
+            .reduce((sum, style) => sum + span(style.gridColumnStart) * span(style.gridRowStart), 0),
+        };
+      });
+      check(cells === filled, `the grid has ${cells} cells, but tiles and holes fill ${filled}`);
+    }
+    await page.waitForTimeout(400);
+  },
+
+  async "nine-patch"({ page, stage, rewrites }) {
+    await rewrites(() => drag(page, stage.getByTestId("ninepatch-handle"), 40, 30));
+  },
+
+  async "rice-the-design"({ page, stage, prompt }) {
+    await stage.getByLabel("Terminal command").click();
+    await page.keyboard.type("accent #f472b6");
+    await page.keyboard.press("Enter");
+    await until(async () => (await prompt()).includes("#f472b6"), "the terminal does not restyle");
+  },
+
+  async affordance({ page, stage }) {
+    const save = stage.getByTestId("affordance-save");
+    await save.hover();
+    const style = () => save.evaluate((node) => ({ ...getComputedStyle(node) }));
+    await until(async () => (await style()).translate !== "none", "the button does not lift");
+    check((await style()).cursor === "pointer", "the pointer does not change over the button");
+    await save.click();
+    await drag(page, stage.getByTestId("affordance-chip"), 60, 0);
+    await stage.getByLabel("Note").fill("Buy oats");
+    await stage.getByText("You found all 3 actions").waitFor();
+  },
+
+  async "coyote-time"({ page, stage, panel }) {
+    await panel.getByRole("radio", { name: "Full speed" }).click();
+    await stage.getByTestId("coyote-jump").click();
+    await stage.locator("[data-phase=running]").waitFor();
+    // Without a press the box leaves the ledge, falls, and waits for another try.
+    await stage.locator("[data-phase=down]").waitFor();
+    const status = await stage.getByTestId("coyote-status").textContent();
+    check(status.includes("Fell without a jump"), `after a fall it says "${status}"`);
+    await page.waitForTimeout(450);
+    await page.keyboard.press("Space");
+    await stage.locator("[data-phase=running]").waitFor();
+  },
+
+  async "spatial-flow"({ page, stage, panel }) {
+    // The entrance can be over before a picture is taken, so follow it from inside the page.
+    const furthest = stage.getByTestId("spatial-layer-Detail").evaluate(
+      (layer) =>
+        new Promise((resolve) => {
+          const end = performance.now() + 2000;
+          let most = 0;
+          (function look() {
+            const { y } = layer.firstElementChild.getBoundingClientRect();
+            most = Math.max(most, y - layer.getBoundingClientRect().y);
+            if (performance.now() < end) requestAnimationFrame(look);
+            else resolve(most);
+          })();
+        }),
+    );
+    await panel.getByRole("radio", { name: "Below" }).click();
+    check((await furthest) > 100, "picking an entrance does not play it");
+    await stage.getByRole("button", { name: "Forward" }).press("Enter");
+    await stage.getByTestId("spatial-layer-Edit").waitFor();
+    check(await page.evaluate(() => document.activeElement !== document.body), "Forward loses the focus");
+    await stage.getByRole("button", { name: "Back to Browse" }).press("Enter");
+    await stage.getByTestId("spatial-layer-Edit").waitFor({ state: "detached" });
+    check(await page.evaluate(() => document.activeElement.ariaLabel === "Browse"), "Browse does not get the focus");
+  },
+
+  async sandbox({ stage, panel }) {
+    const live = stage.getByTestId("sandbox-live");
+    await panel.getByRole("radio", { name: "Risky idea" }).click();
+    await stage.getByTestId("sandbox-draft").getByText("BUY!!!").waitFor();
+    check((await live.getByText("BUY!!!").count()) === 0, "a draft reached the live site");
+    await stage.getByRole("button", { name: "Publish" }).click();
+    await live.getByText("BUY!!!").waitFor();
+  },
+
+  "fresnel-shader": turnTheView,
+
+  async dithering({ page, picture, redraws }) {
+    const box = await picture.boundingBox();
+    await redraws(() => page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.7));
+    await redraws(() => page.getByRole("application").press("ArrowLeft"));
+  },
+
+  "pbr-material": turnTheView,
+  "fbm-terrain": turnTheView,
+  "toon-cel-shading": turnTheView,
+
+  async "phong-attenuation"({ picture }) {
+    const before = await picture.screenshot();
+    await until(async () => !(await picture.screenshot()).equals(before), "the lamp does not move");
+  },
+
+  async "cubemap-skybox"(visit) {
+    const side = visit.stage.getByRole("button", { name: "Look at +X" });
+    await visit.redraws(() => side.click());
+    const marked = async () => (await side.getAttribute("aria-pressed")) === "true";
+    await until(marked, "+X is not marked as the side in view");
+    await turnTheView(visit);
+  },
+
+  async glassmorphism({ page, stage }) {
+    const pane = stage.getByTestId("glass-pane");
+    const before = await pane.boundingBox();
+    await drag(page, pane, -70, 30);
+    const after = await pane.boundingBox();
+    check(Math.round(after.x - before.x) === -70, `the pane moved ${after.x - before.x}px, not -70`);
+  },
+
+  async skeuomorphism({ page, stage }) {
+    const play = stage.getByRole("button", { name: "Play" });
+    await play.click();
+    check((await play.getAttribute("aria-pressed")) === "true", "Play does not stay down");
+    await drag(page, stage.getByTestId("skeuo-knob"), 0, -40);
+    check((await stage.getByRole("slider", { name: "Volume 6" }).count()) === 0, "the knob does not turn");
+  },
+
+  async isometric({ page, picture, rewrites, redraws }) {
+    await redraws(() => page.getByRole("application").press("ArrowRight"));
+    await redraws(() => page.getByRole("application").press("Enter"));
+    const box = await picture.boundingBox();
+    await redraws(() => page.mouse.click(box.x + box.width / 2, box.y + box.height / 2));
+    await rewrites(() => page.getByRole("radio", { name: "Perspective" }).click());
+  },
+
+  "low-poly": turnTheView,
+
+  async "spring-physics"({ page, stage }) {
+    const block = stage.getByTestId("spring-block");
+    const at = async () => (await block.boundingBox()).x;
+    await page.waitForTimeout(500);
+    const before = await at();
+    await stage.getByRole("button", { name: "Send it across" }).click();
+    await until(async () => Math.abs((await at()) - before) > 60, "the block stays where it is");
+  },
+
+  async "easing-curve"({ page, stage, rewrites }) {
+    await rewrites(() => drag(page, stage.getByTestId("easing-handle-1"), 40, -30));
+    await stage.getByRole("button", { name: "Pause" }).click();
+    await stage.getByRole("button", { name: "Play" }).waitFor();
+  },
+};
+
+async function workTerm(id, page) {
+  await page.setViewportSize(DESKTOP);
+  const controls = await workControls(id, page);
+
+  const visit = await open(page, id, "no-preference");
+  const name = await page.locator("nav [aria-current=page] span").first().textContent();
+  check((await page.locator("h2").textContent()) === name, "the heading is not the term");
+  check((await page.title()) === `${name} · FieldGuide`, `the tab says "${await page.title()}"`);
+  await checkLayout(page, "on a desktop");
+  check(BY_HAND[id], "it has no step in BY_HAND yet");
+  await BY_HAND[id](visit);
+  await page.screenshot({ path: path.join(SHOTS, `${id}.png`) });
+
+  await page.setViewportSize(PHONE);
+  await checkLayout(page, "on a phone");
+  return `${controls} controls`;
+}
+
+async function workShell(_, page) {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, "wireframe", "no-preference");
+  const menu = page.getByRole("navigation", { name: "Specimen list" });
+  const box = await menu.boundingBox();
+  const list = await menu.getByRole("list").boundingBox();
+  check(box.y + box.height - (list.y + list.height) < 16, "the menu box is taller than its list");
+
+  await page.getByLabel("Search specimens").fill("skybox");
+  await menu.getByRole("link", { name: /Cubemap Skybox/ }).click();
+  await page.getByRole("heading", { name: "Cubemap Skybox" }).waitFor();
+  await page.goBack();
+  await page.getByRole("heading", { name: "Wireframe" }).waitFor();
+
+  await page.getByRole("button", { name: "Copy prompt" }).click();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  check(copied === (await page.getByTestId("prompt").textContent()), "it copies something else");
+
+  const paper = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const before = await paper();
+  await page.getByRole("button", { name: /^Switch to/ }).click();
+  await until(async () => (await paper()) !== before, "the theme button does nothing");
+
+  await page.goto(`${BASE}/t/nothing-here`);
+  await page.getByText("No specimen named nothing-here").waitFor();
+  return "search, history, copy, theme";
+}
+
+// One window each. Tabs that share a window take turns being drawn, which makes them slow.
+async function openWindow(browser) {
+  const context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
+  context.setDefaultTimeout(10_000);
+  return context;
+}
+
+async function findTerms(context) {
+  const page = await context.newPage();
+  await page.goto(BASE);
+  const links = page.locator("nav[aria-label='Specimen list'] a");
+  await links.first().waitFor();
+  const ids = await links.evaluateAll((all) => all.map((link) => link.pathname.split("/").pop()));
+  await page.close();
+  return ids;
+}
+
+await mkdir(SHOTS, { recursive: true });
+const browser = await chromium.launch({
+  channel: "chrome",
+  headless: true,
+  args: [...GRAPHICS, "--ignore-gpu-blocklist"],
+});
+const windows = await Promise.all(Array.from({ length: WINDOWS }, () => openWindow(browser)));
+
+const started = Date.now();
+const jobs = [["the app itself", workShell], ...(await findTerms(windows[0])).map((id) => [id, workTerm])];
+const queue = ONLY ? jobs.filter(([id]) => ONLY.includes(id)) : [...jobs];
+let failures = 0;
+
+async function runJobs(context) {
+  for (let job = queue.shift(); job; job = queue.shift()) {
+    const [id, work] = job;
+    const page = await context.newPage();
     const errors = [];
-    const onConsole = (msg) => {
-      if (msg.type() === "error") errors.push(msg.text());
-    };
-    const onPageError = (error) => errors.push(error.message);
-    page.on("console", onConsole);
-    page.on("pageerror", onPageError);
+    page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+    page.on("pageerror", (error) => errors.push(error.message));
+    const clock = Date.now();
     try {
-      await page.goto(`${BASE}/t/${specimen.id}`, { waitUntil: "networkidle" });
-      await page.getByRole("heading", { name: specimen.name, exact: true }).waitFor();
-      await page.getByText("Live explainer").waitFor();
-      await page.waitForTimeout(400);
-      await interact(page, specimen.id);
-      await page.waitForTimeout(250);
-      const layout = await inspectLayout(page, specimen.id);
-      assert(layout.title === specimen.name, `${specimen.id} heading mismatch: ${layout.title}`);
-      const prompt = await page.locator("pre").innerText();
-      assert(prompt.length > 20, `${specimen.id} prompt recipe missing`);
-      const shot = path.join(OUT, `${specimen.id}.png`);
-      await page.screenshot({ path: shot, fullPage: true });
-      const serious = errors.filter(
-        (text) =>
-          !text.includes("Download the React DevTools") &&
-          !text.includes("React Router Future Flag"),
-      );
-      assert(serious.length === 0, `${specimen.id} console errors: ${serious.join(" | ")}`);
-      console.log(`ok ${specimen.id}`);
+      const summary = await work(id, page);
+      check(errors.length === 0, `the console says: ${errors.join(" | ")}`);
+      console.log(`ok    ${id} (${summary}, ${((Date.now() - clock) / 1000).toFixed(1)}s)`);
     } catch (error) {
-      failures.push(`${specimen.id}: ${error instanceof Error ? error.message : String(error)}`);
-      await page.screenshot({ path: path.join(OUT, `${specimen.id}-fail.png`), fullPage: true }).catch(() => {});
-      console.error(`fail ${specimen.id}: ${error instanceof Error ? error.message : error}`);
-    } finally {
-      page.off("console", onConsole);
-      page.off("pageerror", onPageError);
+      failures++;
+      const shot = path.join(SHOTS, `${id}-failed.png`);
+      await page.screenshot({ path: shot }).catch(() => {});
+      console.error(`FAIL  ${id}: ${error.message.split("\n")[0]}\n      ${shot}`);
     }
+    await page.close();
   }
-
-  await browser.close();
-  await writeFile(path.join(OUT, "report.json"), JSON.stringify({ failures }, null, 2));
-  if (failures.length) {
-    console.error(failures.join("\n"));
-    process.exit(1);
-  }
-  console.log(`passed ${specimens.length} specimens`);
 }
 
-await main();
+await Promise.all(windows.map(runJobs));
+console.log(`${failures === 0 ? "All good" : `${failures} failed`} in ${Math.round((Date.now() - started) / 1000)}s`);
+// Leaving also stops Chrome. Closing it first can take half a minute on Windows.
+process.exit(failures === 0 ? 0 : 1);

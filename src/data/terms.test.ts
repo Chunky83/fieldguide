@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { listSpecimens } from "@/data/catalog";
 import { registry, specimenOrder } from "@/data/terms";
+import { demoModules } from "@/demos/registry";
 import { CATEGORY_ORDER } from "@/types/fieldguide";
 
 describe("specimen registry", () => {
-  it("seeds 21 specimens across 6 categories", () => {
+  it("seeds 22 specimens across 6 categories", () => {
     const specimens = listSpecimens();
-    expect(specimens).toHaveLength(21);
-    expect(specimenOrder).toHaveLength(21);
+    expect(specimens).toHaveLength(22);
+    expect(specimenOrder).toHaveLength(22);
     expect(new Set(specimens.map((item) => item.category))).toEqual(
       new Set(CATEGORY_ORDER),
     );
@@ -18,6 +19,7 @@ describe("specimen registry", () => {
     expect(registry["nine-patch"].name).toBe("Nine-patch");
     expect(registry["coyote-time"].name).toBe("Coyote Time");
     expect(registry["rice-the-design"].name).toBe("Rice the Design");
+    expect(registry.sandbox.name).toBe("Sandbox");
     expect(registry["fbm-terrain"].source?.label).toBe("Chunky83/stress");
     expect(registry["toon-cel-shading"].source?.label).toBe("Chunky83/stress");
     expect(registry["phong-attenuation"].source?.label).toBe("Chunky83/stress");
@@ -27,6 +29,7 @@ describe("specimen registry", () => {
   it("keeps related ids valid and prompt recipes populated", () => {
     for (const entry of listSpecimens()) {
       expect(entry.prompt.fullPrompt.length).toBeGreaterThan(20);
+      expect(demoModules[entry.demo.module], entry.demo.module).toBeDefined();
       for (const related of entry.related) {
         expect(registry[related]).toBeDefined();
       }
@@ -43,6 +46,7 @@ describe("specimen registry", () => {
       affordance: ["affordance", "signifier"],
       "coyote-time": ["coyote time"],
       "spatial-flow": ["spatial flow"],
+      sandbox: ["sandbox"],
       "fresnel-shader": ["fresnel"],
       dithering: ["dither"],
       "pbr-material": ["pbr"],

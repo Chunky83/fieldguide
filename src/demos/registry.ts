@@ -9,6 +9,7 @@ export const demoModules: Record<string, LazyExoticComponent<ComponentType>> = {
   affordance: lazy(() => import("@/demos/AffordanceDemo")),
   coyote: lazy(() => import("@/demos/CoyoteDemo")),
   spatial: lazy(() => import("@/demos/SpatialDemo")),
+  sandbox: lazy(() => import("@/demos/SandboxDemo")),
   fresnel: lazy(() => import("@/demos/FresnelDemo")),
   dither: lazy(() => import("@/demos/DitherDemo")),
   pbr: lazy(() => import("@/demos/PbrDemo")),

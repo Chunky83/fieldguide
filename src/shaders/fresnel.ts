@@ -26,5 +26,6 @@ void main() {
   float diff = max(dot(normal, lightDir), 0.0);
   vec3 color = uBaseColor * (0.18 + 0.7 * diff) + uRimColor * fresnel;
   gl_FragColor = vec4(color, 1.0);
+  #include <colorspace_fragment>
 }
 `;

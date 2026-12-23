@@ -1,203 +1,206 @@
-import { useMemo, useState } from "react";
-import { Navigate, Route, Routes, useNavigate, useParams } from "react-router-dom";
+import { Moon, Sun } from "lucide-react";
+import { MotionConfig } from "motion/react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, Navigate, Route, Routes, useParams } from "react-router-dom";
 import { SpecimenDetail } from "@/components/SpecimenDetail";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { listSpecimens } from "@/data/catalog";
 import { useThemeMode } from "@/hooks/useThemeMode";
 import { filterSpecimens } from "@/lib/search";
+import { CATEGORY_LABELS, CATEGORY_ORDER, type TermCategory, type TermEntry } from "@/types/fieldguide";
 import { cn } from "cn";
-import {
-  CATEGORY_LABELS,
-  CATEGORY_ORDER,
-  type TermCategory,
-} from "@/types/fieldguide";
 
 function FieldGuideShell() {
   const specimens = useMemo(() => listSpecimens(), []);
   const { mode, toggle } = useThemeMode();
-  const navigate = useNavigate();
-  const params = useParams();
-  const requestedId = params.id;
-  const known = Boolean(requestedId && specimens.some((item) => item.id === requestedId));
-  const selectedId = known && requestedId ? requestedId : specimens[0].id;
-  const selected = specimens.find((item) => item.id === selectedId) ?? specimens[0];
+  const { id: requestedId } = useParams();
+  const found = specimens.find((item) => item.id === requestedId);
+  const selected = found ?? specimens[0];
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<TermCategory | "all">("all");
-
+  const detail = useRef<HTMLElement>(null);
+  const followed = useRef(false);
   const shown = filterSpecimens(specimens, { query, category });
+  const otherMode = mode === "dark" ? "light" : "dark";
 
-  function scrollToDetail() {
-    window.requestAnimationFrame(() => {
-      const detail = document.getElementById("specimen-detail");
-      if (detail && typeof detail.scrollIntoView === "function") {
-        detail.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-    });
-  }
-
-  function select(id: string) {
-    setQuery("");
-    setCategory("all");
-    navigate(`/t/${id}`);
-    scrollToDetail();
-  }
+  useEffect(() => {
+    document.title = `${selected.name} · FieldGuide`;
+    const node = detail.current;
+    // A related link is gone once its page opens, so focus moves to the new page.
+    if (followed.current) node?.focus({ preventScroll: true });
+    followed.current = false;
+    const top = node?.getBoundingClientRect().top ?? 0;
+    if (!node || (top >= 0 && top < window.innerHeight / 2)) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    node.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+  }, [selected]);
 
   return (
-    <div className="mx-auto flex min-h-svh max-w-[1180px] flex-col px-4 py-5 md:px-6">
-      <div className="flex flex-1 flex-col gap-4 rounded-2xl border border-[var(--fg-border)] bg-[var(--fg-surface)] p-4 md:p-5">
+    <div className="mx-auto flex min-h-svh max-w-[1280px] flex-col px-2 py-2 sm:px-4 sm:py-5 md:px-6">
+      <div className="flex flex-1 flex-col gap-4 rounded-2xl border border-[var(--fg-border)] bg-[var(--fg-surface)] p-3 sm:p-4 md:p-5">
         <header className="flex flex-col gap-3">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h1 className="text-lg font-semibold tracking-tight text-[var(--fg-text)]">FieldGuide</h1>
-                <p className="text-sm text-[var(--fg-secondary)]">
-                  an illustrated and interactive reference vibe
-                </p>
-                <p className="mt-1 font-mono text-[11px] text-[var(--fg-secondary)]">
-                  {shown.length} of {specimens.length} terms
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={toggle}
-                className="h-9 shrink-0 rounded-lg border border-[var(--fg-border)] bg-[var(--fg-subtle)] px-3 text-sm text-[var(--fg-text)] hover:bg-[var(--fg-fill)] sm:hidden"
-              >
-                {mode === "dark" ? "Light" : "Dark"}
-              </button>
+          <div className="flex flex-wrap items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <h1 className="text-lg font-semibold tracking-tight text-[var(--fg-text)]">FieldGuide</h1>
+              <p className="text-sm text-[var(--fg-secondary)]">
+                an illustrated and interactive reference vibe
+              </p>
+              <p className="mt-1 font-mono text-[11px] text-[var(--fg-secondary)]" role="status">
+                {shown.length} of {specimens.length} terms
+              </p>
             </div>
-            <div className="flex w-full items-center gap-2 sm:w-auto sm:max-w-[420px] sm:flex-1 sm:justify-end">
-              <Input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search terms, meanings, prompts"
-                aria-label="Search specimens"
-                className="h-9 min-w-0 flex-1 rounded-lg sm:max-w-[280px]"
-              />
-              <button
-                type="button"
-                onClick={toggle}
-                className="hidden h-9 shrink-0 rounded-lg border border-[var(--fg-border)] bg-[var(--fg-subtle)] px-3 text-sm text-[var(--fg-text)] hover:bg-[var(--fg-fill)] sm:inline-flex sm:items-center"
-              >
-                {mode === "dark" ? "Light" : "Dark"}
-              </button>
-            </div>
-          </div>
-          <div
-            className="flex flex-wrap gap-x-4 gap-y-1 border-b border-[var(--fg-border)]"
-            role="tablist"
-            aria-label="Category filters"
-          >
-            <FilterTab
-              active={category === "all"}
-              label="All"
-              count={specimens.length}
-              onClick={() => setCategory("all")}
+            <Input
+              value={query}
+              onValueChange={setQuery}
+              placeholder="Search terms, meanings, prompts"
+              aria-label="Search specimens"
+              className="order-last h-9 sm:order-none sm:w-[280px]"
             />
-            {CATEGORY_ORDER.map((key) => {
-              const count = specimens.filter((item) => item.category === key).length;
-              return (
-                <FilterTab
-                  key={key}
-                  active={category === key}
-                  label={CATEGORY_LABELS[key]}
-                  count={count}
-                  onClick={() => setCategory(key)}
-                />
-              );
-            })}
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={toggle}
+              aria-label={`Switch to ${otherMode} mode`}
+            >
+              {mode === "dark" ? <Sun aria-hidden /> : <Moon aria-hidden />}
+              <span className="capitalize">{otherMode}</span>
+            </Button>
           </div>
+          <SegmentedControl
+            aria-label="Category"
+            value={category}
+            onValueChange={(next) => next && setCategory(next as TermCategory | "all")}
+            className="flex flex-wrap gap-x-4 gap-y-1 border-b border-[var(--fg-border)]"
+          >
+            <CategoryOption value="all" label="All" count={specimens.length} />
+            {CATEGORY_ORDER.map((key) => (
+              <CategoryOption
+                key={key}
+                value={key}
+                label={CATEGORY_LABELS[key]}
+                count={specimens.filter((item) => item.category === key).length}
+              />
+            ))}
+          </SegmentedControl>
         </header>
 
         <div className="grid flex-1 gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
-          <nav
-            aria-label="Specimen list"
-            className="rounded-lg border border-dashed border-[var(--fg-border-strong)] bg-[var(--fg-surface)] p-2"
-          >
-            <ul className="fg-scroll flex max-h-[42vh] flex-col gap-1 overflow-auto lg:max-h-[640px]">
-              {shown.length === 0 ? (
-                <li className="px-2 py-3 text-sm text-[var(--fg-secondary)]">
-                  Nothing matches. Clear the search or pick All.
-                </li>
-              ) : (
-                shown.map((item) => {
-                  const active = item.id === selected.id;
-                  return (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigate(`/t/${item.id}`);
-                          scrollToDetail();
-                        }}
-                        className={cn(
-                          "flex w-full flex-col items-start rounded-lg px-2.5 py-2 text-left transition-colors",
-                          active
-                            ? "border border-[var(--fg-border-strong)] bg-[var(--fg-fill)]"
-                            : "border border-transparent hover:bg-[var(--fg-subtle)]",
-                        )}
-                      >
-                        <span className="text-sm text-[var(--fg-text)]">{item.name}</span>
-                        <span className="text-xs text-[var(--fg-muted)]">
-                          {CATEGORY_LABELS[item.category]}
-                          {item.fromPost ? " · from the post" : ""}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })
-              )}
-            </ul>
-          </nav>
-          <div id="specimen-detail">
-            {!known && requestedId ? (
+          <SpecimenMenu items={shown} selectedId={selected.id} />
+          <main ref={detail} id="specimen-detail" tabIndex={-1} className="min-w-0 scroll-mt-4 outline-none">
+            {!found && requestedId ? (
               <p className="mb-3 rounded-lg border border-[var(--fg-border)] bg-[var(--fg-subtle)] px-3 py-2 text-sm">
                 No specimen named {requestedId}. Showing {selected.name}.
               </p>
             ) : null}
-            <SpecimenDetail entry={selected} onSelect={select} />
-          </div>
+            <SpecimenDetail
+              entry={selected}
+              onNavigate={() => {
+                followed.current = true;
+                setQuery("");
+                setCategory("all");
+              }}
+            />
+          </main>
         </div>
       </div>
     </div>
   );
 }
 
-function FilterTab({
-  active,
-  label,
-  count,
-  onClick,
-}: {
-  active: boolean;
-  label: string;
-  count: number;
-  onClick: () => void;
-}) {
+function SpecimenMenu({ items, selectedId }: { items: TermEntry[]; selectedId: string }) {
+  const list = useRef<HTMLUListElement>(null);
+
+  useEffect(() => {
+    function reveal() {
+      const box = list.current;
+      const active = box?.querySelector<HTMLElement>("[aria-current]");
+      if (!box || !active) return;
+      const above = active.offsetTop - box.scrollTop;
+      const before = active.offsetLeft - box.scrollLeft;
+      if (above < 0 || above + active.offsetHeight > box.clientHeight) {
+        box.scrollTop = active.offsetTop - (box.clientHeight - active.offsetHeight) / 2;
+      }
+      if (before < 0 || before + active.offsetWidth > box.clientWidth) {
+        box.scrollLeft = active.offsetLeft - (box.clientWidth - active.offsetWidth) / 2;
+      }
+    }
+    reveal();
+    // The names get wider once the web font arrives.
+    void document.fonts?.ready.then(reveal);
+  }, [selectedId]);
+
   return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
-      className={cn(
-        "-mb-px border-b-2 px-0.5 pb-2 text-sm transition-colors",
-        active
-          ? "border-[var(--fg-text)] font-medium text-[var(--fg-text)]"
-          : "border-transparent text-[var(--fg-secondary)] hover:text-[var(--fg-text)]",
-      )}
+    <nav
+      aria-label="Specimen list"
+      // The box takes its height from the list and stops at the window edge, so the two always match.
+      className="flex min-w-0 flex-col self-start rounded-lg border border-dashed border-[var(--fg-border-strong)] bg-[var(--fg-surface)] p-2 lg:sticky lg:top-4 lg:max-h-[max(20rem,calc(100dvh-12rem))]"
     >
-      {label}
-      <span className="ml-1 text-[var(--fg-muted)]">{count}</span>
-    </button>
+      <ul
+        ref={list}
+        className="fg-scroll relative flex min-h-0 gap-1 overflow-auto lg:flex-col"
+      >
+        {items.length === 0 ? (
+          <li className="px-2 py-3 text-sm text-[var(--fg-secondary)]">
+            Nothing matches. Clear the search or pick All.
+          </li>
+        ) : (
+          items.map((item) => {
+            const active = item.id === selectedId;
+            return (
+              <li key={item.id} className="shrink-0">
+                <Link
+                  to={`/t/${item.id}`}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex flex-col rounded-lg border px-2.5 py-2 transition-colors outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset",
+                    active
+                      ? "border-[var(--fg-border-strong)] bg-[var(--fg-fill)]"
+                      : "border-transparent hover:bg-[var(--fg-subtle)]",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "max-w-52 truncate text-sm text-[var(--fg-text)] lg:max-w-none lg:whitespace-normal",
+                      active && "font-medium",
+                    )}
+                  >
+                    {item.name}
+                  </span>
+                  <span className="hidden text-xs text-[var(--fg-muted)] lg:block">
+                    {CATEGORY_LABELS[item.category]}
+                    {item.fromPost ? " · from the post" : ""}
+                  </span>
+                </Link>
+              </li>
+            );
+          })
+        )}
+      </ul>
+    </nav>
+  );
+}
+
+function CategoryOption({ value, label, count }: { value: string; label: string; count: number }) {
+  return (
+    <SegmentedControlItem
+      value={value}
+      className="-mb-px min-h-8 cursor-pointer rounded-t-sm border-b-2 border-transparent px-0.5 pb-1 text-sm text-[var(--fg-secondary)] transition-colors outline-none hover:text-[var(--fg-text)] focus-visible:ring-3 focus-visible:ring-ring/50 data-checked:border-[var(--fg-text)] data-checked:font-medium data-checked:text-[var(--fg-text)]"
+    >
+      {label} <span className="text-[var(--fg-muted)]">{count}</span>
+    </SegmentedControlItem>
   );
 }
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Navigate to="/t/wireframe" replace />} />
-      <Route path="/t/:id" element={<FieldGuideShell />} />
-      <Route path="*" element={<Navigate to="/t/wireframe" replace />} />
-    </Routes>
+    <MotionConfig reducedMotion="user">
+      <Routes>
+        <Route path="/" element={<Navigate to="/t/wireframe" replace />} />
+        <Route path="/t/:id" element={<FieldGuideShell />} />
+        <Route path="*" element={<Navigate to="/t/wireframe" replace />} />
+      </Routes>
+    </MotionConfig>
   );
 }

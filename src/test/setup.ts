@@ -1,5 +1,11 @@
 import "@testing-library/jest-dom/vitest";
 
+declare global {
+  var __UI_SDK_STRICT__: boolean | undefined;
+}
+// Turns ui-sdk's development warnings into failures.
+globalThis.__UI_SDK_STRICT__ = true;
+
 Object.defineProperty(window, "matchMedia", {
   writable: true,
   value: (query: string) => ({
@@ -23,6 +29,21 @@ class ResizeObserverStub {
 }
 
 window.ResizeObserver = ResizeObserverStub as typeof ResizeObserver;
+
+// jsdom has no layout, no top layer and no animations, and popups need all three.
+HTMLElement.prototype.showPopover = function () {};
+HTMLElement.prototype.hidePopover = function () {};
+Element.prototype.getAnimations = () => [];
+Element.prototype.scrollIntoView = function () {};
+Element.prototype.checkVisibility = () => true;
+Element.prototype.getClientRects = () => [] as unknown as DOMRectList;
+document.elementFromPoint = () => null;
+document.elementsFromPoint = () => [];
+document.head.append(
+  Object.assign(document.createElement("style"), {
+    textContent: "[popover] { display: block !important }",
+  }),
+);
 
 Object.assign(navigator, {
   clipboard: {

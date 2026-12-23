@@ -1,71 +1,96 @@
-import { useState } from "react";
-import { ParamSlider } from "@/components/demo/ParamSlider";
+import { MoveDiagonal2 } from "lucide-react";
+import type { ReactNode } from "react";
+import { useDrag } from "@/components/demo/useDrag";
+import { useSandbox } from "@/components/sandbox/SandboxProvider";
 
-const BASE_W = 100;
-const BASE_H = 48;
-const RADIUS = 14;
+const ART = { width: 96, height: 64 };
+const GUIDE = "#c2410c";
+
+// The dot in each corner gives any stretching away.
+function panelArt(corner: number) {
+  const { width, height } = ART;
+  const near = corner * 0.62;
+  const dots = [near, width - near]
+    .flatMap((x) => [near, height - near].map((y) => `<circle cx="${x}" cy="${y}" r="${corner * 0.17}"/>`))
+    .join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none"><rect x="1" y="1" width="${width - 2}" height="${height - 2}" rx="${corner}" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/><g fill="#1d4ed8">${dots}</g></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
 
 export default function NinePatchDemo() {
-  const [width, setWidth] = useState(240);
-  const [height, setHeight] = useState(48);
-  const sx = width / BASE_W;
-  const sy = height / BASE_H;
-  const stageW = Math.max(320, width + 24);
+  const { values, set } = useSandbox("nine-patch");
+  const { width, height, corner, guides } = values;
+  const art = panelArt(corner);
+  const warped = { x: (corner * width) / ART.width, y: (corner * height) / ART.height };
+  const drag = useDrag({
+    from: () => ({ width, height }),
+    move: (start, x, y) => set({ width: start.width + x, height: start.height + y }),
+    step: 4,
+  });
 
   return (
-    <div className="flex flex-col gap-4" data-testid="ninepatch-demo">
-      <ParamSlider label="Panel width" value={width} min={100} max={290} step={2} unit="px" onChange={setWidth} />
-      <ParamSlider label="Panel height" value={height} min={44} max={96} step={2} unit="px" onChange={setHeight} />
-      <p className="text-sm text-[var(--fg-secondary)]">Plain stretch: corners warp</p>
-      <svg
-        viewBox={`0 0 ${stageW} ${height + 8}`}
-        className="h-auto w-full max-w-[560px]"
-        role="img"
-        aria-label="Plain stretch warps the corners"
-      >
-        <g transform={`translate(4 4) scale(${sx} ${sy})`}>
-          <rect
-            x="0"
-            y="0"
-            width={BASE_W}
-            height={BASE_H}
-            rx={RADIUS}
-            fill="#93c5fd"
-            fillOpacity="0.45"
-            stroke="#3b82f6"
-            strokeWidth="2"
-            vectorEffect="non-scaling-stroke"
-          />
-        </g>
-      </svg>
-      <p className="text-sm text-[var(--fg-secondary)]">Nine-patch: corners stay round</p>
-      <svg
-        viewBox={`0 0 ${stageW} ${height + 8}`}
-        className="h-auto w-full max-w-[560px]"
-        role="img"
-        aria-label="Nine-patch keeps the corners round"
-      >
-        <rect
-          x="4"
-          y="4"
-          width={width}
-          height={height}
-          rx={RADIUS}
-          fill="#93c5fd"
-          fillOpacity="0.45"
-          stroke="#3b82f6"
-          strokeWidth="2"
-        />
-        <g stroke="#9ca3af" strokeDasharray="3 3" strokeWidth="1">
-          <line x1={4 + RADIUS} y1="4" x2={4 + RADIUS} y2={4 + height} />
-          <line x1={4 + width - RADIUS} y1="4" x2={4 + width - RADIUS} y2={4 + height} />
-          <line x1="4" y1={4 + RADIUS} x2={4 + width} y2={4 + RADIUS} />
-          <line x1="4" y1={4 + height - RADIUS} x2={4 + width} y2={4 + height - RADIUS} />
-        </g>
-      </svg>
-      <p className="text-sm text-[var(--fg-secondary)]">
-        Drag the sliders. Plain stretch scales the whole panel, so the corner radius warps. Nine-patch keeps the four corners fixed and stretches only the edges and center.
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap gap-x-6 gap-y-3">
+        <Panel title="Stretched in one piece">
+          <div className="relative max-w-full" style={{ width, height, background: `${art} 0 0 / 100% 100%` }}>
+            {guides && <Guides x={warped.x} y={warped.y} />}
+          </div>
+        </Panel>
+        <Panel title="Cut into nine parts">
+          <div
+            className="relative max-w-full"
+            style={{
+              width,
+              height,
+              borderStyle: "solid",
+              borderWidth: corner,
+              borderImageSource: art,
+              borderImageSlice: `${corner} fill`,
+              borderImageRepeat: "stretch",
+            }}
+          >
+            {guides && (
+              <div className="absolute" style={{ inset: -corner }}>
+                <Guides x={corner} y={corner} />
+              </div>
+            )}
+            <button
+              type="button"
+              data-testid="ninepatch-handle"
+              aria-label={`Resize the panel, now ${width} by ${height} pixels. Use the arrow keys.`}
+              {...drag}
+              className="absolute flex size-7 cursor-nwse-resize touch-none items-center justify-center rounded-full bg-[var(--fg-accent-fill)] text-white shadow-md outline-none hover:brightness-110 focus-visible:ring-3 focus-visible:ring-ring/50"
+              style={{ right: -corner - 12, bottom: -corner - 12 }}
+            >
+              <MoveDiagonal2 aria-hidden className="size-3.5" />
+            </button>
+          </div>
+        </Panel>
+      </div>
+      <p className="fg-note">
+        Both panels use the same {ART.width} by {ART.height}px picture. In one piece, its {corner}px corners
+        become {Math.round(warped.x)} by {Math.round(warped.y)}px, so the dots turn into ovals. Cut into nine
+        parts, only the edges and the middle stretch. Drag the round handle to resize both.
       </p>
     </div>
+  );
+}
+
+function Panel({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <figure className="flex min-h-36 w-[18.125rem] max-w-full flex-col gap-2.5">
+      <figcaption className="text-[0.8125rem] font-medium text-[var(--fg-text)]">{title}</figcaption>
+      {children}
+    </figure>
+  );
+}
+
+function Guides({ x, y }: { x: number; y: number }) {
+  const line = `1px dashed ${GUIDE}`;
+  return (
+    <span aria-hidden className="absolute inset-0 opacity-80">
+      <span className="absolute inset-y-[-5px]" style={{ left: x, right: x, borderInline: line }} />
+      <span className="absolute inset-x-[-5px]" style={{ top: y, bottom: y, borderBlock: line }} />
+    </span>
   );
 }

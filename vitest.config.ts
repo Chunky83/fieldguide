@@ -10,9 +10,27 @@ export default defineConfig({
     },
   },
   test: {
-    environment: "jsdom",
     globals: true,
-    setupFiles: ["./src/test/setup.ts"],
-    css: true,
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "logic",
+          environment: "node",
+          include: ["src/{data,lib}/**/*.test.ts"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "pages",
+          environment: "jsdom",
+          include: ["src/**/*.test.tsx", "src/test/**/*.test.ts"],
+          setupFiles: ["./src/test/setup.ts"],
+          testTimeout: 15_000,
+          css: true,
+        },
+      },
+    ],
   },
 });

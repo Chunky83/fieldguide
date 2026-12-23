@@ -1,3 +1,5 @@
+import type { SpecimenId } from "@/data/terms";
+
 export type TermCategory =
   | "ui"
   | "ux-flow"
@@ -12,21 +14,12 @@ export type DemoRendererKind =
   | "glsl-shader"
   | "r3f-3d";
 
-export interface DemoControl {
-  key: string;
-  label: string;
-  min: number;
-  max: number;
-  step: number;
-  initial: number;
-  unit?: string;
-}
-
 export interface PromptRecipe {
   phrase: string;
+  // Written from the default settings of the term's sandbox. Search reads it.
   fullPrompt: string;
   modelHints?: string[];
-  pairsWith: string[];
+  pairsWith: SpecimenId[];
 }
 
 export interface AssetBundle {
@@ -39,7 +32,7 @@ export interface AssetBundle {
 }
 
 export interface TermEntry {
-  id: string;
+  id: SpecimenId;
   name: string;
   aliases: string[];
   category: TermCategory;
@@ -47,12 +40,11 @@ export interface TermEntry {
   meaning: string;
   useWhen: string[];
   avoidWhen: string[];
-  related: string[];
+  related: SpecimenId[];
   prompt: PromptRecipe;
   demo: {
     renderer: DemoRendererKind;
     module: string;
-    controls: DemoControl[];
     assets?: AssetBundle;
   };
   source?: { label: string; url: string };

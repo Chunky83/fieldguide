@@ -1,153 +1,179 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { Check, Pause, Play } from "lucide-react";
+import { useAnimationFrame, useReducedMotion } from "motion/react";
+import { useState } from "react";
+import { useDrag } from "@/components/demo/useDrag";
+import { useSandbox } from "@/components/sandbox/SandboxProvider";
 import { Button } from "@/components/ui/button";
-import { ModeSwitch } from "@/components/demo/ModeSwitch";
+import { describeEasing, easeAt, type Curve } from "@/lib/easing";
+import { cn } from "cn";
 
-const PRESETS: Record<string, [number, number, number, number]> = {
-  Linear: [0, 0, 1, 1],
-  "Ease in": [0.42, 0, 1, 1],
-  "Ease out": [0, 0, 0.58, 1],
-  "Ease in out": [0.42, 0, 0.58, 1],
-  Overshoot: [0.34, 1.56, 0.64, 1],
-};
+const UNIT = 128;
+const TOP = 1.6;
+const BOTTOM = -0.5;
+const REST = 500;
 
-function bezier(p: [number, number, number, number], t: number) {
-  const bx = (u: number) => 3 * (1 - u) * (1 - u) * u * p[0] + 3 * (1 - u) * u * u * p[2] + u * u * u;
-  const by = (u: number) => 3 * (1 - u) * (1 - u) * u * p[1] + 3 * (1 - u) * u * u * p[3] + u * u * u;
-  let lo = 0;
-  let hi = 1;
-  for (let i = 0; i < 24; i++) {
-    const mid = (lo + hi) / 2;
-    if (bx(mid) < t) lo = mid;
-    else hi = mid;
-  }
-  return by((lo + hi) / 2);
-}
+const place = (x: number, y: number) => ({ left: x * UNIT, top: (TOP - y) * UNIT });
 
 export default function EasingDemo() {
-  const [name, setName] = useState("Ease out");
-  const [curve, setCurve] = useState<[number, number, number, number]>(PRESETS["Ease out"]);
-  const [playing, setPlaying] = useState(true);
-  const [now, setNow] = useState(0);
-  const svg = useRef<SVGSVGElement>(null);
-  const handle = useRef<1 | 2 | null>(null);
+  const { values, set } = useSandbox("easing-curve");
+  const { x1, y1, x2, y2, duration, slow } = values;
+  const curve: Curve = [x1, y1, x2, y2];
+  const still = useReducedMotion();
+  const [playing, setPlaying] = useState(!still);
+  const [trip, setTrip] = useState({ back: false, at: 0 });
+  const length = duration * (slow ? 5 : 1);
+  const time = Math.min(1, trip.at / length);
+  const eased = easeAt(curve, time);
+  const along = (progress: number) => (trip.back ? 1 - progress : progress);
 
-  useEffect(() => {
+  useAnimationFrame((_, delta) => {
     if (!playing) return;
-    let raf = 0;
-    const start = performance.now() - now;
-    const tick = (time: number) => {
-      setNow(time - start);
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [playing]);
+    setTrip(({ back, at }) =>
+      at + delta < length + REST ? { back, at: at + delta } : { back: !back, at: 0 },
+    );
+  });
 
-  const t = (now / 1000) % 2.4;
-  const prog = bezier(curve, Math.min(1, t / 1.6));
-  const pts = Array.from({ length: 41 }, (_, i) => {
-    const x = i / 40;
-    return `${(20 + x * 150).toFixed(1)},${(120 - bezier(curve, x) * 90).toFixed(1)}`;
-  }).join(" ");
+  const start = useDrag({
+    from: () => ({ x: x1, y: y1 }),
+    move: (from, x, y) => set({ x1: from.x + x / UNIT, y1: from.y - y / UNIT }),
+    step: UNIT * 0.05,
+  });
+  const end = useDrag({
+    from: () => ({ x: x2, y: y2 }),
+    move: (from, x, y) => set({ x2: from.x + x / UNIT, y2: from.y - y / UNIT }),
+    step: UNIT * 0.05,
+  });
 
-  function pointFromEvent(event: PointerEvent<SVGSVGElement>) {
-    const rect = svg.current?.getBoundingClientRect();
-    if (!rect) return null;
-    const x = ((event.clientX - rect.left) / rect.width) * 360;
-    const y = ((event.clientY - rect.top) / rect.height) * 180;
-    return {
-      x: Math.max(0, Math.min(1, (x - 20) / 150)),
-      y: Math.max(-0.4, Math.min(1.6, (120 - y) / 90)),
-    };
-  }
+  const points = Array.from({ length: 65 }, (_, i) => {
+    const { left, top } = place(i / 64, easeAt(curve, i / 64));
+    return `${left},${top.toFixed(2)}`;
+  });
+  const from = place(x1, y1);
+  const to = place(x2, y2);
 
   return (
-    <div className="flex flex-col gap-3" data-testid="easing-demo">
-      <ModeSwitch
-        label="Easing preset"
-        options={Object.keys(PRESETS)}
-        value={name}
-        onChange={(value) => {
-          setName(value);
-          setCurve(PRESETS[value]);
-        }}
-      />
-      <svg
-        ref={svg}
-        viewBox="0 0 360 180"
-        className="h-auto w-full rounded-xl bg-[var(--fg-surface)] font-mono"
-        onPointerDown={(event) => {
-          const point = pointFromEvent(event);
-          if (!point) return;
-          const d1 = Math.hypot(point.x - curve[0], point.y - curve[1]);
-          const d2 = Math.hypot(point.x - curve[2], point.y - curve[3]);
-          handle.current = d1 < d2 ? 1 : 2;
-          event.currentTarget.setPointerCapture(event.pointerId);
-        }}
-        onPointerMove={(event) => {
-          if (!handle.current) return;
-          const point = pointFromEvent(event);
-          if (!point) return;
-          setName("Custom");
-          setCurve((current) =>
-            handle.current === 1
-              ? [point.x, point.y, current[2], current[3]]
-              : [current[0], current[1], point.x, point.y],
-          );
-        }}
-        onPointerUp={() => {
-          handle.current = null;
-        }}
-      >
-        <rect x="20" y="30" width="150" height="90" rx="8" fill="none" stroke="var(--fg-border)" />
-        <line
-          x1="20"
-          y1="120"
-          x2={20 + curve[0] * 150}
-          y2={120 - curve[1] * 90}
-          stroke="var(--fg-border-strong)"
-        />
-        <line
-          x1="170"
-          y1="30"
-          x2={20 + curve[2] * 150}
-          y2={120 - curve[3] * 90}
-          stroke="var(--fg-border-strong)"
-        />
-        <polyline fill="none" stroke="var(--fg-accent)" strokeWidth="2" points={pts} />
-        <circle
-          data-testid="easing-handle-1"
-          cx={20 + curve[0] * 150}
-          cy={120 - curve[1] * 90}
-          r="6"
-          fill="var(--fg-surface)"
-          stroke="var(--fg-accent)"
-          strokeWidth="2"
-        />
-        <circle
-          data-testid="easing-handle-2"
-          cx={20 + curve[2] * 150}
-          cy={120 - curve[3] * 90}
-          r="6"
-          fill="var(--fg-surface)"
-          stroke="var(--fg-accent)"
-          strokeWidth="2"
-        />
-        <text x="196" y="58" fontSize="11" fill="var(--fg-secondary)">
-          cubic-bezier
-        </text>
-        <text x="196" y="76" fontSize="11" fill="var(--fg-secondary)">
-          ({curve.map((value) => value.toFixed(2)).join(", ")})
-        </text>
-        <line x1="20" y1="158" x2="340" y2="158" stroke="var(--fg-border-strong)" />
-        <circle cx={20 + prog * 320} cy="158" r="8" fill="var(--fg-accent)" />
-      </svg>
-      <Button type="button" variant="outline" onClick={() => setPlaying((value) => !value)}>
-        {playing ? "Pause playback" : "Play playback"}
-      </Button>
-      <p className="text-sm text-[var(--fg-secondary)]">
-        Easing curve: drag either handle to reshape the cubic-bezier. Playback follows the live curve, so ease-out starts fast and settles.
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+        <div className="flex w-full justify-center rounded-xl border border-[var(--fg-border-strong)] bg-[var(--fg-surface)] px-6 py-2 sm:w-auto">
+          <div className="relative" style={{ width: UNIT, height: (TOP - BOTTOM) * UNIT }}>
+            <svg
+              width={UNIT}
+              height={(TOP - BOTTOM) * UNIT}
+              role="img"
+              aria-label={`Curve from start to end: cubic-bezier(${curve.join(", ")})`}
+              className="absolute inset-0 overflow-visible"
+            >
+              <rect
+                y={(TOP - 1) * UNIT}
+                width={UNIT}
+                height={UNIT}
+                fill="var(--fg-subtle)"
+                stroke="var(--fg-border-strong)"
+              />
+              <g stroke="var(--fg-control)" strokeWidth="1.5">
+                <line x1={0} y1={TOP * UNIT} x2={from.left} y2={from.top} />
+                <line x1={UNIT} y1={(TOP - 1) * UNIT} x2={to.left} y2={to.top} />
+              </g>
+              <polyline
+                points={points.join(" ")}
+                fill="none"
+                stroke="var(--fg-accent)"
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+              <circle
+                cx={time * UNIT}
+                cy={(TOP - eased) * UNIT}
+                r="5"
+                fill="var(--fg-text)"
+                stroke="var(--fg-surface)"
+                strokeWidth="2"
+              />
+            </svg>
+            <span className="absolute text-[11px] text-[var(--fg-muted)]" style={{ top: TOP * UNIT + 6, right: 0 }}>
+              Time
+            </span>
+            <span
+              className="absolute -left-5 rotate-180 text-[11px] text-[var(--fg-muted)] [writing-mode:vertical-rl]"
+              style={{ top: (TOP - 1) * UNIT }}
+            >
+              Progress
+            </span>
+            <Handle id={1} name="Start" at={from} drag={start} />
+            <Handle id={2} name="End" at={to} drag={end} />
+          </div>
+        </div>
+        <div className="flex min-w-60 flex-1 flex-col gap-3">
+          <Lane label="Your curve" at={along(eased)} className="bg-[var(--fg-accent-fill)]" />
+          <Lane label="Linear, in the same time" at={along(time)} className="bg-[var(--fg-control)]" />
+          <div
+            aria-hidden
+            className="relative h-28 overflow-hidden rounded-lg border border-[var(--fg-border-strong)] bg-[var(--fg-surface)] p-3.5"
+          >
+            <span className="block h-2 w-2/5 rounded-full bg-[var(--fg-well)]" />
+            <span className="mt-2.5 block h-2 w-4/5 rounded-full bg-[var(--fg-well)]" />
+            <span className="mt-2.5 block h-2 w-3/5 rounded-full bg-[var(--fg-well)]" />
+            <span
+              className="absolute bottom-3 left-1/2 flex items-center gap-2 rounded-lg bg-[var(--fg-text)] px-3 py-2 text-[0.8125rem] font-medium whitespace-nowrap text-[var(--fg-surface)] shadow-md"
+              style={{ translate: `-50% ${(1 - along(eased)) * 150}%` }}
+            >
+              <Check className="size-3.5" />
+              Saved to your list
+            </span>
+          </div>
+          <div>
+            <Button variant="outline" size="sm" onClick={() => setPlaying(!playing)}>
+              {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
+              {playing ? "Pause" : "Play"}
+            </Button>
+          </div>
+        </div>
+      </div>
+      <p className="fg-note">
+        {describeEasing(curve).lesson}{" "}
+        {duration < 140
+          ? `At ${duration}ms it is almost too quick to see.`
+          : duration > 500
+            ? `${duration}ms is long for an interface. Most moves take 150 to 300ms.`
+            : "Drag the round handles to bend it."}
       </p>
+    </div>
+  );
+}
+
+interface HandleProps {
+  id: 1 | 2;
+  name: "Start" | "End";
+  at: { left: number; top: number };
+  drag: ReturnType<typeof useDrag>;
+}
+
+function Handle({ id, name, at, drag }: HandleProps) {
+  return (
+    <button
+      type="button"
+      data-testid={`easing-handle-${id}`}
+      aria-label={`${name} handle. Drag it, or use the arrow keys.`}
+      {...drag}
+      className="group absolute flex size-8 -translate-1/2 cursor-grab touch-none items-center justify-center rounded-full outline-none active:cursor-grabbing"
+      style={at}
+    >
+      <span className="size-4 rounded-full border-2 border-[var(--fg-accent)] bg-white transition-shadow group-hover:ring-4 group-hover:ring-ring/25 group-focus-visible:ring-4 group-focus-visible:ring-ring/50" />
+    </button>
+  );
+}
+
+function Lane({ label, at, className }: { label: string; at: number; className: string }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-[0.8125rem] text-[var(--fg-text)]">{label}</span>
+      <span className="relative block h-7 overflow-hidden rounded-lg bg-[var(--fg-well)]">
+        <span
+          className={cn("absolute top-1 size-5 -translate-x-1/2 rounded-full", className)}
+          style={{ left: `${10 + at * 70}%` }}
+        />
+      </span>
     </div>
   );
 }

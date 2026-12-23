@@ -1,35 +1,68 @@
-import { useState } from "react";
+import { Check, Copy, TriangleAlert } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useSandboxState } from "@/components/sandbox/SandboxProvider";
 import { Button } from "@/components/ui/button";
+import { promptText, renderPrompt } from "@/lib/params";
 import type { PromptRecipe } from "@/types/fieldguide";
 
+const COPY_STATES = {
+  idle: { icon: Copy, label: "Copy prompt" },
+  copied: { icon: Check, label: "Copied" },
+  failed: { icon: TriangleAlert, label: "Copy failed" },
+};
+
 export function PromptRecipeCard({ recipe }: { recipe: PromptRecipe }) {
-  const [copied, setCopied] = useState(false);
+  const { definition, values } = useSandboxState();
+  const segments = renderPrompt(definition, values);
+  const [status, setStatus] = useState<keyof typeof COPY_STATES>("idle");
+  const { icon: Icon, label } = COPY_STATES[status];
+
+  useEffect(() => {
+    if (status === "idle") return;
+    const timer = window.setTimeout(() => setStatus("idle"), 1800);
+    return () => window.clearTimeout(timer);
+  }, [status]);
 
   async function copy() {
-    await navigator.clipboard.writeText(recipe.fullPrompt);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1400);
+    try {
+      await navigator.clipboard.writeText(promptText(segments));
+      setStatus("copied");
+    } catch {
+      setStatus("failed");
+    }
   }
 
   return (
-    <section className="flex flex-col gap-2">
+    <section aria-labelledby="prompt-heading" className="flex flex-col gap-2.5">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="fg-label">How to prompt it</h3>
-        <Button type="button" variant="outline" size="sm" onClick={() => void copy()}>
-          {copied ? "Copied" : "Copy prompt"}
+        <h3 id="prompt-heading" className="fg-label">
+          How to prompt it
+        </h3>
+        <Button size="sm" onClick={copy}>
+          <Icon aria-hidden />
+          {label}
         </Button>
       </div>
-      <p className="font-mono text-xs text-[var(--fg-muted)]">{recipe.phrase}</p>
-      <pre className="whitespace-pre-wrap rounded-xl border border-[var(--fg-border)] bg-[var(--fg-subtle)] p-3 font-mono text-xs leading-5 text-[var(--fg-text)]">
-        {recipe.fullPrompt}
+      <pre data-testid="prompt" className="font-mono text-[0.8125rem] leading-6 whitespace-pre-wrap text-[var(--fg-text)]">
+        {segments.map((segment, index) =>
+          segment.live ? (
+            <mark key={`${index} ${segment.text}`} className="fg-live">
+              {segment.text}
+            </mark>
+          ) : (
+            segment.text
+          ),
+        )}
       </pre>
-      {recipe.modelHints?.length ? (
-        <ul className="list-disc pl-5 text-sm text-[var(--fg-secondary)]">
-          {recipe.modelHints.map((hint) => (
-            <li key={hint}>{hint}</li>
-          ))}
-        </ul>
-      ) : null}
+      <p className="fg-note">
+        Highlighted parts follow the controls. In a hurry, just say{" "}
+        <strong className="font-medium text-[var(--fg-text)]">“{recipe.phrase}”</strong>.
+      </p>
+      {recipe.modelHints?.map((hint) => (
+        <p key={hint} className="fg-note">
+          {hint}
+        </p>
+      ))}
     </section>
   );
 }

@@ -1,111 +1,120 @@
-import { useState } from "react";
-import { ModeSwitch } from "@/components/demo/ModeSwitch";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Verdict } from "@/components/demo/Verdict";
+import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { readableOn } from "@/lib/color";
+import { GIT_STATUS, runCommand, weakestColor, type TerminalLine } from "@/lib/terminal";
 
-const themes = {
-  Default: {
-    bg: "#f9fafb",
-    fg: "#6b7280",
-    accent: "#9ca3af",
-    ok: "#6b7280",
-    warn: "#6b7280",
-    ink: "#111827",
-  },
-  Riced: {
-    bg: "#0b1220",
-    fg: "#e5e7eb",
-    accent: "#3b82f6",
-    ok: "#34d399",
-    warn: "#fbbf24",
-    ink: "#ffffff",
-  },
-  Ink: {
-    bg: "#111827",
-    fg: "#f9fafb",
-    accent: "#60a5fa",
-    ok: "#93c5fd",
-    warn: "#fb7185",
-    ink: "#ffffff",
-  },
+interface Entry {
+  input: string;
+  lines: TerminalLine[];
+}
+
+const BORDER = {
+  Square: { borderWidth: 1, borderStyle: "solid", borderRadius: 0 },
+  Rounded: { borderWidth: 1, borderStyle: "solid", borderRadius: 10 },
+  Double: { borderWidth: 4, borderStyle: "double", borderRadius: 0 },
 } as const;
 
 export default function RiceDemo() {
-  const [mode, setMode] = useState<keyof typeof themes>("Riced");
-  const [chip, setChip] = useState<string | null>(null);
-  const theme = themes[mode];
-  const riced = mode !== "Default";
+  const { values, set, definition } = useSandbox("rice-the-design");
+  const { bg, fg, accent, ok, warn, border, symbol, status } = values;
+  const [log, setLog] = useState<Entry[]>([{ input: "git status", lines: GIT_STATUS }]);
+  const [input, setInput] = useState("");
+  const screen = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const weakest = weakestColor(values);
+  const tones = { accent, ok, warn };
+  const frame = { ...BORDER[border], borderColor: accent };
+  const mark = <span style={{ color: accent }}>{symbol || "$"}</span>;
+
+  useEffect(() => {
+    if (screen.current) screen.current.scrollTop = screen.current.scrollHeight;
+  }, [log]);
+
+  function run(event: FormEvent) {
+    event.preventDefault();
+    const reply = runCommand(input, definition.presets ?? {});
+    if (reply.set) set(reply.set);
+    setLog((past) => (reply.clear ? [] : [...past, { input, lines: reply.lines }].slice(-30)));
+    setInput("");
+  }
 
   return (
-    <div className="flex flex-col gap-3" data-testid="rice-demo">
-      <ModeSwitch
-        label="Theme tokens"
-        options={Object.keys(themes)}
-        value={mode}
-        onChange={(value) => {
-          setMode(value as keyof typeof themes);
-          setChip(null);
-        }}
-      />
+    <div className="flex flex-col gap-3">
       <div
-        className="border p-3 font-mono text-xs leading-6 transition-colors"
-        style={{
-          background: theme.bg,
-          color: theme.fg,
-          borderColor: theme.accent,
-          borderRadius: riced ? 14 : 10,
-          borderWidth: riced ? 2 : 1,
-        }}
+        data-testid="rice-terminal"
+        className="flex h-[17.5rem] cursor-text flex-col rounded-xl border border-[var(--fg-border-strong)] p-3.5 font-mono text-[13px] leading-[1.55] transition-colors duration-300 has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring/50 sm:p-4"
+        style={{ background: bg, color: fg }}
+        onClick={() => field.current?.focus()}
       >
-        <div>{riced ? "╭─ " : ""}$ git status</div>
-        <div style={{ color: theme.ok }}>{riced ? "│  " : ""}On branch main</div>
-        <div style={{ color: theme.warn }}>{riced ? "│  " : ""}3 files changed</div>
-        <div>{riced ? "╰─ " : ""}$ _</div>
-        <div className="mt-2 flex flex-wrap gap-1">
-          {riced ? (
-            <>
-              {(
-                [
-                  ["main", theme.accent, theme.ink],
-                  ["3 changed", theme.ok, "#0b1220"],
-                  ["14:02", theme.warn, "#0b1220"],
-                ] as const
-              ).map(([label, bg, color]) => (
-                <button
-                  key={label}
-                  type="button"
-                  onPointerEnter={() => setChip(label)}
-                  onPointerLeave={() => setChip(null)}
-                  className="rounded-full px-2 transition-transform hover:-translate-y-0.5"
-                  style={{ background: bg, color }}
-                >
-                  {label}
-                </button>
+        <div className="relative mt-2 mb-3 px-3.5 pt-3 pb-2" style={frame}>
+          <span className="absolute -top-2.5 left-3 px-1.5" style={{ background: bg, color: accent }}>
+            fieldguide
+          </span>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+            <span>border {border.toLowerCase()}</span>
+            <span className="flex items-center gap-1.5">
+              palette
+              {[fg, accent, ok, warn].map((swatch, i) => (
+                <span key={i} className="inline-block h-3 w-5" style={{ background: swatch }} />
               ))}
-            </>
-          ) : (
-            <span style={{ color: theme.accent }}>user@host:~/repo</span>
-          )}
-        </div>
-      </div>
-      <dl className="grid grid-cols-2 gap-2 font-mono text-[11px] text-[var(--fg-secondary)] sm:grid-cols-4">
-        {(
-          [
-            ["bg", theme.bg],
-            ["fg", theme.fg],
-            ["accent", theme.accent],
-            ["ok", theme.ok],
-          ] as const
-        ).map(([key, value]) => (
-          <div key={key} className="rounded-lg border border-[var(--fg-border)] bg-[var(--fg-surface)] px-2 py-1.5">
-            <dt>{key}</dt>
-            <dd className="text-[var(--fg-text)]">{value}</dd>
+            </span>
           </div>
-        ))}
-      </dl>
-      <p className="text-sm text-[var(--fg-secondary)]">
-        {chip
-          ? `Status chip “${chip}” is reading the ${mode} token set.`
-          : "Rice the design by swapping theme tokens. Palette, border, glyphs and status line change together while the terminal structure stays put."}
-      </p>
+        </div>
+        <div ref={screen} className="fg-scroll min-h-0 flex-1 overflow-y-auto">
+          <div role="log" aria-label="Terminal output">
+            {log.map((entry, i) => (
+              <div key={i}>
+                <p>
+                  {mark} {entry.input}
+                </p>
+                {entry.lines.map((line) => (
+                  <p
+                    key={line.text}
+                    className="[overflow-wrap:anywhere] whitespace-pre-wrap"
+                    style={{ color: line.tone && tones[line.tone] }}
+                  >
+                    {line.text}
+                  </p>
+                ))}
+              </div>
+            ))}
+          </div>
+          <form onSubmit={run} className="flex gap-[1ch]">
+            {mark}
+            <input
+              ref={field}
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              aria-label="Terminal command"
+              placeholder="type help and press Enter"
+              autoCapitalize="none"
+              autoComplete="off"
+              spellCheck={false}
+              className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-current placeholder:opacity-70"
+              style={{ caretColor: accent }}
+            />
+          </form>
+        </div>
+        {status && (
+          <div className="mt-3 flex text-xs" aria-hidden>
+            {[
+              ["main", accent],
+              ["3 changed", warn],
+              ["tests pass", ok],
+            ].map(([label, color]) => (
+              <span key={label} className="px-2.5 py-0.5" style={{ background: color, color: readableOn(color) }}>
+                {label}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+      <Verdict ok={weakest.ratio >= 4.5}>
+        {weakest.ratio >= 4.5
+          ? `Every color reads well: the weakest, ${weakest.name}, is ${weakest.ratio.toFixed(1)} to 1 on the background. Type a command to change the look, and the prompt follows.`
+          : `The ${weakest.name} color is only ${weakest.ratio.toFixed(1)} to 1 on the background, and text needs 4.5. A good rice still has to be readable.`}
+      </Verdict>
     </div>
   );
 }

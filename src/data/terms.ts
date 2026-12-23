@@ -1,3 +1,5 @@
+import { sandboxes } from "@/data/sandboxes";
+import { initialValues, promptText, renderPrompt, type Sandbox } from "@/lib/params";
 import type { TermEntry } from "@/types/fieldguide";
 
 const stress = {
@@ -14,6 +16,7 @@ export const specimenOrder = [
   "affordance",
   "coyote-time",
   "spatial-flow",
+  "sandbox",
   "fresnel-shader",
   "dithering",
   "pbr-material",
@@ -31,7 +34,10 @@ export const specimenOrder = [
 
 export type SpecimenId = (typeof specimenOrder)[number];
 
-export const registry: Record<string, TermEntry> = {
+// The full prompt is missing here, because the term's sandbox settings write it.
+type TermSource = Omit<TermEntry, "prompt"> & { prompt: Omit<TermEntry["prompt"], "fullPrompt"> };
+
+const terms: Record<SpecimenId, TermSource> = {
   wireframe: {
     id: "wireframe",
     name: "Wireframe",
@@ -47,16 +53,10 @@ export const registry: Record<string, TermEntry> = {
     ],
     related: ["visual-hierarchy", "bento-grid", "affordance"],
     prompt: {
-      phrase: "mid-fidelity wireframe",
-      fullPrompt:
-        "Create a mid-fidelity wireframe of the dashboard: grayscale, real labels, no color, with annotations marking the primary action and the content hierarchy.",
+      phrase: "wireframe",
       pairsWith: ["visual-hierarchy", "bento-grid"],
     },
-    demo: {
-      renderer: "css-svg",
-      module: "wireframe",
-      controls: [],
-    },
+    demo: { renderer: "css-svg", module: "wireframe" },
     status: "reviewed",
   },
   "visual-hierarchy": {
@@ -72,33 +72,9 @@ export const registry: Record<string, TermEntry> = {
     related: ["wireframe", "affordance", "bento-grid"],
     prompt: {
       phrase: "strengthen the visual hierarchy",
-      fullPrompt:
-        "Strengthen the visual hierarchy: one dominant headline, a clear secondary tier, muted metadata and a single high-contrast primary action. It should pass the squint test.",
       pairsWith: ["wireframe", "affordance"],
     },
-    demo: {
-      renderer: "css-svg",
-      module: "hierarchy",
-      controls: [
-        {
-          key: "scale",
-          label: "Size contrast",
-          min: 1,
-          max: 2.4,
-          step: 0.1,
-          initial: 1.6,
-          unit: "x",
-        },
-        {
-          key: "weight",
-          label: "Headline weight",
-          min: 400,
-          max: 700,
-          step: 100,
-          initial: 600,
-        },
-      ],
-    },
+    demo: { renderer: "css-svg", module: "hierarchy" },
     status: "reviewed",
   },
   "bento-grid": {
@@ -114,11 +90,9 @@ export const registry: Record<string, TermEntry> = {
     related: ["visual-hierarchy", "glassmorphism", "nine-patch"],
     prompt: {
       phrase: "bento grid",
-      fullPrompt:
-        "Lay the features out as a bento grid: 4 columns, mixed 1x1, 2x1 and 2x2 tiles, 12px gaps, one hero tile and consistent corner radii.",
       pairsWith: ["visual-hierarchy", "glassmorphism"],
     },
-    demo: { renderer: "css-svg", module: "bento", controls: [] },
+    demo: { renderer: "css-svg", module: "bento" },
     status: "reviewed",
   },
   "nine-patch": {
@@ -134,36 +108,11 @@ export const registry: Record<string, TermEntry> = {
     related: ["bento-grid", "skeuomorphism", "rice-the-design"],
     prompt: {
       phrase: "nine-patch panel",
-      fullPrompt:
-        "Build this panel as a nine-patch: fixed 12px corners, stretchable edges and center, so it resizes without warping its border.",
       modelHints: ["Ask for border-image-slice or a 9-slice sprite"],
       pairsWith: ["bento-grid", "skeuomorphism"],
     },
     fromPost: true,
-    demo: {
-      renderer: "css-svg",
-      module: "ninepatch",
-      controls: [
-        {
-          key: "width",
-          label: "Panel width",
-          min: 100,
-          max: 290,
-          step: 2,
-          initial: 240,
-          unit: "px",
-        },
-        {
-          key: "height",
-          label: "Panel height",
-          min: 44,
-          max: 96,
-          step: 2,
-          initial: 48,
-          unit: "px",
-        },
-      ],
-    },
+    demo: { renderer: "css-svg", module: "ninepatch" },
     status: "reviewed",
   },
   "rice-the-design": {
@@ -179,12 +128,10 @@ export const registry: Record<string, TermEntry> = {
     related: ["visual-hierarchy", "nine-patch", "skeuomorphism"],
     prompt: {
       phrase: "rice the terminal UI",
-      fullPrompt:
-        "Rice the terminal UI: a cohesive six color palette, rounded box-drawing borders, a segmented status line and subtle accents instead of default ANSI colors.",
       pairsWith: ["visual-hierarchy", "nine-patch"],
     },
     fromPost: true,
-    demo: { renderer: "css-svg", module: "rice", controls: [] },
+    demo: { renderer: "css-svg", module: "rice" },
     status: "reviewed",
   },
   affordance: {
@@ -200,11 +147,9 @@ export const registry: Record<string, TermEntry> = {
     related: ["visual-hierarchy", "skeuomorphism", "coyote-time"],
     prompt: {
       phrase: "affordances with clear signifiers",
-      fullPrompt:
-        "Separate affordance from signifiers. Keep the real affordances: the control can be clicked, dragged or edited. Add clear signifiers so those actions are discoverable: border, shadow, hover lift, pointer cursor, icon and focus ring.",
       pairsWith: ["visual-hierarchy", "skeuomorphism"],
     },
-    demo: { renderer: "css-svg", module: "affordance", controls: [] },
+    demo: { renderer: "css-svg", module: "affordance" },
     status: "reviewed",
   },
   "coyote-time": {
@@ -220,26 +165,10 @@ export const registry: Record<string, TermEntry> = {
     related: ["affordance", "spatial-flow", "spring-physics"],
     prompt: {
       phrase: "coyote time",
-      fullPrompt:
-        "Add coyote time: keep accepting the action for 120ms after the user leaves the valid zone, so near misses still register.",
       pairsWith: ["spring-physics", "easing-curve"],
     },
     fromPost: true,
-    demo: {
-      renderer: "canvas-2d",
-      module: "coyote",
-      controls: [
-        {
-          key: "grace",
-          label: "Grace window",
-          min: 0,
-          max: 250,
-          step: 10,
-          initial: 120,
-          unit: "ms",
-        },
-      ],
-    },
+    demo: { renderer: "canvas-2d", module: "coyote" },
     status: "reviewed",
   },
   "spatial-flow": {
@@ -255,11 +184,30 @@ export const registry: Record<string, TermEntry> = {
     related: ["spring-physics", "easing-curve", "affordance"],
     prompt: {
       phrase: "spatial flow",
-      fullPrompt:
-        "Use spatial flow: Browse, Detail and Edit sit on layers in depth. Forward pushes the current layer back and scales it down, back reverses it. Keep direction consistent.",
       pairsWith: ["spring-physics", "easing-curve"],
     },
-    demo: { renderer: "css-svg", module: "spatial", controls: [] },
+    demo: { renderer: "css-svg", module: "spatial" },
+    status: "reviewed",
+  },
+  sandbox: {
+    id: "sandbox",
+    name: "Sandbox",
+    aliases: ["playground", "test mode", "staging copy"],
+    category: "ux-flow",
+    tags: ["preview", "safety", "undo"],
+    meaning:
+      "A contained copy of the real thing. You can change any setting and see the result at once, and nothing reaches the live version until you say so. Every page in this guide is a small sandbox.",
+    useWhen: [
+      "Learning a tool, trying settings, testing payments or imports",
+      "Changes that are hard to undo once people see them",
+    ],
+    avoidWhen: [
+      "The change is small and easy to undo",
+      "People cannot tell which copy they are in",
+    ],
+    related: ["affordance", "wireframe", "rice-the-design"],
+    prompt: { phrase: "sandbox mode", pairsWith: ["affordance", "spatial-flow"] },
+    demo: { renderer: "css-svg", module: "sandbox" },
     status: "reviewed",
   },
   "fresnel-shader": {
@@ -275,25 +223,10 @@ export const registry: Record<string, TermEntry> = {
     related: ["pbr-material", "dithering", "glassmorphism"],
     prompt: {
       phrase: "Fresnel rim effect",
-      fullPrompt:
-        "Add a Fresnel rim effect: pow(1.0 - dot(normal, viewDir), 3.0) mixed into the emissive color, with a power uniform I can tweak.",
       modelHints: ["Say pow(1.0 - dot(n, v), p) for GLSL"],
       pairsWith: ["pbr-material", "glassmorphism"],
     },
-    demo: {
-      renderer: "glsl-shader",
-      module: "fresnel",
-      controls: [
-        {
-          key: "power",
-          label: "Fresnel power",
-          min: 0.5,
-          max: 8,
-          step: 0.1,
-          initial: 3,
-        },
-      ],
-    },
+    demo: { renderer: "glsl-shader", module: "fresnel" },
     status: "reviewed",
   },
   dithering: {
@@ -309,24 +242,9 @@ export const registry: Record<string, TermEntry> = {
     related: ["fresnel-shader", "low-poly", "isometric"],
     prompt: {
       phrase: "ordered Bayer dithering",
-      fullPrompt:
-        "Apply ordered Bayer 4x4 dithering to the final color with 4 levels per channel, scaled with nearest neighbor so pixels stay crisp.",
       pairsWith: ["low-poly", "isometric"],
     },
-    demo: {
-      renderer: "glsl-shader",
-      module: "dither",
-      controls: [
-        {
-          key: "levels",
-          label: "Levels",
-          min: 2,
-          max: 8,
-          step: 1,
-          initial: 4,
-        },
-      ],
-    },
+    demo: { renderer: "glsl-shader", module: "dither" },
     status: "reviewed",
   },
   "pbr-material": {
@@ -342,32 +260,9 @@ export const registry: Record<string, TermEntry> = {
     related: ["fresnel-shader", "low-poly", "skeuomorphism"],
     prompt: {
       phrase: "PBR material",
-      fullPrompt:
-        "Use a PBR material: base color #2563eb, roughness 0.35, metalness 0.9, lit by an HDRI environment map.",
       pairsWith: ["fresnel-shader", "cubemap-skybox"],
     },
-    demo: {
-      renderer: "r3f-3d",
-      module: "pbr",
-      controls: [
-        {
-          key: "roughness",
-          label: "Roughness",
-          min: 0,
-          max: 1,
-          step: 0.01,
-          initial: 0.35,
-        },
-        {
-          key: "metalness",
-          label: "Metalness",
-          min: 0,
-          max: 1,
-          step: 0.01,
-          initial: 0.9,
-        },
-      ],
-    },
+    demo: { renderer: "r3f-3d", module: "pbr" },
     status: "reviewed",
   },
   "fbm-terrain": {
@@ -386,33 +281,9 @@ export const registry: Record<string, TermEntry> = {
     related: ["phong-attenuation", "toon-cel-shading", "dithering"],
     prompt: {
       phrase: "GLSL 410 fBm terrain shader",
-      fullPrompt:
-        "Write a GLSL 410 fBm terrain shader: 6 octaves of 2D value noise with Hermite smoothing f*f*(3.0-2.0*f), displace vertices by the height, compute normals from finite differences of the height field, and color by six biome bands from deep water to snow.",
       pairsWith: ["phong-attenuation", "toon-cel-shading"],
     },
-    demo: {
-      renderer: "glsl-shader",
-      module: "fbm",
-      controls: [
-        { key: "octaves", label: "Octaves", min: 1, max: 6, step: 1, initial: 6 },
-        {
-          key: "scale",
-          label: "Frequency / scale",
-          min: 0.008,
-          max: 0.06,
-          step: 0.001,
-          initial: 0.02,
-        },
-        {
-          key: "heightScale",
-          label: "Height scale",
-          min: 4,
-          max: 48,
-          step: 1,
-          initial: 30,
-        },
-      ],
-    },
+    demo: { renderer: "glsl-shader", module: "fbm" },
     source: stress,
     status: "reviewed",
   },
@@ -423,47 +294,15 @@ export const registry: Record<string, TermEntry> = {
     category: "shaders",
     tags: ["glsl", "stylized", "bands"],
     meaning:
-      "Quantize the lighting into a few flat bands so a 3D surface reads like a cartoon cel. The shader steps the diffuse light into numLayers bands, adds a stepped specular highlight and a Fresnel-style rim light from 1 - dot(V, N), then applies gamma correction.",
+      "Quantize the lighting into a few flat shades so a 3D surface reads like a cartoon cel. The shader snaps the diffuse light to steps, adds a stepped specular highlight and a Fresnel-style rim light from 1 - dot(V, N), then applies gamma correction.",
     useWhen: ["Stylized games and cel animation looks"],
     avoidWhen: ["Realistic lighting", "Subtle smooth gradients"],
     related: ["phong-attenuation", "fresnel-shader", "fbm-terrain"],
     prompt: {
       phrase: "toon shader in GLSL 410",
-      fullPrompt:
-        "Write a toon shader in GLSL 410: quantize the diffuse term with getSteppedLight(ndl, numLayers), add a stepped specular highlight, add a rim light where 1.0 - dot(V, N) passes a threshold, then apply gamma correction.",
       pairsWith: ["fresnel-shader", "phong-attenuation"],
     },
-    demo: {
-      renderer: "glsl-shader",
-      module: "toon",
-      controls: [
-        {
-          key: "numLayers",
-          label: "numLayers",
-          min: 2,
-          max: 6,
-          step: 1,
-          initial: 3,
-        },
-        {
-          key: "rimThreshold",
-          label: "Rim threshold",
-          min: 0.3,
-          max: 0.95,
-          step: 0.01,
-          initial: 0.7,
-        },
-        {
-          key: "lightAngle",
-          label: "Light angle",
-          min: 0,
-          max: 360,
-          step: 1,
-          initial: 40,
-          unit: "deg",
-        },
-      ],
-    },
+    demo: { renderer: "glsl-shader", module: "toon" },
     source: stress,
     status: "reviewed",
   },
@@ -486,48 +325,9 @@ export const registry: Record<string, TermEntry> = {
     related: ["pbr-material", "toon-cel-shading", "fresnel-shader"],
     prompt: {
       phrase: "Phong fragment shader with attenuation",
-      fullPrompt:
-        "Write a Phong fragment shader: ambient + diffuse + specular, all multiplied by attenuation 1.0 / (constant + linear * d + quadratic * d * d), with a shininess uniform and a point light position uniform.",
       pairsWith: ["pbr-material", "toon-cel-shading"],
     },
-    demo: {
-      renderer: "glsl-shader",
-      module: "phong",
-      controls: [
-        {
-          key: "distance",
-          label: "Light distance",
-          min: 1.5,
-          max: 12,
-          step: 0.1,
-          initial: 4,
-        },
-        {
-          key: "constant",
-          label: "Constant",
-          min: 0.1,
-          max: 2,
-          step: 0.05,
-          initial: 1,
-        },
-        {
-          key: "linear",
-          label: "Linear",
-          min: 0,
-          max: 0.4,
-          step: 0.01,
-          initial: 0.09,
-        },
-        {
-          key: "quadratic",
-          label: "Quadratic",
-          min: 0,
-          max: 0.2,
-          step: 0.001,
-          initial: 0.032,
-        },
-      ],
-    },
+    demo: { renderer: "glsl-shader", module: "phong" },
     source: stress,
     status: "reviewed",
   },
@@ -544,26 +344,10 @@ export const registry: Record<string, TermEntry> = {
     related: ["pbr-material", "fresnel-shader", "isometric"],
     prompt: {
       phrase: "cubemap skybox",
-      fullPrompt:
-        "Render a cubemap skybox: load six face images into a samplerCube, draw a unit cube around the camera, and sample the cubemap with the view direction in the fragment shader.",
       modelHints: ["Use gl_Position = pos.xyww so the sky sits at the far plane"],
       pairsWith: ["pbr-material", "fresnel-shader"],
     },
-    demo: {
-      renderer: "glsl-shader",
-      module: "skybox",
-      controls: [
-        {
-          key: "fov",
-          label: "FOV",
-          min: 30,
-          max: 90,
-          step: 1,
-          initial: 60,
-          unit: "deg",
-        },
-      ],
-    },
+    demo: { renderer: "glsl-shader", module: "skybox" },
     source: stress,
     status: "reviewed",
   },
@@ -580,25 +364,9 @@ export const registry: Record<string, TermEntry> = {
     related: ["bento-grid", "fresnel-shader", "skeuomorphism"],
     prompt: {
       phrase: "glassmorphism",
-      fullPrompt:
-        "Use glassmorphism: 16px backdrop blur, a 12 percent white fill, 1px light border and a soft shadow over a vivid gradient. Keep text contrast at least 4.5 to 1.",
       pairsWith: ["bento-grid", "fresnel-shader"],
     },
-    demo: {
-      renderer: "css-svg",
-      module: "glass",
-      controls: [
-        {
-          key: "blur",
-          label: "Backdrop blur",
-          min: 0,
-          max: 28,
-          step: 1,
-          initial: 16,
-          unit: "px",
-        },
-      ],
-    },
+    demo: { renderer: "css-svg", module: "glass" },
     status: "reviewed",
   },
   skeuomorphism: {
@@ -614,11 +382,9 @@ export const registry: Record<string, TermEntry> = {
     related: ["affordance", "glassmorphism", "pbr-material"],
     prompt: {
       phrase: "skeuomorphic controls",
-      fullPrompt:
-        "Style the controls as skeuomorphic: beveled gradient, inner highlight, soft drop shadow and a physical pressed state.",
       pairsWith: ["affordance", "pbr-material"],
     },
-    demo: { renderer: "css-svg", module: "skeuo", controls: [] },
+    demo: { renderer: "css-svg", module: "skeuo" },
     status: "reviewed",
   },
   isometric: {
@@ -634,25 +400,9 @@ export const registry: Record<string, TermEntry> = {
     related: ["low-poly", "bento-grid", "spatial-flow"],
     prompt: {
       phrase: "isometric projection",
-      fullPrompt:
-        "Illustrate in isometric projection: 30 degree axes, no perspective, flat colors with three tones per cube and a soft ground shadow.",
       pairsWith: ["low-poly", "bento-grid"],
     },
-    demo: {
-      renderer: "r3f-3d",
-      module: "iso",
-      controls: [
-        {
-          key: "height",
-          label: "Height scale",
-          min: 0.5,
-          max: 2,
-          step: 0.1,
-          initial: 1,
-          unit: "x",
-        },
-      ],
-    },
+    demo: { renderer: "r3f-3d", module: "iso" },
     status: "reviewed",
   },
   "low-poly": {
@@ -668,24 +418,9 @@ export const registry: Record<string, TermEntry> = {
     related: ["isometric", "dithering", "pbr-material"],
     prompt: {
       phrase: "low poly style",
-      fullPrompt:
-        "Render in a low poly style: faceted triangles, flat shading, a limited gradient palette and no textures.",
       pairsWith: ["isometric", "dithering"],
     },
-    demo: {
-      renderer: "r3f-3d",
-      module: "lowpoly",
-      controls: [
-        {
-          key: "detail",
-          label: "Detail",
-          min: 0,
-          max: 3,
-          step: 1,
-          initial: 1,
-        },
-      ],
-    },
+    demo: { renderer: "r3f-3d", module: "lowpoly" },
     status: "reviewed",
   },
   "spring-physics": {
@@ -701,32 +436,9 @@ export const registry: Record<string, TermEntry> = {
     related: ["easing-curve", "coyote-time", "spatial-flow"],
     prompt: {
       phrase: "animate with a spring",
-      fullPrompt:
-        "Animate with a spring: stiffness 220, damping 22, mass 1. Allow interruption and carry velocity over.",
       pairsWith: ["easing-curve", "coyote-time"],
     },
-    demo: {
-      renderer: "css-svg",
-      module: "spring",
-      controls: [
-        {
-          key: "stiffness",
-          label: "Stiffness",
-          min: 20,
-          max: 400,
-          step: 5,
-          initial: 180,
-        },
-        {
-          key: "damping",
-          label: "Damping",
-          min: 2,
-          max: 60,
-          step: 1,
-          initial: 14,
-        },
-      ],
-    },
+    demo: { renderer: "css-svg", module: "spring" },
     status: "reviewed",
   },
   "easing-curve": {
@@ -741,12 +453,22 @@ export const registry: Record<string, TermEntry> = {
     avoidWhen: ["Drags that should follow the finger, use a spring"],
     related: ["spring-physics", "coyote-time", "spatial-flow"],
     prompt: {
-      phrase: "ease-out cubic-bezier",
-      fullPrompt:
-        "Use an ease-out easing curve, cubic-bezier(0, 0, 0.58, 1), at 200ms for entrances, ease-in at 150ms for exits, and never linear for UI movement.",
+      phrase: "cubic-bezier easing curve",
       pairsWith: ["spring-physics", "spatial-flow"],
     },
-    demo: { renderer: "css-svg", module: "easing", controls: [] },
+    demo: { renderer: "css-svg", module: "easing" },
     status: "reviewed",
   },
 };
+
+function defaultPrompt(id: SpecimenId): string {
+  const definition: Sandbox = sandboxes[id];
+  return promptText(renderPrompt(definition, initialValues(definition.params)));
+}
+
+export const registry: Record<string, TermEntry> = Object.fromEntries(
+  specimenOrder.map((id) => [
+    id,
+    { ...terms[id], prompt: { ...terms[id].prompt, fullPrompt: defaultPrompt(id) } },
+  ]),
+);

@@ -1,31 +1,61 @@
-import { OrbitControls } from "@react-three/drei";
-import { useState } from "react";
-import { ParamSlider } from "@/components/demo/ParamSlider";
+import { useThree } from "@react-three/fiber";
+import { useEffect } from "react";
+import { PMREMGenerator } from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { ShapeGeometry } from "@/components/demo/ShapeGeometry";
 import { StageCanvas } from "@/components/demo/StageCanvas";
+import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { describeMaterial } from "@/lib/material";
+
+// Metal looks black without something to reflect, so this builds a small photo studio around it.
+function StudioLight() {
+  const { gl, scene, invalidate } = useThree();
+  useEffect(() => {
+    const generator = new PMREMGenerator(gl);
+    const room = new RoomEnvironment();
+    const studio = generator.fromScene(room, 0.03);
+    scene.environment = studio.texture;
+    invalidate();
+    return () => {
+      scene.environment = null;
+      studio.dispose();
+      room.dispose();
+      generator.dispose();
+    };
+  }, [gl, scene, invalidate]);
+  return null;
+}
+
+function roughnessLesson(roughness: number) {
+  if (roughness < 0.15) return "The surface is so smooth that you can see the room in it";
+  if (roughness < 0.5) return "The surface is smooth enough for a soft, bright highlight";
+  if (roughness < 0.8) return "Tiny bumps spread the light, so reflections turn into a wide sheen";
+  return "The surface is so rough that light scatters everywhere and the shine is gone";
+}
 
 export default function PbrDemo() {
-  const [roughness, setRoughness] = useState(0.35);
-  const [metalness, setMetalness] = useState(0.9);
+  const { values } = useSandbox("pbr-material");
+  const { base, roughness, metalness, shape } = values;
 
   return (
-    <div className="flex flex-col gap-3" data-testid="pbr-demo">
-      <ParamSlider label="Roughness" value={roughness} min={0} max={1} step={0.01} onChange={setRoughness} />
-      <ParamSlider label="Metalness" value={metalness} min={0} max={1} step={0.01} onChange={setMetalness} />
-      <StageCanvas
-        fallbackTitle="PBR Material"
-        fallbackDetail="The PBR specimen uses MeshStandardMaterial with roughness and metalness, which need WebGL."
-      >
-        <ambientLight intensity={0.25} />
-        <directionalLight position={[4, 5, 3]} intensity={1.5} />
-        <directionalLight position={[-3, 1, -2]} intensity={0.4} color="#93c5fd" />
+    <div className="flex flex-col gap-3">
+      <StageCanvas label={`A ${shape.toLowerCase()} made of ${describeMaterial(roughness, metalness)}.`}>
+        <StudioLight />
+        <directionalLight position={[4, 5, 3]} intensity={0.8} />
         <mesh>
-          <sphereGeometry args={[1.15, 64, 64]} />
-          <meshStandardMaterial color="#2563eb" roughness={roughness} metalness={metalness} />
+          <ShapeGeometry shape={shape} />
+          <meshStandardMaterial color={base} roughness={roughness} metalness={metalness} />
         </mesh>
-        <OrbitControls enablePan={false} />
       </StageCanvas>
-      <p className="text-sm text-[var(--fg-secondary)]">
-        PBR material: roughness {roughness.toFixed(2)} spreads the highlight, metalness {metalness.toFixed(2)} tints reflections toward the base color. Orbit the sphere to check the same material under a new view.
+      <p className="fg-note">
+        This reads as{" "}
+        <strong className="font-medium text-[var(--fg-text)]">
+          {describeMaterial(roughness, metalness)}
+        </strong>
+        . {roughnessLesson(roughness)}.{" "}
+        {metalness >= 0.6
+          ? "As a metal, it tints everything it reflects with its own color."
+          : "As a non-metal, it keeps its own color and only adds a white shine on top."}
       </p>
     </div>
   );

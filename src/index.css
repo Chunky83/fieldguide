@@ -1,3 +1,4 @@
+@layer ui-sdk;
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -8,8 +9,8 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
-  FieldGuide theme tokens, matched to the Canvas wireframe.
-  Light is the default. Dark keeps the same restrained blue accent.
+  FieldGuide theme tokens. Light is the default, dark keeps the same blue accent.
+  Text colors reach 4.5:1 on every surface here. Edge and control colors reach 3:1.
 */
 :root,
 [data-mode="light"] {
@@ -20,26 +21,35 @@
   --fg-fill: #f3f4f6;
   --fg-fill-strong: #f3f4f6;
   --fg-text: #111827;
-  --fg-secondary: #6b7280;
-  --fg-muted: #9ca3af;
+  --fg-secondary: #555d6b;
+  --fg-muted: #646b78;
   --fg-border: #e5e7eb;
   --fg-border-strong: #d4d4d8;
+  --fg-edge: #868d9a;
+  --fg-track: #cbd0d8;
+  --fg-control: #868e9b;
+  --fg-well: #eceef1;
+  --fg-pill: #ffffff;
   --fg-accent: #2563eb;
   --fg-accent-2: #3b82f6;
+  --fg-accent-fill: #2563eb;
+  --fg-live: #1d4ed8;
+  --fg-live-bg: #e8f1fb;
+  --fg-live-flash: #a9ccf7;
   --fg-hero: #e8f1fb;
   --fg-on-accent: #ffffff;
-  --fg-ok: #16a34a;
+  --fg-ok: #15803d;
   --fg-ok-bg: #dcfce7;
-  --fg-bad: #dc2626;
+  --fg-bad: #b91c1c;
   --fg-bad-bg: #fee2e2;
-  --fg-amber: #d97706;
+  --fg-amber: #b45309;
   --background: var(--fg-canvas);
   --foreground: var(--fg-text);
   --card: var(--fg-surface);
   --card-foreground: var(--fg-text);
   --popover: var(--fg-surface);
   --popover-foreground: var(--fg-text);
-  --primary: var(--fg-accent);
+  --primary: var(--fg-accent-fill);
   --primary-foreground: var(--fg-on-accent);
   --secondary: var(--fg-subtle);
   --secondary-foreground: var(--fg-text);
@@ -49,7 +59,7 @@
   --accent-foreground: var(--fg-text);
   --destructive: var(--fg-bad);
   --border: var(--fg-border);
-  --input: var(--fg-border);
+  --input: var(--fg-edge);
   --ring: var(--fg-accent);
   --radius: 0.75rem;
   --font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
@@ -66,11 +76,20 @@
   --fg-fill-strong: rgba(255, 255, 255, 0.09);
   --fg-text: #f4f4f5;
   --fg-secondary: #a1a1aa;
-  --fg-muted: #71717a;
+  --fg-muted: #92929c;
   --fg-border: rgba(255, 255, 255, 0.08);
   --fg-border-strong: rgba(255, 255, 255, 0.16);
+  --fg-edge: #676b76;
+  --fg-track: rgba(255, 255, 255, 0.22);
+  --fg-control: #6b6f79;
+  --fg-well: rgba(255, 255, 255, 0.07);
+  --fg-pill: #2c2f38;
   --fg-accent: #3b82f6;
   --fg-accent-2: #60a5fa;
+  --fg-accent-fill: #2563eb;
+  --fg-live: #93c5fd;
+  --fg-live-bg: rgba(59, 130, 246, 0.18);
+  --fg-live-flash: rgba(59, 130, 246, 0.55);
   --fg-hero: rgba(59, 130, 246, 0.18);
   --fg-on-accent: #ffffff;
   --fg-ok: #4ade80;
@@ -84,7 +103,7 @@
   --card-foreground: var(--fg-text);
   --popover: var(--fg-surface);
   --popover-foreground: var(--fg-text);
-  --primary: var(--fg-accent);
+  --primary: var(--fg-accent-fill);
   --primary-foreground: var(--fg-on-accent);
   --secondary: var(--fg-fill-strong);
   --secondary-foreground: var(--fg-text);
@@ -94,7 +113,7 @@
   --accent-foreground: var(--fg-text);
   --destructive: var(--fg-bad);
   --border: var(--fg-border);
-  --input: var(--fg-border-strong);
+  --input: var(--fg-edge);
   --ring: var(--fg-accent);
 }
 
@@ -137,6 +156,8 @@
     background: var(--fg-canvas);
     color: var(--fg-text);
     color-scheme: light;
+    accent-color: var(--fg-accent-fill);
+    caret-color: var(--fg-accent);
   }
 
   html.dark,
@@ -159,14 +180,59 @@
   input {
     font: inherit;
   }
+
+  ::selection {
+    background: var(--fg-live-flash);
+  }
 }
 
 .fg-label {
-  font-size: 0.7rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--fg-muted);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  color: var(--fg-text);
+}
+
+.fg-note {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--fg-secondary);
+  font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
+}
+
+.fg-live {
+  margin-inline: -0.15em;
+  padding: 0.1em 0.2em;
+  border-radius: 0.3em;
+  background: var(--fg-live-bg);
+  color: var(--fg-live);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  animation: fg-live 700ms ease-out;
+}
+
+@keyframes fg-live {
+  from {
+    background: var(--fg-live-flash);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-live {
+    animation: none;
+  }
+}
+
+.fg-dock {
+  container-type: scroll-state;
+}
+
+/* Only while the prompt covers part of the demo. Browsers without scroll-state skip it. */
+@container scroll-state(stuck: bottom) {
+  .fg-dock > div {
+    box-shadow: 0 -6px 20px -6px rgb(0 0 0 / 0.18);
+  }
 }
 
 .fg-stage {

@@ -1,84 +1,97 @@
-import { useFrame, useThree } from "@react-three/fiber";
-import { useMemo, useState } from "react";
-import { ModeSwitch } from "@/components/demo/ModeSwitch";
-import { ParamSlider } from "@/components/demo/ParamSlider";
+import { useThree } from "@react-three/fiber";
+import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { StageCanvas } from "@/components/demo/StageCanvas";
+import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { blend, hexToRgb } from "@/lib/color";
 import { ditherFragment, ditherVertex } from "@/shaders/dither";
 
-function DitherQuad({
-  levels,
-  mode,
-  pointer,
-}: {
-  levels: number;
-  mode: number;
-  pointer: { x: number; y: number };
-}) {
+const MODES = { None: 0, "Bayer 4x4": 1, Noise: 2 };
+const NUDGES: Record<string, [x: number, y: number]> = {
+  ArrowLeft: [-0.06, 0],
+  ArrowRight: [0.06, 0],
+  ArrowUp: [0, 0.1],
+  ArrowDown: [0, -0.1],
+};
+
+const LESSONS = {
+  None: "Nothing hides the steps between shades, so you see hard bands.",
+  "Bayer 4x4": "A fixed 4x4 pattern mixes neighboring shades, so your eye sees more of them than there are.",
+  Noise: "Random noise breaks the bands up, like film grain.",
+};
+
+function Picture({ light }: { light: { x: number; y: number } }) {
+  const { values } = useSandbox("dithering");
   const { size, gl } = useThree();
-  const uniforms = useMemo(
-    () => ({
-      uLevels: { value: levels },
-      uMode: { value: mode },
-      uResolution: { value: [size.width, size.height] },
-      uPointer: { value: [pointer.x, pointer.y] },
-      uPixel: { value: gl.getPixelRatio() },
-    }),
-    [levels, mode, size.width, size.height, pointer.x, pointer.y, gl],
-  );
-  uniforms.uLevels.value = levels;
-  uniforms.uMode.value = mode;
-  uniforms.uResolution.value = [size.width * gl.getPixelRatio(), size.height * gl.getPixelRatio()];
-  uniforms.uPointer.value = [pointer.x, pointer.y];
-  uniforms.uPixel.value = 3;
-
-  useFrame(() => {
-    uniforms.uResolution.value = [size.width * gl.getPixelRatio(), size.height * gl.getPixelRatio()];
-  });
-
+  const ratio = gl.getPixelRatio();
   return (
-    <mesh>
+    <mesh frustumCulled={false}>
       <planeGeometry args={[2, 2]} />
-      <shaderMaterial vertexShader={ditherVertex} fragmentShader={ditherFragment} uniforms={uniforms} />
+      <shaderMaterial
+        vertexShader={ditherVertex}
+        fragmentShader={ditherFragment}
+        uniforms={{
+          uLevels: { value: values.levels },
+          uMode: { value: MODES[values.mode] },
+          uScene: { value: values.scene === "Gradient" ? 1 : 0 },
+          uPixel: { value: values.pixel * ratio },
+          uResolution: { value: [size.width * ratio, size.height * ratio] },
+          uPointer: { value: [light.x, light.y] },
+          uInk: { value: hexToRgb(values.ink).map((channel) => channel / 255) },
+        }}
+      />
     </mesh>
   );
 }
 
 export default function DitherDemo() {
-  const [mode, setMode] = useState("Bayer 4x4");
-  const [levels, setLevels] = useState(4);
-  const [pointer, setPointer] = useState({ x: 0.5, y: 0.5 });
-  const modeValue = mode === "Noise" ? 2 : mode === "Bayer 4x4" ? 1 : 0;
+  const { values } = useSandbox("dithering");
+  const { levels, ink, mode } = values;
+  const [light, setLight] = useState({ x: 0.34, y: 0.78 });
+
+  function follow(event: PointerEvent<HTMLDivElement>) {
+    const box = event.currentTarget.getBoundingClientRect();
+    setLight({
+      x: (event.clientX - box.left) / box.width,
+      y: 1 - (event.clientY - box.top) / box.height,
+    });
+  }
+
+  function nudge(event: KeyboardEvent) {
+    const step = NUDGES[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const inside = (value: number) => Math.min(1, Math.max(0, value));
+    setLight(({ x, y }) => ({ x: inside(x + step[0]), y: inside(y + step[1]) }));
+  }
 
   return (
-    <div className="flex flex-col gap-3" data-testid="dither-demo">
-      <ModeSwitch
-        label="Dither mode"
-        options={["No dither", "Bayer 4x4", "Noise"]}
-        value={mode}
-        onChange={setMode}
-      />
-      <ParamSlider label="Levels" value={levels} min={2} max={8} step={1} onChange={setLevels} />
-      <div
-        data-testid="dither-stage"
-        onPointerMove={(event) => {
-          const rect = event.currentTarget.getBoundingClientRect();
-          setPointer({
-            x: (event.clientX - rect.left) / rect.width,
-            y: 1 - (event.clientY - rect.top) / rect.height,
-          });
-        }}
+    <div className="flex flex-col gap-3">
+      <StageCanvas
+        label={`A ${values.scene.toLowerCase()} drawn with only ${levels} shades.`}
+        hint="Move the light with the pointer or the arrow keys"
+        orbit={false}
+        background="#000000"
+        onPointerMove={follow}
+        onKeyDown={nudge}
       >
-        <StageCanvas
-          fallbackTitle="Dithering"
-          fallbackDetail="Ordered Bayer dithering runs as a GLSL fragment shader and needs WebGL."
-          camera={{ position: [0, 0, 1], fov: 50 }}
-        >
-          <DitherQuad levels={levels} mode={modeValue} pointer={pointer} />
-        </StageCanvas>
+        <Picture light={light} />
+      </StageCanvas>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div aria-hidden className="flex h-6 w-40 overflow-hidden rounded-md">
+          {Array.from({ length: levels }, (_, i) => (
+            <span
+              key={i}
+              className="flex-1"
+              style={{
+                background: `rgb(${blend(hexToRgb(ink), [0, 0, 0], i / (levels - 1)).join(" ")})`,
+              }}
+            />
+          ))}
+        </div>
+        <p className="fg-note flex-1 basis-60">
+          Every pixel above is one of these {levels} shades. {LESSONS[mode]}
+        </p>
       </div>
-      <p className="text-sm text-[var(--fg-secondary)]">
-        Ordered Bayer dithering with {levels} levels per channel. Move the pointer across the gradient to inspect a cell. {mode === "No dither" ? "Without dither the bands stay hard." : `${mode} trades those bands for a crisp pattern.`}
-      </p>
     </div>
   );
 }

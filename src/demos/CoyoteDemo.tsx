@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ModeSwitch } from "@/components/demo/ModeSwitch";
-import { ParamSlider } from "@/components/demo/ParamSlider";
+import { useSandbox } from "@/components/sandbox/SandboxProvider";
 import { Button } from "@/components/ui/button";
 import {
   COYOTE_STAGE,
@@ -12,8 +11,8 @@ import {
 
 type Phase = "idle" | "running" | "down";
 
-const SPEED: Record<string, number> = { "Slow motion": 0.4, "Full speed": 1 };
-/** Ignore presses right after a fall, so a late mash does not skip the result. */
+const SPEED = { "Slow motion": 0.4, "Full speed": 1 };
+// Ignore presses right after a fall, so a late mash does not skip the result.
 const RETRY_DELAY_MS = 400;
 const INTRO = "The box runs on its own. Press Jump just after it passes the edge.";
 const BUTTON_LABEL: Record<Phase, string> = { idle: "Start", running: "Jump", down: "Try again" };
@@ -41,8 +40,7 @@ function createSim() {
 }
 
 export default function CoyoteDemo() {
-  const [grace, setGrace] = useState(120);
-  const [speed, setSpeed] = useState("Slow motion");
+  const { grace, speed } = useSandbox("coyote-time").values;
   const [phase, setPhaseState] = useState<Phase>("idle");
   const [status, setStatus] = useState(INTRO);
   const [ok, setOk] = useState<boolean | null>(null);
@@ -61,7 +59,6 @@ export default function CoyoteDemo() {
     setPhaseState(next);
   }, []);
 
-  /** The one action: start, jump, or retry, depending on where the run is. */
   const act = useCallback(() => {
     if (phaseRef.current === "running") {
       sim.current.jump = true;
@@ -82,7 +79,7 @@ export default function CoyoteDemo() {
       // Leave the key alone when it belongs to another focused control.
       const control =
         event.target instanceof Element
-          ? event.target.closest("button, a, input, textarea, select, [role='tab'], [role='slider']")
+          ? event.target.closest("button, a, input, textarea, select, [role='radio'], [role='switch']")
           : null;
       if (control && control !== jumpRef.current) return;
       event.preventDefault();
@@ -253,25 +250,10 @@ export default function CoyoteDemo() {
 
   return (
     <div className="flex flex-col gap-3" data-testid="coyote-demo" data-phase={phase}>
-      <ParamSlider
-        label="Grace window"
-        value={grace}
-        min={0}
-        max={250}
-        step={10}
-        unit="ms"
-        onChange={setGrace}
-      />
-      <ModeSwitch
-        value={speed}
-        onChange={setSpeed}
-        options={Object.keys(SPEED)}
-        label="Playback speed"
-      />
       <canvas
         ref={canvasRef}
         data-testid="coyote-stage"
-        className="h-[280px] w-full cursor-pointer touch-manipulation select-none rounded-xl border border-[var(--fg-border)] bg-[var(--fg-subtle)]"
+        className="h-[280px] w-full cursor-pointer touch-manipulation select-none rounded-xl border border-[var(--fg-border)] bg-[var(--fg-surface)]"
         aria-label="Coyote time runner. Press Space or tap to jump."
         onPointerDown={(event) => {
           if (event.button === 0) act();
@@ -303,27 +285,11 @@ export default function CoyoteDemo() {
       >
         {status}
       </p>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--fg-secondary)]">
+      <div className="fg-note flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <span data-testid="coyote-score">
           Gaps cleared: {cleared}. Saved by coyote time: {saved}.
         </span>
-        <span>Space, or tap the stage. Times are game time.</span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          data-testid="coyote-reset"
-          onClick={() => {
-            sim.current = createSim();
-            setPhase("idle");
-            setOk(null);
-            setStatus(INTRO);
-            setCleared(0);
-            setSaved(0);
-          }}
-        >
-          Reset
-        </Button>
+        <span>Press Space or tap the stage. Times are game time.</span>
       </div>
     </div>
   );
