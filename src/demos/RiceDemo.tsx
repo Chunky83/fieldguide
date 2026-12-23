@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Verdict } from "@/components/demo/Verdict";
 import { useSandbox } from "@/components/sandbox/SandboxProvider";
-import { readableOn } from "@/lib/color";
+import { formatRatio, readableOn } from "@/lib/color";
 import { GIT_STATUS, runCommand, weakestColor, type TerminalLine } from "@/lib/terminal";
 
 interface Entry {
@@ -112,8 +112,8 @@ export default function RiceDemo() {
       </div>
       <Verdict ok={weakest.ratio >= 4.5}>
         {weakest.ratio >= 4.5
-          ? `Every color reads well: the weakest, ${weakest.name}, is ${weakest.ratio.toFixed(1)} to 1 on the background. Type a command to change the look, and the prompt follows.`
-          : `The ${weakest.name} color is only ${weakest.ratio.toFixed(1)} to 1 on the background, and text needs 4.5. A good rice still has to be readable.`}
+          ? `Every color reads well: the weakest, ${weakest.name}, is ${formatRatio(weakest.ratio)} to 1 on the background. Type a command to change the look, and the prompt follows.`
+          : `The ${weakest.name} color is only ${formatRatio(weakest.ratio)} to 1 on the background, and text needs 4.5. A good rice still has to be readable.`}
       </Verdict>
     </div>
   );

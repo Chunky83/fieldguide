@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blend, contrast, hexToRgb, hslToHex, readableOn, rgbToHex } from "@/lib/color";
+import { blend, contrast, formatRatio, hexToRgb, hslToHex, readableOn, rgbToHex } from "@/lib/color";
 
 describe("color", () => {
   it("converts between hex, RGB and HSL", () => {
@@ -13,6 +13,10 @@ describe("color", () => {
     expect(contrast([0, 0, 0], [255, 255, 255])).toBeCloseTo(21, 5);
     expect(contrast(hexToRgb("#767676"), [255, 255, 255])).toBeCloseTo(4.54, 2);
     expect(contrast([9, 9, 9], [9, 9, 9])).toBe(1);
+  });
+
+  it("never shows a contrast that is just too low as if it were enough", () => {
+    expect([4.499, 4.5, 4.6, 21].map(formatRatio)).toEqual(["4.4", "4.5", "4.6", "21.0"]);
   });
 
   it("blends a see-through fill over a background", () => {

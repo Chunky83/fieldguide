@@ -162,7 +162,7 @@ Frosted panels that blur what sits behind them. They look good until nobody can 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tour/glassmorphism-6-dark.webp"><img src="docs/readme/tour/glassmorphism-6-light.webp" align="right" width="360" alt="The Glassmorphism demo with White fill 6%"></picture>
 Lovely glass, but the words sink into the blue.
 
-> Use glassmorphism: **16px** backdrop blur, a **6%** white fill, 1px light border and a soft shadow over a vivid gradient. Set **dark** text on it and keep its contrast at least 4.5 to 1.
+> Use glassmorphism: **16px** backdrop blur, **6%** white fill, 1px light border and a soft shadow over a vivid gradient. Set **dark** text on it and keep its contrast at least 4.5 to 1.
 
 </details>
 
@@ -173,7 +173,7 @@ Lovely glass, but the words sink into the blue.
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tour/glassmorphism-16-dark.webp"><img src="docs/readme/tour/glassmorphism-16-light.webp" align="right" width="360" alt="The Glassmorphism demo with White fill 16%"></picture>
 This is as thin as it gets. One step less, and the text is too hard to read.
 
-> Use glassmorphism: **16px** backdrop blur, a **16%** white fill, 1px light border and a soft shadow over a vivid gradient. Set **dark** text on it and keep its contrast at least 4.5 to 1.
+> Use glassmorphism: **16px** backdrop blur, **16%** white fill, 1px light border and a soft shadow over a vivid gradient. Set **dark** text on it and keep its contrast at least 4.5 to 1.
 
 </details>
 
@@ -184,7 +184,7 @@ This is as thin as it gets. One step less, and the text is too hard to read.
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tour/glassmorphism-30-dark.webp"><img src="docs/readme/tour/glassmorphism-30-light.webp" align="right" width="360" alt="The Glassmorphism demo with White fill 30%"></picture>
 Easy to read, but the blue fades, and so does the look of glass.
 
-> Use glassmorphism: **16px** backdrop blur, a **30%** white fill, 1px light border and a soft shadow over a vivid gradient. Set **dark** text on it and keep its contrast at least 4.5 to 1.
+> Use glassmorphism: **16px** backdrop blur, **30%** white fill, 1px light border and a soft shadow over a vivid gradient. Set **dark** text on it and keep its contrast at least 4.5 to 1.
 
 </details>
 
@@ -517,8 +517,8 @@ An environment backdrop stored as six square faces in a samplerCube. The shader 
 ```text
 Render a cubemap skybox: load six dusk sky face images into a samplerCube, draw a unit
 cube around the camera by taking the camera's position out of the view matrix, and
-sample the cubemap with the view direction in the fragment shader. Use a 60° field of
-view.
+sample the cubemap with the view direction in the fragment shader. Set the field of view
+to 60°.
 ```
 
 </details>
@@ -530,7 +530,7 @@ view.
 Frosted translucent panels that blur what sits behind them, with a thin light border. Depth comes from blur, not heavy shadow.
 
 ```text
-Use glassmorphism: 16px backdrop blur, a 18% white fill, 1px light border and a soft
+Use glassmorphism: 16px backdrop blur, 18% white fill, 1px light border and a soft
 shadow over a vivid gradient. Set dark text on it and keep its contrast at least 4.5 to
 1.
 ```

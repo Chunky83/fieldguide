@@ -79,6 +79,15 @@ describe.each(all)("%s", (_, definition) => {
     }
   });
 
+  it('never writes "a" before a number that needs "an", like 18 or 80', () => {
+    for (const [key, param] of Object.entries(params)) {
+      if (param.kind !== "range") continue;
+      for (let value = param.min; value <= param.max; value += param.step) {
+        expect(promptWith({ [key]: value })).not.toMatch(/\ba (?:8|1[18](?!\d))/i);
+      }
+    }
+  });
+
   it("has control labels that can be told apart by their words", () => {
     const labels = Object.values(params)
       .filter((param) => param.kind !== "stage")

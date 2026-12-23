@@ -482,7 +482,7 @@ export const sandboxes = {
       "Wide angle": { fov: 90, mood: "Dusk" },
     },
     prompt: (v, t) =>
-      live`Render a cubemap skybox: load six ${v.mood.toLowerCase()} sky face images into a samplerCube, draw a unit cube around the camera by taking the camera's position out of the view matrix, and sample the cubemap with the view direction in the fragment shader. Use a ${t.fov} field of view.`,
+      live`Render a cubemap skybox: load six ${v.mood.toLowerCase()} sky face images into a samplerCube, draw a unit cube around the camera by taking the camera's position out of the view matrix, and sample the cubemap with the view direction in the fragment shader. Set the field of view to ${t.fov}.`,
   }),
 
   glassmorphism: sandbox({
@@ -505,7 +505,7 @@ export const sandboxes = {
       "Light text trap": { blur: 16, fill: 18, ink: "Light" },
     },
     prompt: (v, t) =>
-      live`Use glassmorphism: ${t.blur} backdrop blur, a ${t.fill} white fill, 1px light border and a soft shadow over a vivid gradient. Set ${v.ink.toLowerCase()} text on it and keep its contrast at least 4.5 to 1.`,
+      live`Use glassmorphism: ${t.blur} backdrop blur, ${t.fill} white fill, 1px light border and a soft shadow over a vivid gradient. Set ${v.ink.toLowerCase()} text on it and keep its contrast at least 4.5 to 1.`,
   }),
 
   skeuomorphism: sandbox({

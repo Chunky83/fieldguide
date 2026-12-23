@@ -38,6 +38,11 @@ export function contrast(a: Rgb, b: Rgb): number {
   return (high + 0.05) / (low + 0.05);
 }
 
+// Rounds down, so 4.49 never reads as the 4.5 that text needs.
+export function formatRatio(ratio: number): string {
+  return (Math.floor(ratio * 10) / 10).toFixed(1);
+}
+
 export function readableOn(background: string): string {
   const rgb = hexToRgb(background);
   return contrast([255, 255, 255], rgb) >= contrast([11, 18, 32], rgb) ? "#ffffff" : "#0b1220";
