@@ -13,8 +13,8 @@ function FresnelMesh({ power }: { power: number }) {
     () => ({
       uViewPosition: { value: new THREE.Vector3() },
       uPower: { value: power },
-      uBaseColor: { value: new THREE.Color("#1d3d62") },
-      uRimColor: { value: new THREE.Color("#9fd4ff") },
+      uBaseColor: { value: new THREE.Color("#1d4ed8") },
+      uRimColor: { value: new THREE.Color("#bfdbfe") },
     }),
     [power],
   );
@@ -41,7 +41,7 @@ function FresnelMesh({ power }: { power: number }) {
 export default function FresnelDemo() {
   const [power, setPower] = useState(3);
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3" data-testid="fresnel-demo">
       <ParamSlider label="Fresnel power" value={power} min={0.5} max={8} step={0.1} onChange={setPower} />
       <StageCanvas
         fallbackTitle="Fresnel Shader"
@@ -50,6 +50,9 @@ export default function FresnelDemo() {
         <FresnelMesh power={power} />
         <OrbitControls enablePan={false} />
       </StageCanvas>
+      <p className="text-sm text-[var(--fg-secondary)]">
+        Fresnel shader: rim intensity is pow(1.0 - dot(normal, viewDir), {power.toFixed(1)}). Orbit the sphere to see glancing angles brighten, and drag the power slider to tighten the rim.
+      </p>
     </div>
   );
 }

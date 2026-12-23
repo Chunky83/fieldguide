@@ -20,7 +20,7 @@ export function PromptRecipeCard({ recipe }: { recipe: PromptRecipe }) {
         </Button>
       </div>
       <p className="font-mono text-xs text-[var(--fg-muted)]">{recipe.phrase}</p>
-      <pre className="whitespace-pre-wrap rounded-xl border border-[var(--fg-border)] bg-[var(--fg-canvas)] p-3 font-mono text-xs leading-5 text-[var(--fg-text)]">
+      <pre className="whitespace-pre-wrap rounded-xl border border-[var(--fg-border)] bg-[var(--fg-subtle)] p-3 font-mono text-xs leading-5 text-[var(--fg-text)]">
         {recipe.fullPrompt}
       </pre>
       {recipe.modelHints?.length ? (

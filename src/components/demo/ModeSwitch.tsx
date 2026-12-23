@@ -1,4 +1,4 @@
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { cn } from "cn";
 
 interface ModeSwitchProps {
   value: string;
@@ -9,27 +9,31 @@ interface ModeSwitchProps {
 
 export function ModeSwitch({ value, options, onChange, label }: ModeSwitchProps) {
   return (
-    <ToggleGroup
+    <div
+      role="tablist"
       aria-label={label}
-      value={[value]}
-      onValueChange={(next) => {
-        const resolved = Array.isArray(next) ? next[0] : next;
-        if (typeof resolved === "string" && resolved) onChange(resolved);
-      }}
-      variant="default"
-      size="sm"
-      spacing={1}
-      className="flex-wrap rounded-full border border-[var(--fg-border)] bg-[var(--fg-fill)] p-0.5"
+      className="flex flex-wrap items-center gap-4"
     >
-      {options.map((option) => (
-        <ToggleGroupItem
-          key={option}
-          value={option}
-          className="rounded-full border-0 px-3 text-[var(--fg-secondary)] hover:bg-[var(--fg-fill-strong)] hover:text-[var(--fg-text)] aria-pressed:bg-[var(--fg-accent)] aria-pressed:text-white data-[state=on]:bg-[var(--fg-accent)] data-[state=on]:text-white"
-        >
-          {option}
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
+      {options.map((option) => {
+        const active = option === value;
+        return (
+          <button
+            key={option}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(option)}
+            className={cn(
+              "border-b-2 pb-0.5 text-sm transition-colors",
+              active
+                ? "border-[var(--fg-text)] font-medium text-[var(--fg-text)]"
+                : "border-transparent text-[var(--fg-secondary)] hover:text-[var(--fg-text)]",
+            )}
+          >
+            {option}
+          </button>
+        );
+      })}
+    </div>
   );
 }

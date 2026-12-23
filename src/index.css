@@ -9,25 +9,29 @@
 
 /*
   FieldGuide theme tokens, matched to the Canvas wireframe.
-  Dark is the default. Light is a clean zinc mode.
+  Light is the default. Dark keeps the same restrained blue accent.
 */
 :root,
 [data-mode="light"] {
-  --fg-canvas: #f8f9fb;
+  --fg-canvas: #ffffff;
   --fg-surface: #ffffff;
-  --fg-elevated: #f4f4f5;
-  --fg-fill: rgba(24, 24, 27, 0.05);
-  --fg-fill-strong: rgba(24, 24, 27, 0.09);
-  --fg-text: #18181b;
-  --fg-secondary: #52525b;
-  --fg-muted: #71717a;
-  --fg-border: #e4e4e7;
+  --fg-subtle: #f9fafb;
+  --fg-elevated: #f9fafb;
+  --fg-fill: #f3f4f6;
+  --fg-fill-strong: #f3f4f6;
+  --fg-text: #111827;
+  --fg-secondary: #6b7280;
+  --fg-muted: #9ca3af;
+  --fg-border: #e5e7eb;
   --fg-border-strong: #d4d4d8;
-  --fg-accent: #6366f1;
+  --fg-accent: #2563eb;
   --fg-accent-2: #3b82f6;
+  --fg-hero: #e8f1fb;
   --fg-on-accent: #ffffff;
-  --fg-ok: #059669;
-  --fg-bad: #e11d48;
+  --fg-ok: #16a34a;
+  --fg-ok-bg: #dcfce7;
+  --fg-bad: #dc2626;
+  --fg-bad-bg: #fee2e2;
   --fg-amber: #d97706;
   --background: var(--fg-canvas);
   --foreground: var(--fg-text);
@@ -37,11 +41,11 @@
   --popover-foreground: var(--fg-text);
   --primary: var(--fg-accent);
   --primary-foreground: var(--fg-on-accent);
-  --secondary: var(--fg-elevated);
+  --secondary: var(--fg-subtle);
   --secondary-foreground: var(--fg-text);
-  --muted: var(--fg-elevated);
+  --muted: var(--fg-subtle);
   --muted-foreground: var(--fg-secondary);
-  --accent: var(--fg-fill-strong);
+  --accent: var(--fg-fill);
   --accent-foreground: var(--fg-text);
   --destructive: var(--fg-bad);
   --border: var(--fg-border);
@@ -56,6 +60,7 @@
 [data-mode="dark"] {
   --fg-canvas: #0b0c0f;
   --fg-surface: #12141a;
+  --fg-subtle: #16181f;
   --fg-elevated: rgba(255, 255, 255, 0.05);
   --fg-fill: rgba(255, 255, 255, 0.05);
   --fg-fill-strong: rgba(255, 255, 255, 0.09);
@@ -64,11 +69,14 @@
   --fg-muted: #71717a;
   --fg-border: rgba(255, 255, 255, 0.08);
   --fg-border-strong: rgba(255, 255, 255, 0.16);
-  --fg-accent: #6366f1;
-  --fg-accent-2: #3b82f6;
+  --fg-accent: #3b82f6;
+  --fg-accent-2: #60a5fa;
+  --fg-hero: rgba(59, 130, 246, 0.18);
   --fg-on-accent: #ffffff;
-  --fg-ok: #34d399;
-  --fg-bad: #fb7185;
+  --fg-ok: #4ade80;
+  --fg-ok-bg: rgba(74, 222, 128, 0.16);
+  --fg-bad: #f87171;
+  --fg-bad-bg: rgba(248, 113, 113, 0.16);
   --fg-amber: #fbbf24;
   --background: var(--fg-canvas);
   --foreground: var(--fg-text);
@@ -168,6 +176,31 @@
   background: #0b0c0f;
 }
 
-html[data-mode="light"] .fg-stage {
-  background: #18181b;
+.fg-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #d4d4d8 transparent;
+}
+
+.fg-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.fg-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.fg-scroll::-webkit-scrollbar-thumb {
+  background: #d4d4d8;
+  border-radius: 999px;
+}
+
+html.dark .fg-scroll,
+html[data-mode="dark"] .fg-scroll {
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+
+html.dark .fg-scroll::-webkit-scrollbar-thumb,
+html[data-mode="dark"] .fg-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
 }

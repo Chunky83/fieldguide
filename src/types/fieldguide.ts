@@ -56,6 +56,7 @@ export interface TermEntry {
     assets?: AssetBundle;
   };
   source?: { label: string; url: string };
+  fromPost?: boolean;
   status: "draft" | "reviewed";
 }
 

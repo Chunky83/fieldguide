@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 
 export type ThemeMode = "dark" | "light";
 
-const STORAGE_KEY = "fieldguide-mode";
+const STORAGE_KEY = "fieldguide-theme";
 
 function readMode(): ThemeMode {
-  if (typeof window === "undefined") return "dark";
+  if (typeof window === "undefined") return "light";
   const stored = window.localStorage.getItem(STORAGE_KEY);
-  if (stored === "light" || stored === "paper") return "light";
-  return "dark";
+  if (stored === "dark") return "dark";
+  return "light";
 }
 
 export function useThemeMode() {

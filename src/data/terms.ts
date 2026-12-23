@@ -89,6 +89,14 @@ export const registry: Record<string, TermEntry> = {
           initial: 1.6,
           unit: "x",
         },
+        {
+          key: "weight",
+          label: "Headline weight",
+          min: 400,
+          max: 700,
+          step: 100,
+          initial: 600,
+        },
       ],
     },
     status: "reviewed",
@@ -131,6 +139,7 @@ export const registry: Record<string, TermEntry> = {
       modelHints: ["Ask for border-image-slice or a 9-slice sprite"],
       pairsWith: ["bento-grid", "skeuomorphism"],
     },
+    fromPost: true,
     demo: {
       renderer: "css-svg",
       module: "ninepatch",
@@ -138,10 +147,19 @@ export const registry: Record<string, TermEntry> = {
         {
           key: "width",
           label: "Panel width",
-          min: 120,
-          max: 360,
-          step: 4,
-          initial: 220,
+          min: 100,
+          max: 290,
+          step: 2,
+          initial: 240,
+          unit: "px",
+        },
+        {
+          key: "height",
+          label: "Panel height",
+          min: 44,
+          max: 96,
+          step: 2,
+          initial: 48,
           unit: "px",
         },
       ],
@@ -165,24 +183,25 @@ export const registry: Record<string, TermEntry> = {
         "Rice the terminal UI: a cohesive six color palette, rounded box-drawing borders, a segmented status line and subtle accents instead of default ANSI colors.",
       pairsWith: ["visual-hierarchy", "nine-patch"],
     },
+    fromPost: true,
     demo: { renderer: "css-svg", module: "rice", controls: [] },
     status: "reviewed",
   },
   affordance: {
     id: "affordance",
     name: "Affordance",
-    aliases: ["signifier", "pressable"],
+    aliases: ["pressable", "action possibility"],
     category: "ux-flow",
     tags: ["interaction", "buttons", "cues"],
     meaning:
-      "A cue about what you can do with an element. A raised button looks pressable. The visible hint is called a signifier.",
+      "An affordance is an action an object actually supports, such as click, drag or edit. Signifiers are the perceivable cues, like shadow, border, hover lift, cursor, icon or focus ring, that show where and how to act.",
     useWhen: ["Primary actions, drag handles, toggles"],
     avoidWhen: ["Decorating static items so they look clickable"],
     related: ["visual-hierarchy", "skeuomorphism", "coyote-time"],
     prompt: {
-      phrase: "clear signifiers",
+      phrase: "affordances with clear signifiers",
       fullPrompt:
-        "Give every interactive element a clear signifier: buttons look pressable, links differ from body text, disabled states are obviously inert.",
+        "Separate affordance from signifiers. Keep the real affordances: the control can be clicked, dragged or edited. Add clear signifiers so those actions are discoverable: border, shadow, hover lift, pointer cursor, icon and focus ring.",
       pairsWith: ["visual-hierarchy", "skeuomorphism"],
     },
     demo: { renderer: "css-svg", module: "affordance", controls: [] },
@@ -191,11 +210,11 @@ export const registry: Record<string, TermEntry> = {
   "coyote-time": {
     id: "coyote-time",
     name: "Coyote Time",
-    aliases: ["grace period", "jump buffer", "input forgiveness"],
+    aliases: ["grace period", "input forgiveness", "late jump"],
     category: "ux-flow",
     tags: ["timing", "games", "forgiveness"],
     meaning:
-      "A short grace period after an input stops being valid where it still counts. Named for the cartoon coyote who hangs in the air after running off a cliff.",
+      "Coyote time is a short grace window after a jump input stops being valid, so a late press still counts. Named for the cartoon coyote who hangs in the air after running off a cliff. It is not jump buffering, which stores a press made before landing.",
     useWhen: ["Drag and drop, hover menus, jump inputs"],
     avoidWhen: ["Security checks or anything unsafe when late"],
     related: ["affordance", "spatial-flow", "spring-physics"],
@@ -205,15 +224,16 @@ export const registry: Record<string, TermEntry> = {
         "Add coyote time: keep accepting the action for 120ms after the user leaves the valid zone, so near misses still register.",
       pairsWith: ["spring-physics", "easing-curve"],
     },
+    fromPost: true,
     demo: {
-      renderer: "css-svg",
+      renderer: "canvas-2d",
       module: "coyote",
       controls: [
         {
           key: "grace",
           label: "Grace window",
           min: 0,
-          max: 300,
+          max: 250,
           step: 10,
           initial: 120,
           unit: "ms",
@@ -236,7 +256,7 @@ export const registry: Record<string, TermEntry> = {
     prompt: {
       phrase: "spatial flow",
       fullPrompt:
-        "Design the flow spatially: Browse, Detail and Edit sit on layers in depth. Forward pushes the current layer back and scales it down, back reverses it. Keep direction consistent.",
+        "Use spatial flow: Browse, Detail and Edit sit on layers in depth. Forward pushes the current layer back and scales it down, back reverses it. Keep direction consistent.",
       pairsWith: ["spring-physics", "easing-curve"],
     },
     demo: { renderer: "css-svg", module: "spatial", controls: [] },
@@ -323,7 +343,7 @@ export const registry: Record<string, TermEntry> = {
     prompt: {
       phrase: "PBR material",
       fullPrompt:
-        "Use a PBR material: base color #6366f1, roughness 0.35, metalness 0.9, lit by an HDRI environment map.",
+        "Use a PBR material: base color #2563eb, roughness 0.35, metalness 0.9, lit by an HDRI environment map.",
       pairsWith: ["fresnel-shader", "cubemap-skybox"],
     },
     demo: {
@@ -608,7 +628,7 @@ export const registry: Record<string, TermEntry> = {
     category: "art-styles",
     tags: ["projection", "games", "diagrams"],
     meaning:
-      "A projection that shows 3D objects at fixed angles with no perspective, so size does not change with distance. Common in games and diagrams.",
+      "Isometric projection shows 3D objects with an orthographic camera and 30 degree axes, so parallel lines stay parallel and size does not change with distance. Common in games and diagrams.",
     useWhen: ["Diagrams, game scenes, feature illustrations"],
     avoidWhen: ["Real depth or perspective matters"],
     related: ["low-poly", "bento-grid", "spatial-flow"],
@@ -723,10 +743,10 @@ export const registry: Record<string, TermEntry> = {
     prompt: {
       phrase: "ease-out cubic-bezier",
       fullPrompt:
-        "Use ease-out cubic-bezier(0, 0, 0.58, 1) at 200ms for entrances, ease-in at 150ms for exits, and never linear for UI movement.",
+        "Use an ease-out easing curve, cubic-bezier(0, 0, 0.58, 1), at 200ms for entrances, ease-in at 150ms for exits, and never linear for UI movement.",
       pairsWith: ["spring-physics", "spatial-flow"],
     },
-    demo: { renderer: "canvas-2d", module: "easing", controls: [] },
+    demo: { renderer: "css-svg", module: "easing", controls: [] },
     status: "reviewed",
   },
 };

@@ -42,4 +42,12 @@ describe("FieldGuide shell", () => {
     await user.click(related);
     expect(await screen.findByRole("heading", { name: "Visual Hierarchy" })).toBeInTheDocument();
   });
+
+  it("names affordance and signifiers on the affordance specimen", async () => {
+    renderAt("/t/affordance");
+    expect(await screen.findByRole("heading", { name: "Affordance" })).toBeInTheDocument();
+    expect(screen.getByText(/An affordance is an action/)).toBeInTheDocument();
+    expect(screen.getByText(/Signifiers are the perceivable cues/)).toBeInTheDocument();
+    expect(screen.getByText(/Separate affordance from signifiers/)).toBeInTheDocument();
+  });
 });

@@ -44,7 +44,7 @@ export default function SkyboxDemo() {
   const [mood, setMood] = useState<SkyMood>("dusk");
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3" data-testid="skybox-demo">
       <ParamSlider label="FOV" value={fov} min={30} max={90} step={1} unit="deg" onChange={setFov} />
       <ModeSwitch
         label="Environment"
@@ -61,6 +61,9 @@ export default function SkyboxDemo() {
         <FovRig fov={fov} />
         <OrbitControls enablePan={false} enableZoom={false} />
       </StageCanvas>
+      <p className="text-sm text-[var(--fg-secondary)]">
+        Cubemap skybox: six faces live in a samplerCube. Drag to look around; the fragment shader samples the matching face with the view direction. FOV {fov}° changes how much of that cube you see.
+      </p>
     </div>
   );
 }

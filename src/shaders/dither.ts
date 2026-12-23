@@ -10,6 +10,8 @@ export const ditherFragment = /* glsl */ `
 uniform float uLevels;
 uniform float uMode;
 uniform vec2 uResolution;
+uniform vec2 uPointer;
+uniform float uPixel;
 varying vec2 vUv;
 
 float bayer4(vec2 p) {
@@ -37,15 +39,20 @@ float bayer4(vec2 p) {
 }
 
 void main() {
+  vec2 cell = floor(gl_FragCoord.xy / max(uPixel, 1.0));
   float v = vUv.x;
   float t = 0.5;
   if (uMode > 1.5) {
-    t = fract(sin(dot(floor(vUv * uResolution), vec2(12.9898, 78.233))) * 43758.5453);
+    t = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
   } else if (uMode > 0.5) {
-    t = bayer4(floor(vUv * uResolution));
+    t = bayer4(cell);
   }
   float q = clamp(floor(v * (uLevels - 1.0) + t) / (uLevels - 1.0), 0.0, 1.0);
   vec3 color = vec3(q * 0.55, q * 0.9, q);
+  float dist = distance(vUv, uPointer);
+  if (dist < 0.045) {
+    color = mix(color, vec3(1.0), 0.35);
+  }
   gl_FragColor = vec4(color, 1.0);
 }
 `;

@@ -57,7 +57,7 @@ export default function ToonDemo() {
   const [lightAngle, setLightAngle] = useState(40);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3" data-testid="toon-demo">
       <ParamSlider label="numLayers" value={numLayers} min={2} max={6} step={1} onChange={setNumLayers} />
       <ParamSlider label="Rim threshold" value={rimThreshold} min={0.3} max={0.95} step={0.01} onChange={setRimThreshold} />
       <ParamSlider label="Light angle" value={lightAngle} min={0} max={360} step={1} unit="deg" onChange={setLightAngle} />
@@ -68,6 +68,9 @@ export default function ToonDemo() {
         <ToonMesh numLayers={numLayers} rimThreshold={rimThreshold} lightAngle={lightAngle} />
         <OrbitControls enablePan={false} />
       </StageCanvas>
+      <p className="text-sm text-[var(--fg-secondary)]">
+        Toon / cel shading: diffuse light is quantized into {numLayers} bands, specular is stepped, and the rim appears where 1.0 - dot(V, N) passes {rimThreshold.toFixed(2)}. Orbit the knot and move the light angle.
+      </p>
     </div>
   );
 }

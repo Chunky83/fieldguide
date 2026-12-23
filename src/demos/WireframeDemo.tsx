@@ -1,41 +1,50 @@
+import { motion } from "motion/react";
 import { useState } from "react";
 import { ModeSwitch } from "@/components/demo/ModeSwitch";
 
 export default function WireframeDemo() {
   const [fidelity, setFidelity] = useState("Lo-fi");
+  const [hot, setHot] = useState<string | null>(null);
   const lo = fidelity === "Lo-fi";
   const mid = fidelity === "Mid-fi";
   const hi = fidelity === "Hi-fi";
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3" data-testid="wireframe-demo">
       <ModeSwitch
         label="Wireframe fidelity"
         options={["Lo-fi", "Mid-fi", "Hi-fi"]}
         value={fidelity}
         onChange={setFidelity}
       />
-      <svg viewBox="0 0 320 200" className="w-full rounded-xl bg-[var(--fg-surface)]">
-        <rect
+      <svg
+        viewBox="0 0 320 200"
+        className="h-auto w-full rounded-xl bg-[var(--fg-surface)]"
+        role="img"
+        aria-label={`${fidelity} wireframe`}
+      >
+        <motion.rect
           x="16"
           y="10"
           width="288"
           height="180"
-          rx={hi ? 14 : 0}
+          animate={{ rx: hi ? 14 : 4 }}
           fill={hi ? "var(--fg-elevated)" : "none"}
           stroke={lo ? "var(--fg-muted)" : "var(--fg-border-strong)"}
           strokeDasharray={lo ? "5 4" : undefined}
         />
-        <rect
+        <motion.rect
           x="32"
           y="26"
           width="104"
           height="72"
-          rx={hi ? 10 : 0}
-          fill={hi ? "var(--fg-accent)" : mid ? "var(--fg-fill-strong)" : "none"}
-          fillOpacity={hi ? 0.35 : 1}
-          stroke={hi ? "none" : "var(--fg-muted)"}
+          animate={{ rx: hi ? 10 : 2 }}
+          fill={hi ? "var(--fg-hero)" : mid ? "var(--fg-fill-strong)" : "none"}
+          stroke={hi ? "var(--fg-accent)" : "var(--fg-muted)"}
           strokeDasharray={lo ? "4 3" : undefined}
+          onPointerEnter={() => setHot("media")}
+          onPointerLeave={() => setHot(null)}
+          style={{ cursor: "pointer" }}
         />
         {!hi && (
           <>
@@ -67,15 +76,18 @@ export default function WireframeDemo() {
             {hi ? "$48" : "Price"}
           </text>
         )}
-        <rect
+        <motion.rect
           x="152"
           y="118"
           width="96"
           height="30"
-          rx={hi ? 15 : 0}
+          animate={{ rx: hi ? 15 : 2 }}
           fill={hi ? "var(--fg-accent)" : mid ? "var(--fg-fill)" : "none"}
           stroke={hi ? "none" : "var(--fg-muted)"}
           strokeDasharray={lo ? "4 3" : undefined}
+          onPointerEnter={() => setHot("action")}
+          onPointerLeave={() => setHot(null)}
+          style={{ cursor: "pointer" }}
         />
         {lo ? (
           <line x1="176" y1="133" x2="224" y2="133" stroke="var(--fg-muted)" strokeWidth="2" />
@@ -97,7 +109,7 @@ export default function WireframeDemo() {
               y="158"
               width="80"
               height="22"
-              rx={hi ? 8 : 0}
+              rx={hi ? 8 : 2}
               fill={hi ? "var(--fg-fill-strong)" : "none"}
               stroke={hi ? "none" : "var(--fg-muted)"}
               strokeDasharray={lo ? "4 3" : undefined}
@@ -123,11 +135,15 @@ export default function WireframeDemo() {
         )}
       </svg>
       <p className="text-sm text-[var(--fg-secondary)]">
-        {lo
-          ? "Boxes and lines. Decide where things go."
-          : mid
-            ? "Real labels and annotations. Decide what each thing says and does."
-            : "Color, type and radius. Decide how it feels."}
+        {hot === "media"
+          ? "Media block. Fidelity changes how this region is drawn, not where it sits."
+          : hot === "action"
+            ? "Primary action. Lo-fi marks the slot, mid-fi names it, hi-fi styles it."
+            : lo
+              ? "Lo-fi wireframe: boxes and lines. Decide where things go."
+              : mid
+                ? "Mid-fidelity wireframe: real labels and annotations. Decide what each thing says and does."
+                : "Hi-fi mockup: color, type and radius. This is past wireframe fidelity."}
       </p>
     </div>
   );

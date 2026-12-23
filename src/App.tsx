@@ -44,23 +44,23 @@ function FieldGuideShell() {
 
   return (
     <div className="mx-auto flex min-h-svh max-w-[1180px] flex-col px-4 py-5 md:px-6">
-      <div className="flex flex-1 flex-col gap-3.5 rounded-2xl border border-[var(--fg-border)] bg-[var(--fg-surface)] p-4 md:p-5">
+      <div className="flex flex-1 flex-col gap-4 rounded-2xl border border-[var(--fg-border)] bg-[var(--fg-surface)] p-4 md:p-5">
         <header className="flex flex-col gap-3">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h1 className="text-lg font-semibold tracking-tight text-[var(--fg-text)]">FieldGuide</h1>
                 <p className="text-sm text-[var(--fg-secondary)]">
                   an illustrated and interactive reference vibe
                 </p>
-                <p className="mt-1 font-mono text-[11px] text-[var(--fg-muted)]">
+                <p className="mt-1 font-mono text-[11px] text-[var(--fg-secondary)]">
                   {shown.length} of {specimens.length} terms
                 </p>
               </div>
               <button
                 type="button"
                 onClick={toggle}
-                className="h-9 shrink-0 rounded-lg border border-[var(--fg-border)] bg-[var(--fg-fill)] px-3 text-sm text-[var(--fg-text)] hover:bg-[var(--fg-fill-strong)] sm:hidden"
+                className="h-9 shrink-0 rounded-lg border border-[var(--fg-border)] bg-[var(--fg-subtle)] px-3 text-sm text-[var(--fg-text)] hover:bg-[var(--fg-fill)] sm:hidden"
               >
                 {mode === "dark" ? "Light" : "Dark"}
               </button>
@@ -76,18 +76,18 @@ function FieldGuideShell() {
               <button
                 type="button"
                 onClick={toggle}
-                className="hidden h-9 shrink-0 rounded-lg border border-[var(--fg-border)] bg-[var(--fg-fill)] px-3 text-sm text-[var(--fg-text)] hover:bg-[var(--fg-fill-strong)] sm:inline-flex sm:items-center"
+                className="hidden h-9 shrink-0 rounded-lg border border-[var(--fg-border)] bg-[var(--fg-subtle)] px-3 text-sm text-[var(--fg-text)] hover:bg-[var(--fg-fill)] sm:inline-flex sm:items-center"
               >
                 {mode === "dark" ? "Light" : "Dark"}
               </button>
             </div>
           </div>
           <div
-            className="flex flex-wrap gap-1 rounded-full bg-[var(--fg-fill)] p-1"
+            className="flex flex-wrap gap-x-4 gap-y-1 border-b border-[var(--fg-border)]"
             role="tablist"
             aria-label="Category filters"
           >
-            <FilterPill
+            <FilterTab
               active={category === "all"}
               label="All"
               count={specimens.length}
@@ -96,7 +96,7 @@ function FieldGuideShell() {
             {CATEGORY_ORDER.map((key) => {
               const count = specimens.filter((item) => item.category === key).length;
               return (
-                <FilterPill
+                <FilterTab
                   key={key}
                   active={category === key}
                   label={CATEGORY_LABELS[key]}
@@ -111,9 +111,9 @@ function FieldGuideShell() {
         <div className="grid flex-1 gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
           <nav
             aria-label="Specimen list"
-            className="rounded-lg border border-[var(--fg-border)] bg-[var(--fg-canvas)] p-2"
+            className="rounded-lg border border-dashed border-[var(--fg-border-strong)] bg-[var(--fg-surface)] p-2"
           >
-            <ul className="flex max-h-[42vh] flex-col gap-1 overflow-auto lg:max-h-[640px]">
+            <ul className="fg-scroll flex max-h-[42vh] flex-col gap-1 overflow-auto lg:max-h-[640px]">
               {shown.length === 0 ? (
                 <li className="px-2 py-3 text-sm text-[var(--fg-secondary)]">
                   Nothing matches. Clear the search or pick All.
@@ -130,15 +130,16 @@ function FieldGuideShell() {
                           scrollToDetail();
                         }}
                         className={cn(
-                          "flex w-full flex-col items-start rounded-lg px-2.5 py-2 text-left",
+                          "flex w-full flex-col items-start rounded-lg px-2.5 py-2 text-left transition-colors",
                           active
-                            ? "border border-[var(--fg-border-strong)] bg-[var(--fg-fill-strong)]"
-                            : "border border-transparent hover:bg-[var(--fg-fill)]",
+                            ? "border border-[var(--fg-border-strong)] bg-[var(--fg-fill)]"
+                            : "border border-transparent hover:bg-[var(--fg-subtle)]",
                         )}
                       >
                         <span className="text-sm text-[var(--fg-text)]">{item.name}</span>
                         <span className="text-xs text-[var(--fg-muted)]">
                           {CATEGORY_LABELS[item.category]}
+                          {item.fromPost ? " · from the post" : ""}
                         </span>
                       </button>
                     </li>
@@ -149,7 +150,7 @@ function FieldGuideShell() {
           </nav>
           <div id="specimen-detail">
             {!known && requestedId ? (
-              <p className="mb-3 rounded-lg border border-[var(--fg-border)] bg-[var(--fg-fill)] px-3 py-2 text-sm">
+              <p className="mb-3 rounded-lg border border-[var(--fg-border)] bg-[var(--fg-subtle)] px-3 py-2 text-sm">
                 No specimen named {requestedId}. Showing {selected.name}.
               </p>
             ) : null}
@@ -161,7 +162,7 @@ function FieldGuideShell() {
   );
 }
 
-function FilterPill({
+function FilterTab({
   active,
   label,
   count,
@@ -179,14 +180,14 @@ function FilterPill({
       aria-selected={active}
       onClick={onClick}
       className={cn(
-        "rounded-full px-3 py-1 text-xs",
+        "-mb-px border-b-2 px-0.5 pb-2 text-sm transition-colors",
         active
-          ? "bg-[var(--fg-accent)] text-[var(--fg-on-accent)]"
-          : "text-[var(--fg-secondary)] hover:bg-[var(--fg-fill-strong)] hover:text-[var(--fg-text)]",
+          ? "border-[var(--fg-text)] font-medium text-[var(--fg-text)]"
+          : "border-transparent text-[var(--fg-secondary)] hover:text-[var(--fg-text)]",
       )}
     >
       {label}
-      <span className="ml-1 opacity-70">{count}</span>
+      <span className="ml-1 text-[var(--fg-muted)]">{count}</span>
     </button>
   );
 }

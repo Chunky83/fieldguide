@@ -9,6 +9,7 @@ interface StageCanvasProps {
   fallbackDetail: string;
   camera?: CanvasProps["camera"];
   orthographic?: boolean;
+  background?: string;
 }
 
 export function StageCanvas({
@@ -17,6 +18,7 @@ export function StageCanvas({
   fallbackDetail,
   camera,
   orthographic,
+  background = "#0b1220",
 }: StageCanvasProps) {
   const webgl = useMemo(() => detectWebGL(), []);
   if (!webgl) {
@@ -24,14 +26,14 @@ export function StageCanvas({
   }
 
   return (
-    <div className="fg-stage relative h-[320px]">
+    <div className="fg-stage relative h-[320px] cursor-grab active:cursor-grabbing">
       <Canvas
-        dpr={[1, 1.75]}
+        dpr={[1, 2]}
         orthographic={orthographic}
         camera={camera ?? { position: [4.2, 3.2, 5.4], fov: 45 }}
-        gl={{ antialias: true, alpha: false }}
+        gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
       >
-        <color attach="background" args={["#0b0c0f"]} />
+        <color attach="background" args={[background]} />
         {children}
       </Canvas>
     </div>

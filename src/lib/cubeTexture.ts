@@ -4,8 +4,8 @@ export type SkyMood = "day" | "dusk" | "night";
 
 const MOODS: Record<SkyMood, { top: string; bottom: string; star: boolean }> = {
   day: { top: "#3b82f6", bottom: "#93c5fd", star: false },
-  dusk: { top: "#312e81", bottom: "#6366f1", star: false },
-  night: { top: "#0b0c0f", bottom: "#1e1b4b", star: true },
+  dusk: { top: "#1e3a8a", bottom: "#3b82f6", star: false },
+  night: { top: "#0b1220", bottom: "#1e3a8a", star: true },
 };
 
 function paintFace(label: string, mood: SkyMood) {

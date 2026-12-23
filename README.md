@@ -54,7 +54,7 @@ export interface TermEntry {
 }
 ```
 
-Search, category pills, related links, and prompt copy all read from that registry. A later Blender `.glb` only needs an `AssetBundle` on the entry.
+Search, category tabs, related links, and prompt copy all read from that registry. A later Blender `.glb` only needs an `AssetBundle` on the entry.
 
 Theme the shell by editing the CSS custom properties in `src/index.css` (`--fg-canvas`, `--fg-surface`, `--fg-accent`, and the light/dark overrides).
 
@@ -71,4 +71,4 @@ The ports keep the original math: 6-octave value noise with Hermite smoothing, f
 
 ## Aesthetic
 
-The shell is a clean modern reference: Inter type, rounded frames, indigo controls, and a default dark zinc canvas with a light zinc toggle. Specimens keep their own color so the live explainers stay readable.
+The shell is a clean light-first reference: Inter type, hairline borders, underline category tabs, and sky-blue controls. A dark toggle keeps the same restrained layout. Specimens keep their own color so the live explainers stay readable.

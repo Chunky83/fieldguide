@@ -57,7 +57,7 @@ export default function FbmDemo() {
   const [biome, setBiome] = useState(true);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3" data-testid="fbm-demo">
       <ParamSlider label="Octaves" value={octaves} min={1} max={6} step={1} onChange={setOctaves} />
       <ParamSlider label="Frequency / scale" value={scale} min={0.008} max={0.06} step={0.001} onChange={setScale} />
       <ParamSlider label="Height scale" value={heightScale} min={4} max={48} step={1} onChange={setHeightScale} />
@@ -86,7 +86,7 @@ export default function FbmDemo() {
         <OrbitControls enablePan={false} target={[0, 10, 0]} maxPolarAngle={Math.PI / 2.15} />
       </StageCanvas>
       <p className="text-sm text-[var(--fg-secondary)]">
-        The source maps height with (elevation + 30) / 60. This noise field lands mostly in the grass, rock and snow bands.
+        fBm terrain stacks {octaves} octaves of value noise, displaces the mesh, and rebuilds normals from finite differences. Orbit to read the height field. Biome color maps deep water through snow.
       </p>
     </div>
   );

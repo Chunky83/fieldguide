@@ -32,4 +32,42 @@ describe("specimen registry", () => {
       }
     }
   });
+
+  it("names each concept in its definition and prompt recipe", () => {
+    const required: Record<string, string[]> = {
+      wireframe: ["wireframe"],
+      "visual-hierarchy": ["visual hierarchy"],
+      "bento-grid": ["bento"],
+      "nine-patch": ["nine-patch"],
+      "rice-the-design": ["rice"],
+      affordance: ["affordance", "signifier"],
+      "coyote-time": ["coyote time"],
+      "spatial-flow": ["spatial flow"],
+      "fresnel-shader": ["fresnel"],
+      dithering: ["dither"],
+      "pbr-material": ["pbr"],
+      "fbm-terrain": ["fbm"],
+      "toon-cel-shading": ["toon"],
+      "phong-attenuation": ["phong", "attenuation"],
+      "cubemap-skybox": ["cubemap", "skybox"],
+      glassmorphism: ["glassmorphism"],
+      skeuomorphism: ["skeuomorph"],
+      isometric: ["isometric"],
+      "low-poly": ["low poly"],
+      "spring-physics": ["spring"],
+      "easing-curve": ["easing"],
+    };
+
+    for (const entry of listSpecimens()) {
+      const haystack = `${entry.name} ${entry.meaning} ${entry.prompt.phrase} ${entry.prompt.fullPrompt}`.toLowerCase();
+      for (const token of required[entry.id]) {
+        expect(haystack).toContain(token);
+      }
+    }
+
+    expect(registry.affordance.prompt.fullPrompt.toLowerCase()).toContain("affordance");
+    expect(registry.affordance.prompt.fullPrompt.toLowerCase()).toContain("signifier");
+    expect(registry.affordance.aliases).not.toContain("signifier");
+    expect(registry["coyote-time"].aliases).not.toContain("jump buffer");
+  });
 });

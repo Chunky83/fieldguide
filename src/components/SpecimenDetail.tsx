@@ -23,7 +23,7 @@ export function SpecimenDetail({ entry, onSelect }: SpecimenDetailProps) {
 
       <section className="flex flex-col gap-2">
         <h3 className="fg-label">Live explainer</h3>
-        <div className="rounded-xl border border-[var(--fg-border)] bg-[var(--fg-canvas)] p-3.5">
+        <div className="rounded-xl border border-[var(--fg-border)] bg-[var(--fg-subtle)] p-3.5">
           <Suspense fallback={<p className="p-6 text-sm text-[var(--fg-secondary)]">Loading specimen…</p>}>
             {Demo ? <Demo /> : <p>No demo registered for {entry.demo.module}.</p>}
           </Suspense>
@@ -41,8 +41,10 @@ export function SpecimenDetail({ entry, onSelect }: SpecimenDetailProps) {
           <h3 className="fg-label mb-2">Use when</h3>
           <ul className="flex flex-col gap-1.5 text-sm leading-6 text-[var(--fg-secondary)]">
             {entry.useWhen.map((item) => (
-              <li key={item} className="flex gap-2">
-                <span className="mt-2 size-1.5 shrink-0 rounded-full bg-[var(--fg-ok)]" />
+              <li key={item} className="flex items-start gap-2">
+                <span className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-[4px] bg-[var(--fg-ok-bg)] text-[11px] font-semibold text-[var(--fg-ok)]">
+                  +
+                </span>
                 <span>{item}</span>
               </li>
             ))}
@@ -52,8 +54,10 @@ export function SpecimenDetail({ entry, onSelect }: SpecimenDetailProps) {
           <h3 className="fg-label mb-2">Avoid when</h3>
           <ul className="flex flex-col gap-1.5 text-sm leading-6 text-[var(--fg-secondary)]">
             {entry.avoidWhen.map((item) => (
-              <li key={item} className="flex gap-2">
-                <span className="mt-2 size-1.5 shrink-0 rounded-full bg-[var(--fg-bad)]" />
+              <li key={item} className="flex items-start gap-2">
+                <span className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-[4px] bg-[var(--fg-bad-bg)] text-[11px] font-semibold text-[var(--fg-bad)]">
+                  −
+                </span>
                 <span>{item}</span>
               </li>
             ))}
@@ -68,7 +72,7 @@ export function SpecimenDetail({ entry, onSelect }: SpecimenDetailProps) {
             <button
               key={item.id}
               type="button"
-              className="rounded-lg border border-[var(--fg-border)] bg-[var(--fg-fill)] px-2.5 py-1 text-sm text-[var(--fg-text)] hover:bg-[var(--fg-fill-strong)]"
+              className="rounded-lg border border-[var(--fg-border)] bg-[var(--fg-subtle)] px-2.5 py-1 text-sm text-[var(--fg-text)] transition-colors hover:border-[var(--fg-border-strong)] hover:bg-[var(--fg-fill)]"
               onClick={() => onSelect(item.id)}
             >
               {item.name}

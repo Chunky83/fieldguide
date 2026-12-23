@@ -77,7 +77,7 @@ export default function PhongDemo() {
   const attenuation = 1 / (constant + linear * distance + quadratic * distance * distance);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3" data-testid="phong-demo">
       <ParamSlider label="Light distance" value={distance} min={1.5} max={12} step={0.1} onChange={setDistance} />
       <ParamSlider label="Constant" value={constant} min={0.1} max={2} step={0.05} onChange={setConstant} />
       <ParamSlider label="Linear" value={linear} min={0} max={0.4} step={0.01} onChange={setLinear} />
@@ -92,6 +92,9 @@ export default function PhongDemo() {
         <PhongMesh distance={distance} constant={constant} linear={linear} quadratic={quadratic} />
         <OrbitControls enablePan={false} />
       </StageCanvas>
+      <p className="text-sm text-[var(--fg-secondary)]">
+        Phong lighting is ambient + diffuse + specular, then multiplied by attenuation 1 / (constant + linear × d + quadratic × d²). The yellow point light orbits so distance falloff stays visible.
+      </p>
     </div>
   );
 }
