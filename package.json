@@ -3,6 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "homepage": "http://127.0.0.1:4173",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit -p tsconfig.app.json && vite build",
@@ -10,7 +11,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "node e2e/all-specimens.mjs"
+    "test:e2e": "node e2e/all-specimens.mjs",
+    "readme": "node scripts/readme.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
@@ -46,6 +48,7 @@
     "@vitejs/plugin-react": "^6.4.0",
     "jsdom": "^31.3.0",
     "playwright": "^1.66.1",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
