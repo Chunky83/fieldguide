@@ -4,6 +4,7 @@ import { mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { chromium } from "playwright";
+import sharp from "sharp";
 
 const BASE = process.env.FIELDGUIDE_URL ?? "http://127.0.0.1:4173";
 const SHOTS = process.env.FIELDGUIDE_SHOTS ?? path.join(tmpdir(), "fieldguide-shots");
@@ -51,6 +52,13 @@ async function still(picture) {
     return same;
   }, "the picture never comes to rest");
   return last;
+}
+
+// A graphics card may round a few pixels differently in its next frame, by one step out of 255.
+async function looksSame(one, other) {
+  if (one.equals(other)) return true;
+  const [a, b] = await Promise.all([one, other].map((png) => sharp(png).raw().toBuffer()));
+  return a.length === b.length && a.every((level, i) => Math.abs(level - b[i]) <= 1);
 }
 
 // Tells how much of the picture passes each test on a pixel's red, green and blue.
@@ -104,7 +112,7 @@ async function open(page, id, reducedMotion) {
     async redraws(act) {
       const before = await still(picture);
       await act();
-      await until(async () => !(await picture.screenshot()).equals(before), "the picture did not change");
+      await until(async () => !(await looksSame(await picture.screenshot(), before)), "the picture did not change");
     },
   };
 }
@@ -146,7 +154,7 @@ async function workControls(id, page) {
   const { panel, picture, prompt } = await open(page, id, "reduce");
   const start = await prompt();
   const rest = await still(picture);
-  const atRest = async () => (await picture.screenshot()).equals(rest);
+  const atRest = async () => looksSame(await picture.screenshot(), rest);
   const reset = page.getByRole("button", { name: "Reset" });
   const controls = await panel.locator("[data-param]").all();
   check(controls.length > 0, "no controls");
