@@ -49,7 +49,7 @@ export function SandboxProvider({ id, children }: { id: SandboxId; children: Rea
       values,
       text: formatValues(definition.params, values),
       set,
-      shuffle: () => set(shuffleValues(definition)),
+      shuffle: () => set(shuffleValues(definition, values)),
       reset: () => {
         setValues(initialValues(definition.params));
         setResets((count) => count + 1);

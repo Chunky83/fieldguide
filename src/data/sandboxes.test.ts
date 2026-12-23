@@ -69,11 +69,14 @@ describe.each(all)("%s", (_, definition) => {
     }
   });
 
-  it("writes a complete prompt for any mix of settings", () => {
+  it("writes another complete prompt on every shuffle", () => {
     const random = seeded(7);
+    let values = initial;
     for (let i = 0; i < 100; i++) {
-      const values = { ...initial, ...shuffleValues(definition, random) };
+      const before = promptWith(values);
+      values = { ...values, ...shuffleValues(definition, values, random) };
       const segments = renderPrompt(definition, values);
+      expect(promptText(segments)).not.toBe(before);
       expect(promptText(segments)).not.toMatch(/undefined|null|NaN|Infinity|\[object| {2}|\s[,.]/);
       expect(segments.some((segment) => segment.live)).toBe(true);
     }

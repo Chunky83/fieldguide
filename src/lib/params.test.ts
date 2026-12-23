@@ -49,10 +49,17 @@ describe("settings", () => {
 
   it("shuffles to values on step and leaves the view and the stage alone", () => {
     for (const roll of [0, 0.37, 0.999]) {
-      const mix = shuffleValues(box, () => roll);
+      const mix = shuffleValues(box, initialValues(box.params), () => roll);
       expect(Object.keys(mix)).toEqual(["size", "side"]);
       expect(snap(size, mix.size)).toBe(mix.size);
     }
+  });
+
+  it("draws again when a shuffle would change nothing", () => {
+    const { side } = box.params;
+    const coin = sandbox({ params: { side }, prompt: (_, t) => live`Go ${t.side}.` });
+    const rolls = [0.1, 0.4, 0.9];
+    expect(shuffleValues(coin, { side: "Left" }, () => rolls.shift() ?? 0)).toEqual({ side: "Right" });
   });
 });
 

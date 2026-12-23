@@ -170,9 +170,15 @@ export function snap(param: Param, value: unknown): unknown {
   return Number(snapped.toFixed(decimals(step)));
 }
 
-export function shuffleValues<P extends Params>(
+function matches<P extends Params>(part: Partial<ValuesOf<P>>, values: ValuesOf<P>) {
+  return Object.entries(part).every(
+    ([key, value]) => JSON.stringify(value) === JSON.stringify(values[key]),
+  );
+}
+
+function drawValues<P extends Params>(
   { params, shuffle }: Sandbox<P>,
-  random: () => number = Math.random,
+  random: () => number,
 ): Partial<ValuesOf<P>> {
   if (shuffle) return shuffle(random);
   const picks = entriesOf(params).flatMap(([key, param]): [string, unknown][] => {
@@ -192,16 +198,22 @@ export function shuffleValues<P extends Params>(
   return Object.fromEntries(picks) as Partial<ValuesOf<P>>;
 }
 
+export function shuffleValues<P extends Params>(
+  definition: Sandbox<P>,
+  current: ValuesOf<P>,
+  random: () => number = Math.random,
+): Partial<ValuesOf<P>> {
+  let next = drawValues(definition, random);
+  // With few settings, a draw is often what you already have, and the button would seem broken.
+  for (let draws = 1; draws < 50 && matches(next, current); draws++) next = drawValues(definition, random);
+  return next;
+}
+
 export function activePreset<P extends Params>(
   { presets = {} }: Sandbox<P>,
   values: ValuesOf<P>,
 ): string | null {
-  const match = Object.entries(presets).find(([, preset]) =>
-    Object.entries(preset).every(
-      ([key, value]) => JSON.stringify(value) === JSON.stringify(values[key]),
-    ),
-  );
-  return match?.[0] ?? null;
+  return Object.keys(presets).find((name) => matches(presets[name], values)) ?? null;
 }
 
 export function renderPrompt<P extends Params>(definition: Sandbox<P>, values: ValuesOf<P>): Live {
