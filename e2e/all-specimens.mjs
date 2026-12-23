@@ -202,6 +202,24 @@ async function checkLayout(page, when) {
   check(problems.length === 0, `${when}: ${problems.join(", ")}`);
 }
 
+// A window of any height shows at least four fifths of the picture.
+async function checkPicture(page) {
+  for (const height of [800, 900, 1010, 1200]) {
+    await page.setViewportSize({ ...DESKTOP, height });
+    const hidden = await page.evaluate(async () => {
+      for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+      const dock = document.querySelector("[data-testid=dock]");
+      if (getComputedStyle(dock).position !== "sticky") return 0;
+      const demo = document.querySelector("[data-testid=stage]").firstElementChild;
+      const picture = (demo.firstElementChild ?? demo).getBoundingClientRect();
+      const covered = picture.bottom - Math.max(picture.top, dock.getBoundingClientRect().top);
+      return Math.max(0, covered) / picture.height;
+    });
+    check(hidden < 0.21, `in a window ${height}px tall the prompt hides ${Math.round(hidden * 100)}% of the picture`);
+  }
+  await page.setViewportSize(DESKTOP);
+}
+
 async function drag(page, target, right, down) {
   const box = await target.boundingBox();
   check(box, "nothing to drag");
@@ -483,6 +501,7 @@ async function workTerm(id, page) {
   check((await page.locator("h2").textContent()) === name, "the heading is not the term");
   check((await page.title()) === `${name} · FieldGuide`, `the tab says "${await page.title()}"`);
   await checkLayout(page, "on a desktop");
+  await checkPicture(page);
   check(BY_HAND[id], "it has no step in BY_HAND yet");
   await BY_HAND[id](visit);
   await page.screenshot({ path: path.join(SHOTS, `${id}.png`) });

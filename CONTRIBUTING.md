@@ -8,7 +8,7 @@ A specimen is one term with its page, and it takes five steps:
 
 1. In `src/data/terms.ts`, add the id to `specimenOrder` and an entry to `terms`: name, meaning, when to use it, related terms.
 2. In `src/data/sandboxes.ts`, add its settings and its prompt.
-3. Build the demo in `src/demos/`, read the settings with `useSandbox("<id>")`, and list the file in `src/demos/registry.ts`.
+3. Build the demo in `src/demos/`, read the settings with `useSandbox("<id>")`, and list the file in `src/demos/registry.ts`. Start the demo with its picture: the prompt floats below it, and never hides more than a fifth of it.
 4. In `e2e/all-specimens.mjs`, add a step to `BY_HAND` for whatever you can do on the stage itself.
 5. With the app running, run `npm run readme <id>`. It takes the picture for the README and adds the term to the lists there.
 
