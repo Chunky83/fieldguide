@@ -63,17 +63,16 @@ async function interact(page, id) {
     await page.getByTestId("affordance-note").fill("Still editable");
     await page.getByRole("tab", { name: "Clear" }).click();
   } else if (id === "coyote-time") {
-    await page.locator("body").click({ position: { x: 8, y: 8 } });
-    await page.keyboard.down("KeyD");
-    await page.waitForTimeout(1550);
-    await page.keyboard.press("Space");
-    await page.keyboard.up("KeyD");
-    await page.waitForTimeout(80);
+    const demo = page.getByTestId("coyote-demo");
+    await page.getByTestId("coyote-jump").click();
+    await page.locator('[data-testid="coyote-demo"][data-phase="running"]').waitFor();
+    // No press: the runner leaves the ledge, falls, and waits for a retry.
+    await page.locator('[data-testid="coyote-demo"][data-phase="down"]').waitFor({ timeout: 15000 });
     const status = await page.getByTestId("coyote-status").innerText();
-    assert(
-      /Coyote jump saved|Window missed|Jump from solid ground|Fell past/.test(status),
-      `Coyote status did not update: ${status}`,
-    );
+    assert(/Fell without a jump/.test(status), `Coyote status did not update: ${status}`);
+    await page.waitForTimeout(500);
+    await page.keyboard.press("Space");
+    assert((await demo.getAttribute("data-phase")) === "running", "Space did not restart the run");
     await page.getByTestId("coyote-reset").click();
   } else if (id === "spatial-flow") {
     await page.getByRole("button", { name: "Forward" }).click();

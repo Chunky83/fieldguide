@@ -1,139 +1,260 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ModeSwitch } from "@/components/demo/ModeSwitch";
 import { ParamSlider } from "@/components/demo/ParamSlider";
 import { Button } from "@/components/ui/button";
 import {
   COYOTE_STAGE,
   coyoteStatus,
   createCoyoteWorld,
+  standingY,
   stepCoyote,
-  type CoyoteWorld,
 } from "@/lib/coyotePhysics";
+
+type Phase = "idle" | "running" | "down";
+
+const SPEED: Record<string, number> = { "Slow motion": 0.4, "Full speed": 1 };
+/** Ignore presses right after a fall, so a late mash does not skip the result. */
+const RETRY_DELAY_MS = 400;
+const INTRO = "The box runs on its own. Press Jump just after it passes the edge.";
+const BUTTON_LABEL: Record<Phase, string> = { idle: "Start", running: "Jump", down: "Try again" };
+
+interface Press {
+  x: number;
+  label: string;
+  ok: boolean;
+}
 
 function cssVar(name: string, fallback: string) {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   return value || fallback;
 }
 
+function createSim() {
+  return {
+    world: createCoyoteWorld(),
+    clock: 0,
+    jump: false,
+    downAt: 0,
+    press: null as Press | null,
+    ghost: null as { x: number; y: number; vy: number } | null,
+  };
+}
+
 export default function CoyoteDemo() {
   const [grace, setGrace] = useState(120);
-  const [status, setStatus] = useState("Hold Run, leave the ledge, then Jump.");
+  const [speed, setSpeed] = useState("Slow motion");
+  const [phase, setPhaseState] = useState<Phase>("idle");
+  const [status, setStatus] = useState(INTRO);
   const [ok, setOk] = useState<boolean | null>(null);
-  const [lateMs, setLateMs] = useState<number | null>(null);
-  const [remainMs, setRemainMs] = useState<number | null>(null);
-  const [grounded, setGrounded] = useState(true);
-  const [runId, setRunId] = useState(0);
+  const [cleared, setCleared] = useState(0);
+  const [saved, setSaved] = useState(0);
+
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const input = useRef({ run: false, jump: false });
-  const graceRef = useRef(grace);
-  graceRef.current = grace;
+  const jumpRef = useRef<HTMLButtonElement>(null);
+  const sim = useRef(createSim());
+  const phaseRef = useRef<Phase>("idle");
+  const settings = useRef({ grace, speed });
+  settings.current = { grace, speed };
+
+  const setPhase = useCallback((next: Phase) => {
+    phaseRef.current = next;
+    setPhaseState(next);
+  }, []);
+
+  /** The one action: start, jump, or retry, depending on where the run is. */
+  const act = useCallback(() => {
+    if (phaseRef.current === "running") {
+      sim.current.jump = true;
+      return;
+    }
+    if (phaseRef.current === "down" && performance.now() - sim.current.downAt < RETRY_DELAY_MS) {
+      return;
+    }
+    sim.current = createSim();
+    setOk(null);
+    setStatus(INTRO);
+    setPhase("running");
+  }, [setPhase]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== "Space" && event.code !== "ArrowUp") return;
+      // Leave the key alone when it belongs to another focused control.
+      const control =
+        event.target instanceof Element
+          ? event.target.closest("button, a, input, textarea, select, [role='tab'], [role='slider']")
+          : null;
+      if (control && control !== jumpRef.current) return;
+      event.preventDefault();
+      if (!event.repeat) act();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [act]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = COYOTE_STAGE.width * dpr;
-    canvas.height = COYOTE_STAGE.height * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
 
-    let world: CoyoteWorld = createCoyoteWorld();
-    let raf = 0;
-    let last = performance.now();
+    let width = 0;
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = canvas.clientWidth;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = COYOTE_STAGE.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(canvas);
 
-    const onKey = (event: KeyboardEvent, down: boolean) => {
-      const target = event.target;
-      if (target instanceof HTMLElement && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) {
-        return;
+    const advance = (dt: number) => {
+      const s = sim.current;
+      const { grace: graceMs } = settings.current;
+      s.clock += dt * 1000;
+      const jump = s.jump;
+      s.jump = false;
+
+      if (s.ghost) {
+        s.ghost.x += COYOTE_STAGE.runSpeed * dt;
+        s.ghost.vy += COYOTE_STAGE.gravity * dt;
+        s.ghost.y += s.ghost.vy * dt;
+        if (s.ghost.y > COYOTE_STAGE.height) s.ghost = null;
       }
-      if (event.code === "ArrowRight" || event.code === "KeyD") input.current.run = down;
-      if (event.code === "Space" || event.code === "ArrowUp") {
-        event.preventDefault();
-        if (down) input.current.jump = true;
+
+      const fallSpeed = s.world.vy;
+      const { world, event } = stepCoyote(s.world, { run: true, jump }, s.clock, graceMs, dt);
+      s.world = world;
+      if (!event) return;
+
+      const message = coyoteStatus(event, graceMs);
+      if (message) setStatus(message);
+
+      if (event.type === "landed") {
+        // The course wrapped by one platform, so move the leftovers back with it.
+        if (s.press) s.press.x -= COYOTE_STAGE.landStart;
+        if (s.ghost) s.ghost.x -= COYOTE_STAGE.landStart;
+        setCleared((value) => value + 1);
+      } else if (event.type === "ground-jump") {
+        s.press = { x: world.x, label: `${event.earlyMs} ms early`, ok: true };
+        setOk(null);
+      } else if (event.type === "coyote-jump") {
+        s.press = { x: world.x, label: `+${event.lateMs} ms`, ok: true };
+        s.ghost = { x: world.x, y: world.y, vy: fallSpeed };
+        setOk(true);
+        setSaved((value) => value + 1);
+      } else if (event.type === "miss") {
+        s.press = { x: world.x, label: `+${event.lateMs} ms`, ok: false };
+        setOk(false);
+      } else {
+        s.downAt = performance.now();
+        setOk(false);
+        setPhase("down");
       }
     };
-    const down = (event: KeyboardEvent) => onKey(event, true);
-    const up = (event: KeyboardEvent) => onKey(event, false);
-    window.addEventListener("keydown", down);
-    window.addEventListener("keyup", up);
 
-    const tick = (now: number) => {
-      const dt = (now - last) / 1000;
-      last = now;
-      const jump = input.current.jump;
-      input.current.jump = false;
-      const stepped = stepCoyote(world, { run: input.current.run, jump }, now, graceRef.current, dt);
-      world = stepped.world;
-      const message = coyoteStatus(stepped.event, graceRef.current);
-      if (message && stepped.event) {
-        setStatus(message);
-        if (stepped.event.type === "coyote-jump" || stepped.event.type === "ground-jump") {
-          setOk(true);
-          setLateMs(stepped.event.type === "coyote-jump" ? stepped.event.lateMs : 0);
-        } else {
-          setOk(false);
-          setLateMs(stepped.event.type === "miss" ? stepped.event.lateMs : null);
-        }
-      }
-      setGrounded(world.grounded);
-      if (!world.grounded && world.leftAt != null && world.alive && !world.jumped) {
-        const elapsed = now - world.leftAt;
-        setRemainMs(Math.max(0, Math.round(graceRef.current - elapsed)));
-      } else {
-        setRemainMs(null);
-      }
-
-      const bg = cssVar("--fg-subtle", "#f9fafb");
-      const platform = cssVar("--fg-secondary", "#6b7280");
+    const draw = () => {
+      const { world, press, ghost, clock } = sim.current;
+      const { grace: graceMs } = settings.current;
+      const { height, player, platformTop, ledgeEnd, landStart, runSpeed } = COYOTE_STAGE;
       const accent = cssVar("--fg-accent", "#2563eb");
-      const muted = cssVar("--fg-muted", "#9ca3af");
+      const good = cssVar("--fg-ok", "#16a34a");
+      const bad = cssVar("--fg-bad", "#dc2626");
+      const camera = world.x - Math.min(180, width * 0.3);
+      const box = (x: number, y: number) => {
+        ctx.beginPath();
+        ctx.roundRect(x - player / 2, y, player, player, 8);
+      };
 
-      ctx.clearRect(0, 0, COYOTE_STAGE.width, COYOTE_STAGE.height);
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, COYOTE_STAGE.width, COYOTE_STAGE.height);
+      ctx.clearRect(0, 0, width, height);
+      ctx.save();
+      ctx.translate(-camera, 0);
+      ctx.font = "500 12px 'Inter Variable', Inter, sans-serif";
+      ctx.textAlign = "left";
 
-      ctx.fillStyle = platform;
-      roundRect(ctx, 0, COYOTE_STAGE.platformTop, COYOTE_STAGE.ledgeEnd, 28, 8);
-      ctx.fill();
-      roundRect(ctx, COYOTE_STAGE.landStart, COYOTE_STAGE.platformTop, 170, 28, 8);
-      ctx.fill();
+      const graceWidth = (graceMs / 1000) * runSpeed;
+      for (let i = -1; i * landStart < camera + width; i++) {
+        const start = i * landStart;
+        const edge = start + ledgeEnd;
+        ctx.fillStyle = cssVar("--fg-secondary", "#6b7280");
+        ctx.beginPath();
+        ctx.roundRect(start, platformTop, ledgeEnd, height, [8, 8, 0, 0]);
+        ctx.fill();
 
-      ctx.strokeStyle = muted;
-      ctx.setLineDash([4, 4]);
-      ctx.beginPath();
-      ctx.moveTo(COYOTE_STAGE.ledgeEnd, COYOTE_STAGE.platformTop);
-      ctx.lineTo(COYOTE_STAGE.landStart, COYOTE_STAGE.platformTop);
-      ctx.stroke();
-      ctx.setLineDash([]);
+        if (graceMs > 0) {
+          ctx.globalAlpha = 0.22;
+          ctx.fillStyle = accent;
+          ctx.fillRect(edge, 64, graceWidth, height - 64);
+          ctx.globalAlpha = 1;
+        }
+        ctx.strokeStyle = cssVar("--fg-muted", "#9ca3af");
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(edge, 64);
+        ctx.lineTo(edge, platformTop);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = cssVar("--fg-text", "#111827");
+        ctx.fillText(graceMs > 0 ? `Grace ${graceMs} ms` : "Edge, no grace", edge, 54);
+      }
+
+      if (press) {
+        const color = press.ok ? good : bad;
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(press.x, 64);
+        ctx.lineTo(press.x, height);
+        ctx.stroke();
+        ctx.fillText(`Pressed ${press.label}`, press.x, 36);
+      }
+
+      if (ghost) {
+        ctx.strokeStyle = bad;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 3]);
+        box(ghost.x, ghost.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
 
       ctx.fillStyle = accent;
-      roundRect(ctx, world.x, world.y, COYOTE_STAGE.player, COYOTE_STAGE.player, 7);
+      box(world.x, Math.min(world.y, height + player));
       ctx.fill();
 
+      // Time left to press, shown above the box while the late jump is still open.
+      if (world.leftAt !== null && !world.jumped && !world.missed && graceMs > 0) {
+        const left = Math.max(0, 1 - (clock - world.leftAt) / graceMs);
+        ctx.fillStyle = good;
+        ctx.fillRect(world.x - 20, Math.min(world.y, standingY() + 40) - 14, 40 * left, 6);
+      }
+      ctx.restore();
+    };
+
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(Math.max((now - last) / 1000, 0), 0.05) * SPEED[settings.current.speed];
+      last = now;
+      if (phaseRef.current === "running") advance(dt);
+      draw();
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
 
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("keydown", down);
-      window.removeEventListener("keyup", up);
+      observer.disconnect();
     };
-  }, [runId]);
-
-  const press = lateMs ?? 0;
-  const windowOk = lateMs === null ? true : lateMs <= grace;
-  const X = (ms: number) => 20 + (Math.min(ms, 400) / 400) * 280;
+  }, [setPhase]);
 
   return (
-    <div
-      className="flex flex-col gap-3"
-      data-testid="coyote-demo"
-      data-grounded={grounded ? "true" : "false"}
-      data-status={status}
-    >
+    <div className="flex flex-col gap-3" data-testid="coyote-demo" data-phase={phase}>
       <ParamSlider
-        label="coyoteMs"
+        label="Grace window"
         value={grace}
         min={0}
         max={250}
@@ -141,122 +262,69 @@ export default function CoyoteDemo() {
         unit="ms"
         onChange={setGrace}
       />
-      <svg viewBox="0 0 320 118" className="h-auto w-full max-w-[560px] rounded-xl bg-[var(--fg-surface)]">
-        <text x="20" y="16" fontSize="10" fill="var(--fg-secondary)">
-          grace window
-        </text>
-        <rect x="0" y="54" width="20" height="14" rx="4" fill="var(--fg-muted)" />
-        <line x1="20" y1="54" x2="300" y2="54" stroke="var(--fg-border-strong)" strokeDasharray="3 3" />
-        <rect
-          x="20"
-          y="34"
-          width={Math.max(0.01, X(grace) - 20)}
-          height="20"
-          rx="6"
-          fill="var(--fg-accent)"
-          fillOpacity="0.28"
-        />
-        {lateMs !== null ? (
-          <>
-            <line
-              x1={X(press)}
-              y1="28"
-              x2={X(press)}
-              y2="84"
-              stroke={windowOk ? "var(--fg-ok)" : "var(--fg-bad)"}
-              strokeWidth="2"
-            />
-            <circle cx={X(press)} cy="28" r="4" fill={windowOk ? "var(--fg-ok)" : "var(--fg-bad)"} />
-          </>
-        ) : null}
-        <text x="20" y="106" fontSize="10" fill="var(--fg-muted)">
-          edge left at 0 ms
-        </text>
-        <text x="300" y="106" fontSize="10" textAnchor="end" fill="var(--fg-muted)">
-          400 ms
-        </text>
-      </svg>
+      <ModeSwitch
+        value={speed}
+        onChange={setSpeed}
+        options={Object.keys(SPEED)}
+        label="Playback speed"
+      />
       <canvas
         ref={canvasRef}
-        width={640}
-        height={240}
-        tabIndex={0}
-        className="h-auto w-full rounded-xl border border-[var(--fg-border)] bg-[var(--fg-subtle)]"
-        aria-label="Coyote time jump demo. Hold D or Arrow Right to run, Space to jump."
+        data-testid="coyote-stage"
+        className="h-[280px] w-full cursor-pointer touch-manipulation select-none rounded-xl border border-[var(--fg-border)] bg-[var(--fg-subtle)]"
+        aria-label="Coyote time runner. Press Space or tap to jump."
+        onPointerDown={(event) => {
+          if (event.button === 0) act();
+        }}
       />
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          data-testid="coyote-run"
-          onPointerDown={(event) => {
-            if (event.currentTarget.hasPointerCapture?.(event.pointerId) === false) {
-              try {
-                event.currentTarget.setPointerCapture(event.pointerId);
-              } catch {
-                // Synthetic events in tests may not own a pointer.
-              }
-            }
-            input.current.run = true;
-          }}
-          onPointerUp={() => {
-            input.current.run = false;
-          }}
-          onPointerCancel={() => {
-            input.current.run = false;
-          }}
-        >
-          Hold Run
-        </Button>
-        <Button
-          type="button"
-          data-testid="coyote-jump"
-          onClick={() => {
-            input.current.jump = true;
-          }}
-        >
-          Jump
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          data-testid="coyote-reset"
-          onClick={() => {
-            input.current.run = false;
-            input.current.jump = false;
-            setOk(null);
-            setLateMs(null);
-            setRemainMs(null);
-            setGrounded(true);
-            setStatus("Hold Run, leave the ledge, then Jump.");
-            setRunId((value) => value + 1);
-          }}
-        >
-          Reset stage
-        </Button>
-      </div>
+      <Button
+        ref={jumpRef}
+        type="button"
+        data-testid="coyote-jump"
+        className="h-14 w-full touch-manipulation select-none text-base"
+        // Fire on press, not release: the delay of a click would count as a late jump.
+        onPointerDown={(event) => {
+          if (event.button === 0) act();
+        }}
+        onClick={(event) => {
+          // Enter and assistive tech send a click with no pointer press before it.
+          if (event.detail === 0) act();
+        }}
+      >
+        {BUTTON_LABEL[phase]}
+      </Button>
       <p
-        className="text-sm"
+        className="min-h-10 text-sm"
         data-testid="coyote-status"
+        aria-live="polite"
         style={{
           color: ok === false ? "var(--fg-bad)" : ok ? "var(--fg-ok)" : "var(--fg-secondary)",
         }}
       >
-        {remainMs != null ? `Grace remaining ${remainMs} ms. ` : ""}
         {status}
       </p>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--fg-secondary)]">
+        <span data-testid="coyote-score">
+          Gaps cleared: {cleared}. Saved by coyote time: {saved}.
+        </span>
+        <span>Space, or tap the stage. Times are game time.</span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          data-testid="coyote-reset"
+          onClick={() => {
+            sim.current = createSim();
+            setPhase("idle");
+            setOk(null);
+            setStatus(INTRO);
+            setCleared(0);
+            setSaved(0);
+          }}
+        >
+          Reset
+        </Button>
+      </div>
     </div>
   );
-}
-
-function roundRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-) {
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
 }
