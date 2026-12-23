@@ -63,7 +63,7 @@ function PhongMesh({
       </mesh>
       <mesh ref={light}>
         <sphereGeometry args={[0.08, 16, 16]} />
-        <meshBasicMaterial color="#f2e2a8" />
+        <meshBasicMaterial color="#fbbf24" />
       </mesh>
     </>
   );

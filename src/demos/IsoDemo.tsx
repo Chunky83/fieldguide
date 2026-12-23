@@ -11,7 +11,7 @@ function IsoCity({ height }: { height: number }) {
       cubes.push(
         <mesh key={`${i}-${j}`} position={[i - 1.5, h / 2, j - 1.5]}>
           <boxGeometry args={[0.92, h, 0.92]} />
-          <meshStandardMaterial color="#3f6b52" flatShading />
+          <meshStandardMaterial color="#6366f1" flatShading />
         </mesh>,
       );
     }

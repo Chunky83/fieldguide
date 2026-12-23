@@ -23,21 +23,21 @@ export default function HierarchyDemo() {
         <Label htmlFor="squint">Squint test</Label>
       </div>
       <div
-        className="border border-[var(--fg-rule)] bg-[var(--fg-sheet)] p-5"
+        className="rounded-xl border border-[var(--fg-border)] bg-[var(--fg-surface)] p-5"
         style={{ filter: squint ? "blur(2.4px)" : "none" }}
       >
-        <h3 style={{ fontSize: `${12 * scale}px` }} className="font-medium">
+        <h3 style={{ fontSize: `${12 * scale}px` }} className="font-semibold text-[var(--fg-text)]">
           Launch week
         </h3>
-        <p className="mt-2 text-sm text-[var(--fg-muted)]">
+        <p className="mt-2 text-sm text-[var(--fg-secondary)]">
           Three tasks need review before Friday.
         </p>
-        <p className="mt-1 text-xs text-[var(--fg-faint)]">Updated 2 hours ago</p>
+        <p className="mt-1 text-xs text-[var(--fg-muted)]">Updated 2 hours ago</p>
         <div className="mt-5 flex items-center gap-4">
-          <span className="bg-[var(--fg-mark)] px-3 py-1.5 text-sm text-[var(--fg-mark-ink)]">
+          <span className="rounded-full bg-[var(--fg-accent)] px-3 py-1.5 text-sm text-white">
             Review now
           </span>
-          <span className="text-sm text-[var(--fg-faint)]">Later</span>
+          <span className="text-sm text-[var(--fg-muted)]">Later</span>
         </div>
       </div>
     </div>

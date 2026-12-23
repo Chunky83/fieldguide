@@ -323,7 +323,7 @@ export const registry: Record<string, TermEntry> = {
     prompt: {
       phrase: "PBR material",
       fullPrompt:
-        "Use a PBR material: base color #C87832, roughness 0.35, metalness 0.9, lit by an HDRI environment map.",
+        "Use a PBR material: base color #6366f1, roughness 0.35, metalness 0.9, lit by an HDRI environment map.",
       pairsWith: ["fresnel-shader", "cubemap-skybox"],
     },
     demo: {

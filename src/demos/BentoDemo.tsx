@@ -29,12 +29,14 @@ export default function BentoDemo() {
         {tiles.map((tile, index) => (
           <div
             key={tile.name}
-            className="flex items-center justify-center border border-[var(--fg-rule-strong)] text-xs text-[var(--fg-muted)]"
+            className="flex items-center justify-center rounded-xl border border-[var(--fg-border)] text-xs text-[var(--fg-secondary)] transition-all"
             style={{
               gridColumn: `span ${bento ? tile.c : 1}`,
               gridRow: `span ${bento ? tile.r : 1}`,
               background:
-                index === 0 && bento ? "color-mix(in srgb, var(--fg-mark) 18%, var(--fg-sheet))" : "var(--fg-sheet)",
+                index === 0 && bento
+                  ? "color-mix(in srgb, var(--fg-accent) 22%, var(--fg-surface))"
+                  : "var(--fg-surface)",
             }}
           >
             {tile.name}

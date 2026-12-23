@@ -3,9 +3,9 @@ import * as THREE from "three";
 export type SkyMood = "day" | "dusk" | "night";
 
 const MOODS: Record<SkyMood, { top: string; bottom: string; star: boolean }> = {
-  day: { top: "#7eb0d6", bottom: "#d7c39a", star: false },
-  dusk: { top: "#2b3358", bottom: "#d07a4a", star: false },
-  night: { top: "#070b16", bottom: "#1a2438", star: true },
+  day: { top: "#3b82f6", bottom: "#93c5fd", star: false },
+  dusk: { top: "#312e81", bottom: "#6366f1", star: false },
+  night: { top: "#0b0c0f", bottom: "#1e1b4b", star: true },
 };
 
 function paintFace(label: string, mood: SkyMood) {
@@ -21,7 +21,7 @@ function paintFace(label: string, mood: SkyMood) {
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 256, 256);
   if (palette.star) {
-    ctx.fillStyle = "#f4f0e6";
+    ctx.fillStyle = "#f4f4f5";
     for (let i = 0; i < 40; i++) {
       ctx.fillRect((i * 47) % 256, (i * 91) % 256, 2, 2);
     }
@@ -29,7 +29,7 @@ function paintFace(label: string, mood: SkyMood) {
   ctx.strokeStyle = "rgba(255,255,255,0.35)";
   ctx.strokeRect(8, 8, 240, 240);
   ctx.fillStyle = "rgba(255,255,255,0.95)";
-  ctx.font = "42px IBM Plex Mono, monospace";
+  ctx.font = "42px JetBrains Mono, ui-monospace, monospace";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.save();

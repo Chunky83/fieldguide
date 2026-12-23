@@ -25,8 +25,8 @@ export function ParamSlider({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between gap-3">
-        <Label className="text-xs text-[var(--fg-muted)]">{label}</Label>
-        <span className="font-mono text-xs text-[var(--fg-muted)]">
+        <Label className="text-xs text-[var(--fg-secondary)]">{label}</Label>
+        <span className="font-mono text-xs text-[var(--fg-secondary)]">
           {display}
           {unit ? ` ${unit}` : ""}
         </span>

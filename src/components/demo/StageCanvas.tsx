@@ -24,14 +24,14 @@ export function StageCanvas({
   }
 
   return (
-    <div className="fg-stage relative h-[320px] overflow-hidden">
+    <div className="fg-stage relative h-[320px]">
       <Canvas
         dpr={[1, 1.75]}
         orthographic={orthographic}
         camera={camera ?? { position: [4.2, 3.2, 5.4], fov: 45 }}
         gl={{ antialias: true, alpha: false }}
       >
-        <color attach="background" args={["#1a1d1b"]} />
+        <color attach="background" args={["#0b0c0f"]} />
         {children}
       </Canvas>
     </div>

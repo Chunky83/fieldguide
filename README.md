@@ -2,7 +2,7 @@
 
 Name the look, see the math, prompt the build. FieldGuide is the visual dictionary for UI, shaders, and 3D. It collects interactive specimens for UI, motion, and shaders so you can recognize a technique, watch the parameters move, and copy a prompt that names it precisely.
 
-Twenty-one numbered plates (`FG-01` through `FG-21`) cover UI, UX & Flow, Shaders, Visual Styles, Art Styles, and Motion. Each plate has a live demo, use/avoid notes, related terms, and a one-click prompt recipe.
+Twenty-one terms cover UI, UX & Flow, Shaders, Visual Styles, Art Styles, and Motion. Each term has a live explainer, use/avoid notes, related terms, and a one-click prompt recipe.
 
 ## Stack
 
@@ -54,9 +54,9 @@ export interface TermEntry {
 }
 ```
 
-Search, category pills, plate numbers, related links, and prompt copy all read from that registry. A later Blender `.glb` only needs an `AssetBundle` on the entry.
+Search, category pills, related links, and prompt copy all read from that registry. A later Blender `.glb` only needs an `AssetBundle` on the entry.
 
-Theme the book by editing the CSS custom properties in `src/index.css` (`--fg-paper`, `--fg-ink`, `--fg-mark`, and the drafting-table overrides).
+Theme the shell by editing the CSS custom properties in `src/index.css` (`--fg-canvas`, `--fg-surface`, `--fg-accent`, and the light/dark overrides).
 
 ## Shader attribution
 
@@ -71,4 +71,4 @@ The ports keep the original math: 6-octave value noise with Hermite smoothing, f
 
 ## Aesthetic
 
-The shell is a tactile specimen manual: hairline rules, plate numbers, archival-paper mode, and a dark drafting-table mode. Color stays in the specimens. The interface stays ink on paper.
+The shell is a clean modern reference: Inter type, rounded frames, indigo controls, and a default dark zinc canvas with a light zinc toggle. Specimens keep their own color so the live explainers stay readable.

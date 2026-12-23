@@ -20,7 +20,7 @@ export default function PbrDemo() {
         <directionalLight position={[-3, 1, -2]} intensity={0.35} color="#9eb6d4" />
         <mesh>
           <sphereGeometry args={[1.15, 64, 64]} />
-          <meshStandardMaterial color="#C87832" roughness={roughness} metalness={metalness} />
+          <meshStandardMaterial color="#6366f1" roughness={roughness} metalness={metalness} />
         </mesh>
         <OrbitControls enablePan={false} />
       </StageCanvas>

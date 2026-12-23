@@ -52,7 +52,3 @@ export function filterSpecimens(
   const lower = needle.toLowerCase();
   return scoped.filter((entry) => haystack(entry).toLowerCase().includes(lower));
 }
-
-export function plateId(index: number): string {
-  return `FG-${String(index + 1).padStart(2, "0")}`;
-}

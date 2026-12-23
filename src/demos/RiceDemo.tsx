@@ -3,25 +3,25 @@ import { ModeSwitch } from "@/components/demo/ModeSwitch";
 
 const themes = {
   Default: {
-    bg: "#111111",
-    fg: "#d0d0d0",
-    accent: "#8a8a8a",
-    ok: "#9a9a9a",
-    warn: "#b0b0b0",
+    bg: "#12141a",
+    fg: "#a1a1aa",
+    accent: "#71717a",
+    ok: "#a1a1aa",
+    warn: "#a1a1aa",
   },
   Riced: {
-    bg: "#142019",
-    fg: "#e7f0d8",
-    accent: "#c6d7a6",
-    ok: "#8fbf7a",
-    warn: "#e0b15a",
+    bg: "#0b0c0f",
+    fg: "#f4f4f5",
+    accent: "#6366f1",
+    ok: "#34d399",
+    warn: "#fbbf24",
   },
   Ink: {
-    bg: "#1b1914",
-    fg: "#f3efe4",
-    accent: "#d7c4a3",
-    ok: "#9bb59a",
-    warn: "#d08a62",
+    bg: "#18181b",
+    fg: "#fafafa",
+    accent: "#3b82f6",
+    ok: "#60a5fa",
+    warn: "#fb7185",
   },
 } as const;
 
@@ -44,7 +44,7 @@ export default function RiceDemo() {
           background: theme.bg,
           color: theme.fg,
           borderColor: theme.accent,
-          borderRadius: riced ? 12 : 0,
+          borderRadius: riced ? 14 : 10,
           borderWidth: riced ? 2 : 1,
         }}
       >
@@ -55,13 +55,13 @@ export default function RiceDemo() {
         <div className="mt-2 flex flex-wrap gap-1">
           {riced ? (
             <>
-              <span className="px-2" style={{ background: theme.accent, color: theme.bg }}>
+              <span className="rounded-full px-2" style={{ background: theme.accent, color: "#fff" }}>
                 main
               </span>
-              <span className="px-2" style={{ background: theme.ok, color: theme.bg }}>
+              <span className="rounded-full px-2" style={{ background: theme.ok, color: "#0b0c0f" }}>
                 3 changed
               </span>
-              <span className="px-2" style={{ background: theme.warn, color: theme.bg }}>
+              <span className="rounded-full px-2" style={{ background: theme.warn, color: "#0b0c0f" }}>
                 14:02
               </span>
             </>
@@ -70,7 +70,7 @@ export default function RiceDemo() {
           )}
         </div>
       </div>
-      <p className="text-sm text-[var(--fg-muted)]">
+      <p className="text-sm text-[var(--fg-secondary)]">
         Switch token sets. The same terminal structure stays, while palette, border and status line change together.
       </p>
     </div>

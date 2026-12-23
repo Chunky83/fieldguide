@@ -15,15 +15,15 @@ export default function WireframeDemo() {
         value={fidelity}
         onChange={setFidelity}
       />
-      <svg viewBox="0 0 320 200" className="w-full border border-[var(--fg-rule)] bg-[var(--fg-sheet)]">
+      <svg viewBox="0 0 320 200" className="w-full rounded-xl bg-[var(--fg-surface)]">
         <rect
           x="16"
           y="10"
           width="288"
           height="180"
-          rx={hi ? 10 : 0}
-          fill={hi ? "var(--fg-sheet)" : "none"}
-          stroke="var(--fg-ink)"
+          rx={hi ? 14 : 0}
+          fill={hi ? "var(--fg-elevated)" : "none"}
+          stroke={lo ? "var(--fg-muted)" : "var(--fg-border-strong)"}
           strokeDasharray={lo ? "5 4" : undefined}
         />
         <rect
@@ -31,8 +31,8 @@ export default function WireframeDemo() {
           y="26"
           width="104"
           height="72"
-          rx={hi ? 8 : 0}
-          fill={hi ? "var(--fg-mark)" : mid ? "var(--fg-stage)" : "none"}
+          rx={hi ? 10 : 0}
+          fill={hi ? "var(--fg-accent)" : mid ? "var(--fg-fill-strong)" : "none"}
           fillOpacity={hi ? 0.35 : 1}
           stroke={hi ? "none" : "var(--fg-muted)"}
           strokeDasharray={lo ? "4 3" : undefined}
@@ -43,12 +43,12 @@ export default function WireframeDemo() {
             <line x1="136" y1="26" x2="32" y2="98" stroke="var(--fg-muted)" />
           </>
         )}
-        {hi && <circle cx="84" cy="62" r="18" fill="var(--fg-mark)" />}
+        {hi && <circle cx="84" cy="62" r="20" fill="var(--fg-accent)" />}
         {lo ? (
-          <line x1="152" y1="38" x2="280" y2="38" stroke="var(--fg-ink)" strokeWidth="4" />
+          <line x1="152" y1="38" x2="280" y2="38" stroke="var(--fg-text)" strokeWidth="4" />
         ) : (
-          <text x="152" y="44" fontSize={hi ? 16 : 13} fill="var(--fg-ink)">
-            {hi ? "Field lamp" : "Product title"}
+          <text x="152" y="44" fontSize={hi ? 17 : 13} fontWeight={hi ? 600 : 400} fill="var(--fg-text)">
+            {hi ? "Aurora lamp" : "Product title"}
           </text>
         )}
         {lo ? (
@@ -58,12 +58,12 @@ export default function WireframeDemo() {
             <line x1="152" y1="82" x2="240" y2="82" />
           </g>
         ) : (
-          <text x="152" y="62" fontSize="11" fill="var(--fg-muted)">
-            {hi ? "Warm brass, quiet glow" : "Short description text"}
+          <text x="152" y="62" fontSize="11" fill="var(--fg-secondary)">
+            {hi ? "Soft light, warm glow" : "Short description text"}
           </text>
         )}
         {!lo && (
-          <text x="152" y="86" fontSize={hi ? 15 : 12} fill="var(--fg-ink)">
+          <text x="152" y="86" fontSize={hi ? 16 : 12} fontWeight={hi ? 600 : 400} fill="var(--fg-text)">
             {hi ? "$48" : "Price"}
           </text>
         )}
@@ -73,7 +73,7 @@ export default function WireframeDemo() {
           width="96"
           height="30"
           rx={hi ? 15 : 0}
-          fill={hi ? "var(--fg-mark)" : "none"}
+          fill={hi ? "var(--fg-accent)" : mid ? "var(--fg-fill)" : "none"}
           stroke={hi ? "none" : "var(--fg-muted)"}
           strokeDasharray={lo ? "4 3" : undefined}
         />
@@ -85,17 +85,48 @@ export default function WireframeDemo() {
             y="137"
             fontSize="12"
             textAnchor="middle"
-            fill={hi ? "var(--fg-mark-ink)" : "var(--fg-ink)"}
+            fill={hi ? "var(--fg-on-accent)" : "var(--fg-text)"}
           >
             {hi ? "Add to cart" : "Button"}
           </text>
         )}
+        {[0, 1, 2].map((i) => (
+          <g key={i}>
+            <rect
+              x={32 + i * 92}
+              y="158"
+              width="80"
+              height="22"
+              rx={hi ? 8 : 0}
+              fill={hi ? "var(--fg-fill-strong)" : "none"}
+              stroke={hi ? "none" : "var(--fg-muted)"}
+              strokeDasharray={lo ? "4 3" : undefined}
+            />
+            {!lo && (
+              <text x={72 + i * 92} y="173" fontSize="10" textAnchor="middle" fill="var(--fg-secondary)">
+                {["Details", "Reviews", "Shipping"][i]}
+              </text>
+            )}
+          </g>
+        ))}
+        {mid && (
+          <g>
+            <circle cx="144" cy="22" r="8" fill="var(--fg-accent)" />
+            <text x="144" y="25" fontSize="9" textAnchor="middle" fill="white">
+              1
+            </text>
+            <circle cx="256" cy="120" r="8" fill="var(--fg-accent)" />
+            <text x="256" y="123" fontSize="9" textAnchor="middle" fill="white">
+              2
+            </text>
+          </g>
+        )}
       </svg>
-      <p className="text-sm text-[var(--fg-muted)]">
+      <p className="text-sm text-[var(--fg-secondary)]">
         {lo
           ? "Boxes and lines. Decide where things go."
           : mid
-            ? "Real labels. Decide what each thing says and does."
+            ? "Real labels and annotations. Decide what each thing says and does."
             : "Color, type and radius. Decide how it feels."}
       </p>
     </div>

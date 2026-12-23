@@ -85,7 +85,7 @@ export default function FbmDemo() {
         />
         <OrbitControls enablePan={false} target={[0, 10, 0]} maxPolarAngle={Math.PI / 2.15} />
       </StageCanvas>
-      <p className="text-sm text-[var(--fg-muted)]">
+      <p className="text-sm text-[var(--fg-secondary)]">
         The source maps height with (elevation + 30) / 60. This noise field lands mostly in the grass, rock and snow bands.
       </p>
     </div>

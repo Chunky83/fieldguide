@@ -10,15 +10,13 @@ function paintSource() {
   canvas.height = SRC;
   const ctx = canvas.getContext("2d");
   if (!ctx) return canvas;
-  ctx.fillStyle = "#d7e3c8";
-  ctx.strokeStyle = "#1f4a38";
+  ctx.fillStyle = "rgba(99, 102, 241, 0.28)";
+  ctx.strokeStyle = "#6366f1";
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.roundRect(4, 4, SRC - 8, SRC - 8, 16);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = "#1f4a38";
-  ctx.fillRect(SLICE, SLICE, SRC - SLICE * 2, SRC - SLICE * 2);
   return canvas;
 }
 
@@ -71,6 +69,19 @@ export default function NinePatchDemo() {
     stretchCtx.drawImage(source, 0, 0, width, height);
     patchCtx.imageSmoothingEnabled = false;
     drawNinePatch(patchCtx, source, width, height);
+    patchCtx.strokeStyle = "rgba(161, 161, 170, 0.9)";
+    patchCtx.setLineDash([3, 3]);
+    patchCtx.lineWidth = 1;
+    patchCtx.beginPath();
+    patchCtx.moveTo(SLICE, 0);
+    patchCtx.lineTo(SLICE, height);
+    patchCtx.moveTo(width - SLICE, 0);
+    patchCtx.lineTo(width - SLICE, height);
+    patchCtx.moveTo(0, SLICE);
+    patchCtx.lineTo(width, SLICE);
+    patchCtx.moveTo(0, height - SLICE);
+    patchCtx.lineTo(width, height - SLICE);
+    patchCtx.stroke();
   }, [width, height]);
 
   return (
@@ -79,23 +90,23 @@ export default function NinePatchDemo() {
       <ParamSlider label="Height" value={height} min={64} max={160} step={4} unit="px" onChange={setHeight} />
       <div className="grid gap-4 md:grid-cols-2">
         <figure className="flex flex-col gap-2">
-          <figcaption className="fg-plate">Plain stretch, corners warp</figcaption>
+          <figcaption className="text-xs text-[var(--fg-secondary)]">Plain stretch, corners warp</figcaption>
           <canvas
             ref={stretchRef}
-            className="border border-[var(--fg-rule)] bg-[var(--fg-sheet)]"
+            className="rounded-xl border border-[var(--fg-border)] bg-[var(--fg-surface)]"
             aria-label="Bitmap stretched as a whole, so the rounded corners warp"
           />
         </figure>
         <figure className="flex flex-col gap-2">
-          <figcaption className="fg-plate">Nine-patch, corners stay fixed</figcaption>
+          <figcaption className="text-xs text-[var(--fg-secondary)]">Nine-patch, corners stay fixed</figcaption>
           <canvas
             ref={patchRef}
-            className="border border-[var(--fg-rule)] bg-[var(--fg-sheet)]"
+            className="rounded-xl border border-[var(--fg-border)] bg-[var(--fg-surface)]"
             aria-label="Nine-patch resize with fixed corners and stretching edges"
           />
         </figure>
       </div>
-      <p className="text-sm text-[var(--fg-muted)]">
+      <p className="text-sm text-[var(--fg-secondary)]">
         Drag the sliders. Four corners stay the source size. The four edges stretch on one axis, and the center stretches on both.
       </p>
     </div>

@@ -1,5 +1,5 @@
 import { motion, useSpring } from "motion/react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ParamSlider } from "@/components/demo/ParamSlider";
 import { Button } from "@/components/ui/button";
 
@@ -21,36 +21,63 @@ export default function SpringDemo() {
   const [stiffness, setStiffness] = useState(180);
   const [damping, setDamping] = useState(14);
   const [target, setTarget] = useState(0);
+  const [now, setNow] = useState(0);
   const series = useMemo(() => springSeries(stiffness, damping), [stiffness, damping]);
   const x = useSpring(target, { stiffness, damping, mass: 1 });
   const peak = Math.max(...series);
+
+  useEffect(() => {
+    let raf = 0;
+    const start = performance.now();
+    const tick = (time: number) => {
+      setNow(time - start);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  const t = Number.isFinite(now) ? (now / 1000) % 3 : 0;
+  const idx = Math.max(
+    0,
+    Math.min(series.length - 1, Math.floor((t / 2) * (series.length - 1))),
+  );
+  const sample = series[idx] ?? 0;
+  const X = (i: number) => 10 + (i / (series.length - 1)) * 300;
+  const Y = (value: number) => 135 - value * 75;
+  let settle = 2;
+  for (let i = series.length - 1; i >= 0; i--) {
+    if (Math.abs(series[i] - 1) > 0.01) {
+      settle = (i / (series.length - 1)) * 2;
+      break;
+    }
+  }
 
   return (
     <div className="flex flex-col gap-3">
       <ParamSlider label="Stiffness" value={stiffness} min={20} max={400} step={5} onChange={setStiffness} />
       <ParamSlider label="Damping" value={damping} min={2} max={60} step={1} onChange={setDamping} />
-      <svg viewBox="0 0 320 150" className="w-full border border-[var(--fg-rule)] bg-[var(--fg-sheet)]">
-        <line x1="10" y1="60" x2="310" y2="60" stroke="var(--fg-rule-strong)" strokeDasharray="4 3" />
+      <svg viewBox="0 0 320 150" className="w-full rounded-xl bg-[var(--fg-surface)]">
+        <line x1="10" y1={Y(1)} x2="310" y2={Y(1)} stroke="var(--fg-border-strong)" strokeDasharray="4 3" />
         <polyline
           fill="none"
-          stroke="var(--fg-mark)"
+          stroke="var(--fg-accent)"
           strokeWidth="2"
-          points={series
-            .map((value, i) => `${10 + (i / (series.length - 1)) * 300},${135 - value * 75}`)
-            .join(" ")}
+          points={series.map((value, i) => `${X(i).toFixed(1)},${Y(value).toFixed(1)}`).join(" ")}
         />
+        <circle cx={X(idx)} cy={Y(sample)} r="6" fill="var(--fg-accent)" />
       </svg>
-      <div className="relative h-12 border border-[var(--fg-rule)] bg-[var(--fg-stage)]">
+      <div className="relative h-12 rounded-xl border border-[var(--fg-border)] bg-[var(--fg-canvas)]">
         <motion.div
-          className="absolute top-2 size-8 bg-[var(--fg-mark)]"
+          className="absolute top-2 size-8 rounded-lg bg-[var(--fg-accent)]"
           style={{ x, left: 8 }}
         />
       </div>
       <Button type="button" variant="outline" onClick={() => setTarget((value) => (value > 40 ? 0 : 220))}>
         Release spring
       </Button>
-      <p className="text-sm text-[var(--fg-muted)]">
-        Overshoot {Math.max(0, (peak - 1) * 100).toFixed(0)} percent. The block stays interruptible if you click again.
+      <p className="text-sm text-[var(--fg-secondary)]">
+        Overshoot {Math.max(0, (peak - 1) * 100).toFixed(0)} percent. Settles in about {settle.toFixed(2)} s.
       </p>
     </div>
   );

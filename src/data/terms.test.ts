@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listSpecimens, specimenPlate } from "@/data/catalog";
+import { listSpecimens } from "@/data/catalog";
 import { registry, specimenOrder } from "@/data/terms";
 import { CATEGORY_ORDER } from "@/types/fieldguide";
 
@@ -24,9 +24,7 @@ describe("specimen registry", () => {
     expect(registry["cubemap-skybox"].source?.label).toBe("Chunky83/stress");
   });
 
-  it("numbers plates FG-01 through FG-21 and keeps related ids valid", () => {
-    expect(specimenPlate("wireframe")).toBe("FG-01");
-    expect(specimenPlate("easing-curve")).toBe("FG-21");
+  it("keeps related ids valid and prompt recipes populated", () => {
     for (const entry of listSpecimens()) {
       expect(entry.prompt.fullPrompt.length).toBeGreaterThan(20);
       for (const related of entry.related) {

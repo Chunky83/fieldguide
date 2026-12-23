@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ModeSwitch } from "@/components/demo/ModeSwitch";
 
 const PRESETS: Record<string, [number, number, number, number]> = {
@@ -6,6 +6,7 @@ const PRESETS: Record<string, [number, number, number, number]> = {
   "Ease in": [0.42, 0, 1, 1],
   "Ease out": [0, 0, 0.58, 1],
   "Ease in out": [0.42, 0, 0.58, 1],
+  Overshoot: [0.34, 1.56, 0.64, 1],
 };
 
 function bezier(p: [number, number, number, number], t: number) {
@@ -23,55 +24,42 @@ function bezier(p: [number, number, number, number], t: number) {
 
 export default function EasingDemo() {
   const [name, setName] = useState("Ease out");
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [now, setNow] = useState(0);
   const preset = PRESETS[name];
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
     let raf = 0;
     const start = performance.now();
-    const draw = (now: number) => {
-      const t = ((now - start) / 1000) % 2.4;
-      const prog = bezier(preset, Math.min(1, t / 1.6));
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.strokeStyle = "#8d867a";
-      ctx.strokeRect(20, 24, 150, 90);
-      ctx.beginPath();
-      ctx.strokeStyle = "#1f4a38";
-      ctx.lineWidth = 2;
-      for (let i = 0; i <= 40; i++) {
-        const x = i / 40;
-        const px = 20 + x * 150;
-        const py = 114 - bezier(preset, x) * 90;
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.stroke();
-      ctx.fillStyle = "#1f4a38";
-      ctx.beginPath();
-      ctx.arc(20 + prog * 280, 150, 8, 0, Math.PI * 2);
-      ctx.fill();
-      raf = requestAnimationFrame(draw);
+    const tick = (time: number) => {
+      setNow(time - start);
+      raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(draw);
+    raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [preset]);
+  }, []);
+
+  const t = (now / 1000) % 2.4;
+  const prog = bezier(preset, Math.min(1, t / 1.6));
+  const pts = Array.from({ length: 41 }, (_, i) => {
+    const x = i / 40;
+    return `${(20 + x * 150).toFixed(1)},${(120 - bezier(preset, x) * 90).toFixed(1)}`;
+  }).join(" ");
 
   return (
     <div className="flex flex-col gap-3">
       <ModeSwitch label="Easing preset" options={Object.keys(PRESETS)} value={name} onChange={setName} />
-      <canvas
-        ref={canvasRef}
-        width={320}
-        height={180}
-        className="h-auto w-full max-w-[320px] border border-[var(--fg-rule)] bg-[var(--fg-sheet)]"
-      />
-      <p className="font-mono text-xs text-[var(--fg-muted)]">
-        cubic-bezier({preset.join(", ")})
-      </p>
+      <svg viewBox="0 0 320 180" className="w-full rounded-xl bg-[var(--fg-surface)] font-mono">
+        <rect x="20" y="30" width="150" height="90" rx="8" fill="none" stroke="var(--fg-border)" />
+        <polyline fill="none" stroke="var(--fg-accent)" strokeWidth="2" points={pts} />
+        <text x="190" y="60" fontSize="10" fill="var(--fg-secondary)">
+          cubic-bezier
+        </text>
+        <text x="190" y="76" fontSize="10" fill="var(--fg-secondary)">
+          ({preset.join(", ")})
+        </text>
+        <line x1="20" y1="158" x2="300" y2="158" stroke="var(--fg-border-strong)" />
+        <circle cx={20 + prog * 280} cy="158" r="8" fill="var(--fg-accent)" />
+      </svg>
     </div>
   );
 }

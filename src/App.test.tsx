@@ -13,11 +13,12 @@ function renderAt(path: string) {
 }
 
 describe("FieldGuide shell", () => {
-  it("renders the wireframe specimen and plate number", async () => {
+  it("renders the wireframe specimen and prompt copy", async () => {
     renderAt("/t/wireframe");
     expect(await screen.findByRole("heading", { name: "Wireframe" })).toBeInTheDocument();
-    expect(screen.getAllByText("FG-01").length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: "FieldGuide" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copy prompt" })).toBeInTheDocument();
+    expect(screen.queryByText("FG-01")).not.toBeInTheDocument();
   });
 
   it("filters the specimen list by search", async () => {
@@ -37,7 +38,7 @@ describe("FieldGuide shell", () => {
   it("opens a related specimen from the detail stage", async () => {
     const user = userEvent.setup();
     renderAt("/t/wireframe");
-    const related = await screen.findByRole("button", { name: "FG-02 Visual Hierarchy" });
+    const related = await screen.findByRole("button", { name: /^Visual Hierarchy$/ });
     await user.click(related);
     expect(await screen.findByRole("heading", { name: "Visual Hierarchy" })).toBeInTheDocument();
   });

@@ -12,19 +12,19 @@ export function PromptRecipeCard({ recipe }: { recipe: PromptRecipe }) {
   }
 
   return (
-    <section className="flex flex-col gap-2 border-t border-[var(--fg-rule)] pt-4">
+    <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="fg-plate">Prompt recipe</h2>
+        <h3 className="fg-label">How to prompt it</h3>
         <Button type="button" variant="outline" size="sm" onClick={() => void copy()}>
           {copied ? "Copied" : "Copy prompt"}
         </Button>
       </div>
       <p className="font-mono text-xs text-[var(--fg-muted)]">{recipe.phrase}</p>
-      <pre className="whitespace-pre-wrap border border-[var(--fg-rule)] bg-[var(--fg-sheet)] p-3 font-mono text-xs leading-5">
+      <pre className="whitespace-pre-wrap rounded-xl border border-[var(--fg-border)] bg-[var(--fg-canvas)] p-3 font-mono text-xs leading-5 text-[var(--fg-text)]">
         {recipe.fullPrompt}
       </pre>
       {recipe.modelHints?.length ? (
-        <ul className="list-disc pl-5 text-sm text-[var(--fg-muted)]">
+        <ul className="list-disc pl-5 text-sm text-[var(--fg-secondary)]">
           {recipe.modelHints.map((hint) => (
             <li key={hint}>{hint}</li>
           ))}
