@@ -4,7 +4,7 @@ varying vec3 vWorldPos;
 
 void main() {
   vWorldPos = vec3(modelMatrix * vec4(position, 1.0));
-  vNormal = mat3(modelMatrix) * normal;
+  vNormal = mat3(transpose(inverse(modelMatrix))) * normal;
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
 }
 `;

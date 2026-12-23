@@ -24,9 +24,9 @@ void main() {
   float heightDz = fbm((worldPos.xz + vec2(0.0, epsilon)) * uScale, uOctaves) * uHeightScale
     - fbm((worldPos.xz - vec2(0.0, epsilon)) * uScale, uOctaves) * uHeightScale;
 
-  vec3 modifiedNormal = normalize(vec3(-heightDx / (2.0 * epsilon), 1.0, -heightDz / (2.0 * epsilon)));
   vWorldPos = worldPos.xyz;
-  vNormal = normalize(mat3(modelMatrix) * modifiedNormal);
+  // These slopes are in world space already, so the model matrix must not turn them again.
+  vNormal = normalize(vec3(-heightDx / (2.0 * epsilon), 1.0, -heightDz / (2.0 * epsilon)));
   vHeight = elevation;
   gl_Position = projectionMatrix * viewMatrix * worldPos;
 }
@@ -34,6 +34,7 @@ void main() {
 
 export const fbmFragment = /* glsl */ `
 uniform float uHeightScale;
+uniform float uOctaves;
 uniform float uBiome;
 
 varying vec2 vUv;
@@ -42,7 +43,9 @@ varying vec3 vNormal;
 varying float vHeight;
 
 void main() {
-  float normalizedHeight = (vHeight + uHeightScale) / (uHeightScale * 2.0);
+  // The noise runs from 0 to the sum of its octaves, never below zero.
+  float highest = uHeightScale * (1.0 - exp2(-uOctaves));
+  float normalizedHeight = vHeight / highest;
 
   vec3 deepWater = vec3(0.0, 0.1, 0.3);
   vec3 shallowWater = vec3(0.0, 0.2, 0.5);
@@ -51,17 +54,19 @@ void main() {
   vec3 rock = vec3(0.5, 0.5, 0.5);
   vec3 snow = vec3(0.9, 0.9, 0.9);
 
+  // Added octaves bunch up around the middle, so spread them out to reach water and snow.
+  float level = smoothstep(0.2, 0.8, normalizedHeight);
   vec3 color;
-  if (normalizedHeight < 0.2) {
-    color = mix(deepWater, shallowWater, normalizedHeight * 5.0);
-  } else if (normalizedHeight < 0.3) {
-    color = mix(shallowWater, sand, (normalizedHeight - 0.2) * 10.0);
-  } else if (normalizedHeight < 0.6) {
-    color = mix(sand, grass, (normalizedHeight - 0.3) * 3.33);
-  } else if (normalizedHeight < 0.8) {
-    color = mix(grass, rock, (normalizedHeight - 0.6) * 5.0);
+  if (level < 0.2) {
+    color = mix(deepWater, shallowWater, level / 0.2);
+  } else if (level < 0.3) {
+    color = mix(shallowWater, sand, (level - 0.2) / 0.1);
+  } else if (level < 0.6) {
+    color = mix(sand, grass, (level - 0.3) / 0.3);
+  } else if (level < 0.8) {
+    color = mix(grass, rock, (level - 0.6) / 0.2);
   } else {
-    color = mix(rock, snow, (normalizedHeight - 0.8) * 5.0);
+    color = mix(rock, snow, (level - 0.8) / 0.2);
   }
 
   if (uBiome < 0.5) {

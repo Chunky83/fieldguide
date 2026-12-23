@@ -53,6 +53,22 @@ async function still(picture) {
   return last;
 }
 
+// Tells how much of the picture passes each test on a pixel's red, green and blue.
+async function shares(page, picture, tests) {
+  const png = (await still(picture)).toString("base64");
+  const bytes = await page.evaluate(async (data) => {
+    const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+    const pen = new OffscreenCanvas(image.width, image.height).getContext("2d");
+    pen.drawImage(image, 0, 0);
+    return pen.getImageData(0, 0, image.width, image.height).data;
+  }, png);
+  const counts = tests.map(() => 0);
+  for (let i = 0; i < bytes.length; i += 4) {
+    tests.forEach((test, k) => test(bytes[i], bytes[i + 1], bytes[i + 2]) && counts[k]++);
+  }
+  return counts.map((count) => count / (bytes.length / 4));
+}
+
 async function open(page, id, reducedMotion) {
   await page.emulateMedia({ reducedMotion });
   await page.goto(`${BASE}/t/${id}`, { waitUntil: "commit" });
@@ -189,6 +205,38 @@ async function drag(page, target, right, down) {
   await page.mouse.up();
 }
 
+// Runs the noise of the page's own shader on the graphics card, along the line that the chart shows.
+function landInShader({ count, octaves, scale, height }) {
+  const source = window.shaders.find((text) => text.includes("float fbm("));
+  const gl = new OffscreenCanvas(1, 1).getContext("webgl2");
+  const program = gl.createProgram();
+  const main = `void main() {
+    float x = (float(gl_VertexID) / ${count - 1}.0 - 0.5) * 48.0;
+    gl_Position = vec4(fbm(vec2(x, 0.0) * ${scale}, ${octaves}.0) * ${height}.0);
+  }`;
+  for (const [type, text] of [
+    [gl.VERTEX_SHADER, source.slice(0, source.indexOf("void main()")) + main],
+    [gl.FRAGMENT_SHADER, "#version 300 es\nvoid main() {}"],
+  ]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, text);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.transformFeedbackVaryings(program, ["gl_Position"], gl.SEPARATE_ATTRIBS);
+  gl.linkProgram(program);
+  gl.useProgram(program);
+  gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, gl.createBuffer());
+  gl.bufferData(gl.TRANSFORM_FEEDBACK_BUFFER, count * 16, gl.STREAM_READ);
+  gl.enable(gl.RASTERIZER_DISCARD);
+  gl.beginTransformFeedback(gl.POINTS);
+  gl.drawArrays(gl.POINTS, 0, count);
+  gl.endTransformFeedback();
+  const read = new Float32Array(count * 4);
+  gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER, 0, read);
+  return Array.from({ length: count }, (_, i) => read[i * 4]);
+}
+
 async function turnTheView({ page, picture, redraws }) {
   await redraws(() => drag(page, picture, 90, 20));
   await redraws(() => page.getByRole("application").press("ArrowLeft"));
@@ -303,8 +351,48 @@ const BY_HAND = {
   },
 
   "pbr-material": turnTheView,
-  "fbm-terrain": turnTheView,
-  "toon-cel-shading": turnTheView,
+
+  async "fbm-terrain"(visit) {
+    const { page, stage, panel, picture } = visit;
+    const lands = {
+      water: (r, g, b) => r < 25 && b > g * 2 && b > 60,
+      sand: (r, g, b) => r > 100 && r > g && g > b * 1.25,
+      grass: (r, g, b) => g > r * 1.6 && g > b * 1.6,
+      rock: (r, g, b) => r > 50 && r < 125 && Math.abs(r - g) < 6 && Math.abs(g - b) < 6,
+      snow: (r, g, b) => r > 150 && Math.abs(r - g) < 6 && Math.abs(g - b) < 6,
+    };
+    const seen = await shares(page, picture, Object.values(lands));
+    Object.keys(lands).forEach((name, i) => check(seen[i] > 0.01, `the land has no ${name}`));
+
+    const setting = (param) =>
+      panel.locator(`[data-param=${param}]`).getByRole("slider").evaluate((node) => Number(node.ariaValueNow ?? node.value));
+    const [octaves, scale, height] = [await setting("octaves"), await setting("scale"), await setting("height")];
+    const path = await stage.locator("figure path").last().getAttribute("d");
+    const chart = path.slice(1).split("L").map((point) => (48 * (100 - point.split(" ")[1])) / 100);
+    const land = await page.evaluate(landInShader, { count: chart.length, octaves, scale, height });
+    const gap = Math.max(...land.map((y, i) => Math.abs(y - chart[i])));
+    check(gap < 0.05, `the chart is ${gap.toFixed(2)} away from the land in the picture`);
+
+    await turnTheView(visit);
+  },
+
+  async "toon-cel-shading"(visit) {
+    const { page, panel, picture } = visit;
+    const slider = panel.locator("[data-param=layers]").getByRole("slider");
+    const base = [200, 74, 50].map((channel) => ((channel / 255 + 0.055) / 1.055) ** 2.4);
+    await slider.press("Home");
+    for (let layers = 2; layers <= 6; layers++) {
+      const shades = Array.from({ length: layers }, (_, i) =>
+        base.map((channel) => 255 * (channel * (0.3 + (0.7 * i) / (layers - 1))) ** (1 / 2.2)),
+      );
+      const near = (shade) => (...rgb) => rgb.every((channel, k) => Math.abs(channel - shade[k]) < 2);
+      const seen = await shares(page, picture, shades.map(near));
+      const found = seen.filter((share) => share > 0.002).length;
+      check(found === layers, `${layers} layers show ${found} shades`);
+      await slider.press("ArrowRight");
+    }
+    await turnTheView(visit);
+  },
 
   async "phong-attenuation"({ picture }) {
     const before = await picture.screenshot();
@@ -411,6 +499,15 @@ async function workShell(_, page) {
 async function openWindow(browser) {
   const context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
   context.setDefaultTimeout(10_000);
+  // Keeps the source of every shader, so a check can run the page's own math.
+  await context.addInitScript(() => {
+    const { shaderSource } = WebGL2RenderingContext.prototype;
+    window.shaders = [];
+    WebGL2RenderingContext.prototype.shaderSource = function (shader, text) {
+      window.shaders.push(text);
+      shaderSource.call(this, shader, text);
+    };
+  });
   return context;
 }
 

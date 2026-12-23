@@ -4,12 +4,12 @@ import { GLASS_STAGE, worstContrast } from "@/lib/glass";
 import { lowPolyBall } from "@/lib/lowPoly";
 import { describeMaterial } from "@/lib/material";
 import { fbmAt, octaveAt } from "@/lib/noise";
-import { shadeCount, steppedLight } from "@/lib/toon";
+import { steppedLight } from "@/lib/toon";
 
 describe("toon shading", () => {
-  it.each([2, 3, 4, 5, 6])("counts the flat shades for %i layers", (layers) => {
+  it.each([2, 3, 4, 5, 6])("gives %i layers as many even shades, from none to full light", (layers) => {
     const shades = new Set(Array.from({ length: 1001 }, (_, i) => steppedLight(i / 1000, layers)));
-    expect(shades.size).toBe(shadeCount(layers));
+    expect([...shades]).toEqual(Array.from({ length: layers }, (_, i) => i / (layers - 1)));
   });
 });
 
@@ -30,12 +30,16 @@ describe("PBR materials", () => {
 });
 
 describe("terrain noise", () => {
-  it("never drops below zero, which is why the lowest ground is grass", () => {
+  it.each([1, 3, 6])("stays between zero and the sum of %i octaves, which the colors are scaled to", (octaves) => {
     for (let i = 0; i < 2000; i++) {
-      const height = fbmAt(i * 0.173, i * 0.311, 6);
+      const height = fbmAt((i - 1000) * 0.173, (i - 1000) * 0.311, octaves);
       expect(height).toBeGreaterThanOrEqual(0);
-      expect(height).toBeLessThan(1);
+      expect(height).toBeLessThanOrEqual(1 - 0.5 ** octaves);
     }
+  });
+
+  it("has ordinary ground at the origin, not a pit", () => {
+    expect(fbmAt(0, 0, 6)).toBeGreaterThan(0.3);
   });
 
   it("halves the height of each octave", () => {

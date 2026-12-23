@@ -4,7 +4,7 @@ import { CurvePlot } from "@/components/demo/CurvePlot";
 import { StageCanvas } from "@/components/demo/StageCanvas";
 import { useViewPosition } from "@/components/demo/useViewPosition";
 import { useSandbox } from "@/components/sandbox/SandboxProvider";
-import { shadeCount, steppedLight } from "@/lib/toon";
+import { steppedLight } from "@/lib/toon";
 import { toonFragment, toonVertex } from "@/shaders/toon";
 
 const SMOOTH = { label: "Smooth light", curves: [(facing: number) => facing] };
@@ -32,11 +32,10 @@ function ToonMaterial() {
 export default function ToonDemo() {
   const { layers } = useSandbox("toon-cel-shading").values;
   const stepped = useCallback((facing: number) => steppedLight(facing, layers), [layers]);
-  const shades = shadeCount(layers);
 
   return (
     <div className="flex flex-col gap-3">
-      <StageCanvas label={`A knot lit in ${shades} flat shades, like a cartoon.`}>
+      <StageCanvas label={`A knot lit in ${layers} flat shades, like a cartoon.`}>
         <mesh>
           <torusKnotGeometry args={[1.05, 0.38, 220, 32]} />
           <ToonMaterial />
@@ -55,9 +54,8 @@ export default function ToonDemo() {
         }
       />
       <p className="fg-note">
-        Real light fades smoothly. The toon shader snaps it to {shades} flat shades
-        {layers > 2 && `, one fewer than the ${layers} layers you set, because its brightest step is never reached`}
-        . The highlight and the rim are extra steps on top.
+        Real light fades smoothly. The toon shader snaps it to {layers} flat shades, from shadow to
+        full light. The highlight and the rim are extra steps on top.
       </p>
     </div>
   );

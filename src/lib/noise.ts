@@ -1,7 +1,12 @@
 // The same noise as `noise.glsl.ts`, so a page can draw a cut through the shader's hills.
+function scramble(n: number) {
+  n = (Math.imul(n, 747796405) + 2891336453) | 0;
+  n = Math.imul((n >>> ((n >>> 28) + 4)) ^ n, 277803737);
+  return ((n >>> 22) ^ n) >>> 0;
+}
+
 function hash(column: number, row: number) {
-  const value = Math.sin(column * 127.1 + row * 311.7) * 43758.5453;
-  return value - Math.floor(value);
+  return scramble(column + scramble(row + 143968)) / 4294967295;
 }
 
 function noise(x: number, y: number) {
@@ -17,7 +22,9 @@ function noise(x: number, y: number) {
 }
 
 export function octaveAt(x: number, y: number, octave: number): number {
-  return noise(x * 2 ** octave, y * 2 ** octave) * 0.5 ** (octave + 1);
+  const frequency = 2 ** octave;
+  const shift = 17.3 * (frequency - 1);
+  return noise(x * frequency + shift, y * frequency + shift) * 0.5 ** (octave + 1);
 }
 
 export function fbmAt(x: number, y: number, octaves: number): number {

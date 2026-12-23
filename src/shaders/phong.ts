@@ -5,7 +5,7 @@ varying vec2 vUv;
 
 void main() {
   vWorldPos = vec3(modelMatrix * vec4(position, 1.0));
-  vNormal = mat3(modelMatrix) * normal;
+  vNormal = mat3(transpose(inverse(modelMatrix))) * normal;
   vUv = uv;
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
 }
@@ -38,7 +38,8 @@ void main() {
   vec3 ambient = uLightAmbient * baseColor;
   float diff = max(dot(normal, lightDir), 0.0);
   vec3 diffuse = uLightDiffuse * (diff * baseColor);
-  float spec = pow(max(dot(viewDir, reflectDir), 0.0), uShininess);
+  // Scaled by the light that arrives, or the side that faces away from the lamp would shine too.
+  float spec = diff * pow(max(dot(viewDir, reflectDir), 0.0), uShininess);
   vec3 specular = uLightSpecular * (spec * uSpecularStrength);
 
   float dist = length(uLightPosition - vWorldPos);

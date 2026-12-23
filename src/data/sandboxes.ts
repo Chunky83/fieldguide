@@ -16,7 +16,6 @@ import {
 } from "@/lib/params";
 import { springFeel } from "@/lib/spring";
 import { weakestColor } from "@/lib/terminal";
-import { shadeCount } from "@/lib/toon";
 import { leadBlock } from "@/lib/wireframe";
 
 const list = new Intl.ListFormat("en-GB");
@@ -390,12 +389,12 @@ export const sandboxes = {
       wire: toggle("Wireframe", false, { view: true }),
     },
     presets: {
-      "Rolling hills": { octaves: 2, scale: 0.02, height: 22, biome: true },
-      "Sharp peaks": { octaves: 6, scale: 0.034, height: 46, biome: true },
+      "Rolling hills": { octaves: 2, scale: 0.04, height: 16, biome: true },
+      "Sharp peaks": { octaves: 6, scale: 0.04, height: 46, biome: true },
       "Height map": { octaves: 6, scale: 0.02, height: 30, biome: false },
     },
     prompt: (v, t) =>
-      live`Write a GLSL 410 fBm terrain shader: ${v.octaves === 1 ? "1 octave" : `${t.octaves} octaves`} of 2D value noise with Hermite smoothing f*f*(3.0-2.0*f) at frequency ${t.scale}, displace vertices by the height times ${t.height}, compute normals from finite differences of the height field, and color by ${v.biome ? "six biome bands from deep water to snow, after stretching the height to the full 0 to 1 range so every band shows" : "height in plain grayscale"}.`,
+      live`Write a GLSL 410 fBm terrain shader: ${v.octaves === 1 ? "1 octave" : `${t.octaves} octaves`} of 2D value noise with Hermite smoothing f*f*(3.0-2.0*f) at frequency ${t.scale}, displace vertices by the height times ${t.height}, compute normals from finite differences of the height field, and color by ${v.biome ? "six biome bands from deep water to snow, after spreading the 0 to 1 height with smoothstep(0.2, 0.8, h) so every band shows" : "height in plain grayscale, from black at 0 to white at 1"}.`,
   }),
 
   "toon-cel-shading": sandbox({
@@ -405,7 +404,7 @@ export const sandboxes = {
         max: 6,
         step: 1,
         initial: 3,
-        hint: "Called numLayers in the shader.",
+        hint: "How many flat shades you get, from shadow to full light.",
       }),
       rim: range("Rim threshold", {
         min: 0.3,
@@ -422,13 +421,15 @@ export const sandboxes = {
       "Comic book": { layers: 4, rim: 0.7, angle: 60, base: "#e0a100" },
       "Neon rim": { layers: 3, rim: 0.45, angle: 200, base: "#7c3aed" },
     },
-    prompt: (v, t) =>
-      live`Write a toon shader in GLSL 410: quantize the diffuse term with getSteppedLight(ndl, ${t.layers}), which gives ${String(shadeCount(v.layers))} flat shades, add a stepped specular highlight, add a rim light where 1.0 - dot(V, N) passes ${t.rim}, then apply gamma correction. Use a ${t.base} base color and a light at ${t.angle}.`,
+    prompt: (v, t) => {
+      const [layers, brightest] = [`${v.layers}.0`, `${v.layers - 1}.0`];
+      return live`Write a toon shader in GLSL 410: snap the diffuse term to ${t.layers} flat shades with min(floor(ndl * ${layers}), ${brightest}) / ${brightest}, add a stepped specular highlight on the lit side only, add a rim light where 1.0 - dot(V, N) passes ${t.rim}, then apply gamma correction. Use a ${t.base} base color and a light at ${t.angle}.`;
+    },
   }),
 
   "phong-attenuation": sandbox({
     params: {
-      distance: range("Light distance", { min: 1.5, max: 12, step: 0.1, initial: 4 }),
+      distance: range("Light distance", { min: 2, max: 12, step: 0.1, initial: 4 }),
       constant: range("Constant", {
         min: 0.1,
         max: 2,
@@ -460,7 +461,7 @@ export const sandboxes = {
       "No falloff": { constant: 1, linear: 0, quadratic: 0 },
     },
     prompt: (_, t) =>
-      live`Write a Phong fragment shader: ambient + diffuse + specular, all multiplied by attenuation 1.0 / (${t.constant} + ${t.linear} * d + ${t.quadratic} * d * d), with a shininess uniform set to ${t.shininess} and a point light position uniform ${t.distance} units away.`,
+      live`Write a Phong fragment shader: ambient + diffuse + specular, with the specular scaled by dot(N, L) too so the dark side never shines, all multiplied by attenuation 1.0 / (${t.constant} + ${t.linear} * d + ${t.quadratic} * d * d), with a shininess uniform set to ${t.shininess} and a point light position uniform ${t.distance} units away.`,
   }),
 
   "cubemap-skybox": sandbox({
@@ -481,7 +482,7 @@ export const sandboxes = {
       "Wide angle": { fov: 90, mood: "Dusk" },
     },
     prompt: (v, t) =>
-      live`Render a cubemap skybox: load six ${v.mood.toLowerCase()} sky face images into a samplerCube, draw a unit cube around the camera, and sample the cubemap with the view direction in the fragment shader. Use a ${t.fov} field of view.`,
+      live`Render a cubemap skybox: load six ${v.mood.toLowerCase()} sky face images into a samplerCube, draw a unit cube around the camera by taking the camera's position out of the view matrix, and sample the cubemap with the view direction in the fragment shader. Use a ${t.fov} field of view.`,
   }),
 
   glassmorphism: sandbox({

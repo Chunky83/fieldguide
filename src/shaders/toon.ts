@@ -5,7 +5,7 @@ varying vec2 vUv;
 
 void main() {
   vWorldPos = vec3(modelMatrix * vec4(position, 1.0));
-  vNormal = mat3(modelMatrix) * normal;
+  vNormal = mat3(transpose(inverse(modelMatrix))) * normal;
   vUv = uv;
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
 }
@@ -23,18 +23,10 @@ varying vec3 vNormal;
 varying vec3 vWorldPos;
 varying vec2 vUv;
 
+// N shades have N - 1 steps between them, so dividing by that makes the brightest one full light.
 float getSteppedLight(float value, float layers) {
-  if (layers <= 2.0) {
-    return step(0.5, value);
-  }
-  float steps = layers - 1.0;
-  float stepSize = 1.0 / steps;
-  for (float i = 0.0; i <= 1.0; i += stepSize) {
-    if (value <= i + stepSize) {
-      return i;
-    }
-  }
-  return 1.0;
+  float brightest = layers - 1.0;
+  return min(floor(value * layers), brightest) / brightest;
 }
 
 void main() {
@@ -43,19 +35,21 @@ void main() {
   vec3 lightDir = normalize(uLightPosition - vWorldPos);
   vec3 viewDir = normalize(uViewPosition - vWorldPos);
 
-  float dp = max(0.0, dot(lightDir, normal));
-  dp = getSteppedLight(dp, uNumLayers);
+  float facing = max(0.0, dot(lightDir, normal));
+  float dp = getSteppedLight(facing, uNumLayers);
 
+  // Without the check, the side that faces away from the light would shine too.
   vec3 reflectDir = reflect(-lightDir, normal);
-  float spec = max(0.0, dot(viewDir, reflectDir));
+  float spec = facing > 0.0 ? max(0.0, dot(viewDir, reflectDir)) : 0.0;
   spec = pow(spec, uShininess);
   spec = step(0.5, spec);
 
   float rim = 1.0 - max(0.0, dot(viewDir, normal));
   rim = step(uRimThreshold, rim);
 
+  // Together with the 0.3 of ambient light this makes 1, or bright colors would clip and lose a shade.
   vec3 lightAmbient = vec3(1.0);
-  vec3 lightDiffuse = vec3(1.0);
+  vec3 lightDiffuse = vec3(0.7);
   vec3 lightSpecular = vec3(1.0);
   vec3 lightColor = vec3(1.0);
   vec3 materialSpecular = vec3(0.6);

@@ -10,6 +10,7 @@ import { hexToRgb } from "@/lib/color";
 import { phongFragment, phongVertex } from "@/shaders/phong";
 
 const FARTHEST = 12;
+const LAMP_TILT = 0.38;
 
 // This shader does its math on screen colors, so they go in without a conversion.
 const raw = (hex: string) => hexToRgb(hex).map((channel) => channel / 255);
@@ -20,11 +21,11 @@ function LitBall({ moving }: { moving: boolean }) {
   const view = useViewPosition();
   const light = useMemo(() => new Vector3(), []);
   const bulb = useRef<Mesh>(null);
-  const angle = useRef(0.9);
+  const angle = useRef(0.7);
 
   useFrame((_, seconds) => {
     if (moving) angle.current += Math.min(seconds, 0.05) * 0.4;
-    light.set(Math.cos(angle.current) * distance, 1.6, Math.sin(angle.current) * distance);
+    light.setFromSphericalCoords(distance, Math.PI / 2 - LAMP_TILT, angle.current);
     bulb.current?.position.copy(light);
   });
 

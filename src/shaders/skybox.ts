@@ -3,7 +3,8 @@ varying vec3 vTexCoords;
 
 void main() {
   vTexCoords = position;
-  vec4 pos = projectionMatrix * viewMatrix * vec4(position, 1.0);
+  // Only the turn of the camera counts. The sky is too far away for its position to matter.
+  vec4 pos = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0);
   gl_Position = pos.xyww;
 }
 `;
