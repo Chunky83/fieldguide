@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { StageCanvas } from "@/components/demo/StageCanvas";
-import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { useSandbox } from "@/components/sandbox/useSandbox";
 import { triangleCount } from "@/data/sandboxes";
 import { lowPolyBall } from "@/lib/lowPoly";
 

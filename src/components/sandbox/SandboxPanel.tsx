@@ -1,4 +1,4 @@
-import { useSandboxState } from "@/components/sandbox/SandboxProvider";
+import { useSandboxState } from "@/components/sandbox/useSandbox";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";

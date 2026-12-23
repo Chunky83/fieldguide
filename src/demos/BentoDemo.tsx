@@ -1,7 +1,7 @@
 import { Droplet, Dumbbell, Flame, Footprints, HeartPulse, Moon } from "lucide-react";
 import { motion } from "motion/react";
 import { Verdict } from "@/components/demo/Verdict";
-import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { useSandbox } from "@/components/sandbox/useSandbox";
 import { nextSize, packTiles, tileSpan } from "@/lib/bento";
 import { cn } from "cn";
 

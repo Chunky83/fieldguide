@@ -4,7 +4,7 @@ import { PerspectiveCamera, Vector3 } from "three";
 import { ShaderCode } from "@/components/demo/ShaderCode";
 import { Sky } from "@/components/demo/Sky";
 import { StageCanvas, type OrbitHandle } from "@/components/demo/StageCanvas";
-import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { useSandbox } from "@/components/sandbox/useSandbox";
 import { nameSides, paintSky, type Side } from "@/lib/cubeTexture";
 import { skybox } from "@/shaders/skybox";
 import { cn } from "cn";

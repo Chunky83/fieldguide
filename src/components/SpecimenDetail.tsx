@@ -1,10 +1,12 @@
 import { RotateCcw, Shuffle } from "lucide-react";
 import { Suspense, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PromptRecipeCard } from "@/components/PromptRecipeCard";
 import { StatusIcon } from "@/components/demo/Verdict";
 import { SandboxPanel } from "@/components/sandbox/SandboxPanel";
-import { SandboxProvider, useSandboxState } from "@/components/sandbox/SandboxProvider";
+import { SandboxProvider } from "@/components/sandbox/SandboxProvider";
+import { useSandboxState } from "@/components/sandbox/useSandbox";
 import { Button } from "@/components/ui/button";
 import { relatedSpecimens } from "@/data/catalog";
 import { demoModules } from "@/demos/registry";
@@ -157,15 +159,22 @@ function Workbench({ entry }: { entry: TermEntry }) {
             data-testid="stage"
             className={cn("order-1 min-w-0 flex-1 bg-[var(--fg-subtle)] p-3 sm:p-4", wide && "md:col-span-2")}
           >
-            <Suspense
-              fallback={
-                <p className="flex min-h-80 items-center justify-center text-sm text-[var(--fg-secondary)]">
-                  Loading the demo…
-                </p>
-              }
+            <ErrorBoundary
+              resetKey={resets}
+              title="This demo stopped working"
+              detail="It ran into an error, so the picture can’t be drawn. The controls and the prompt still work together."
+              className="min-h-80"
             >
-              <Demo key={demoKey} />
-            </Suspense>
+              <Suspense
+                fallback={
+                  <p className="flex min-h-80 items-center justify-center text-sm text-[var(--fg-secondary)]">
+                    Loading the demo…
+                  </p>
+                }
+              >
+                <Demo key={demoKey} />
+              </Suspense>
+            </ErrorBoundary>
           </div>
           <div
             ref={dock}

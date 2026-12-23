@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useDrag } from "@/components/demo/useDrag";
 import { Verdict } from "@/components/demo/Verdict";
-import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { useSandbox } from "@/components/sandbox/useSandbox";
 import { formatRatio } from "@/lib/color";
 import { GLASS_STAGE, GLASS_TEXT, worstContrast } from "@/lib/glass";
 

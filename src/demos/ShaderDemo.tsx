@@ -5,7 +5,7 @@ import { ShapeGeometry } from "@/components/demo/ShapeGeometry";
 import { Sky } from "@/components/demo/Sky";
 import { StageCanvas } from "@/components/demo/StageCanvas";
 import { useViewPosition } from "@/components/demo/useViewPosition";
-import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { useSandbox } from "@/components/sandbox/useSandbox";
 import { shaderColor } from "@/lib/color";
 import { paintSky, SKIES } from "@/lib/cubeTexture";
 import { paintTestGrid } from "@/lib/testGrid";

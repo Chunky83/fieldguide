@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Verdict } from "@/components/demo/Verdict";
-import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { useSandbox } from "@/components/sandbox/useSandbox";
 import { formatRatio, readableOn } from "@/lib/color";
 import { GIT_STATUS, runCommand, weakestColor, type TerminalLine } from "@/lib/terminal";
 

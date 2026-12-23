@@ -13,5 +13,7 @@ export default defineConfig({
   server: {
     host: "127.0.0.1",
     port: 4173,
+    // Second checkouts of this project live there, and their saves must not reload these pages.
+    watch: { ignored: ["**/.claude/worktrees/**"] },
   },
 });

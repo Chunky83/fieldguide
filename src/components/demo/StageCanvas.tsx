@@ -11,7 +11,7 @@ import {
   type RefObject,
 } from "react";
 import { setConsoleFunction } from "three";
-import { useSandboxState } from "@/components/sandbox/SandboxProvider";
+import { useSandboxState } from "@/components/sandbox/useSandbox";
 import { readableOn } from "@/lib/color";
 import { detectWebGL } from "@/lib/webgl";
 import { cn } from "cn";

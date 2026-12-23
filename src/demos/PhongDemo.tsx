@@ -7,7 +7,7 @@ import { ShaderCode } from "@/components/demo/ShaderCode";
 import { ShapeGeometry } from "@/components/demo/ShapeGeometry";
 import { StageCanvas } from "@/components/demo/StageCanvas";
 import { useViewPosition } from "@/components/demo/useViewPosition";
-import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { useSandbox } from "@/components/sandbox/useSandbox";
 import { shaderColor } from "@/lib/color";
 import { phong } from "@/shaders/phong";
 

@@ -48,7 +48,7 @@ npm test
 npm run build
 ```
 
-`npm test` checks that every setting changes the prompt, and works every control on every page the way an agent would. With the app running, `npm run test:e2e` does it again in a real Chrome, by keyboard and mouse, and checks that the picture changes too.
+`npm test` checks that every setting changes the prompt, and works every control on every page the way an agent would. It also fails when a file with a component exports anything else, such as a hook: saving that file would blank the pages you have open. With the app running, `npm run test:e2e` does it again in a real Chrome, by keyboard and mouse, and checks that the picture changes too.
 
 ## Keep the README in step
 

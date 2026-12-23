@@ -10,7 +10,7 @@ import {
 } from "motion/react";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { CurvePlot } from "@/components/demo/CurvePlot";
-import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { useSandbox } from "@/components/sandbox/useSandbox";
 import { Button } from "@/components/ui/button";
 import { springAt, springFeel, type Spring } from "@/lib/spring";
 

@@ -1,7 +1,8 @@
 import { Moon, Sun } from "lucide-react";
 import { MotionConfig } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, Navigate, Route, Routes, useParams } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { SpecimenDetail } from "@/components/SpecimenDetail";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -194,13 +195,21 @@ function CategoryOption({ value, label, count }: { value: string; label: string;
 }
 
 export default function App() {
+  const { pathname } = useLocation();
   return (
     <MotionConfig reducedMotion="user">
-      <Routes>
-        <Route path="/" element={<Navigate to="/t/wireframe" replace />} />
-        <Route path="/t/:id" element={<FieldGuideShell />} />
-        <Route path="*" element={<Navigate to="/t/wireframe" replace />} />
-      </Routes>
+      <ErrorBoundary
+        resetKey={pathname}
+        title="FieldGuide stopped working"
+        detail="This page ran into an error and can’t be shown."
+        className="mx-auto min-h-svh max-w-prose"
+      >
+        <Routes>
+          <Route path="/" element={<Navigate to="/t/wireframe" replace />} />
+          <Route path="/t/:id" element={<FieldGuideShell />} />
+          <Route path="*" element={<Navigate to="/t/wireframe" replace />} />
+        </Routes>
+      </ErrorBoundary>
     </MotionConfig>
   );
 }

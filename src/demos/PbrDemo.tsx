@@ -4,7 +4,7 @@ import { PMREMGenerator } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { ShapeGeometry } from "@/components/demo/ShapeGeometry";
 import { StageCanvas } from "@/components/demo/StageCanvas";
-import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { useSandbox } from "@/components/sandbox/useSandbox";
 import { describeMaterial } from "@/lib/material";
 
 // Metal looks black without something to reflect, so this builds a small photo studio around it.

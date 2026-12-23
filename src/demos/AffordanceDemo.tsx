@@ -2,7 +2,7 @@ import { GripVertical, Pencil, Save } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useDrag } from "@/components/demo/useDrag";
 import { Verdict } from "@/components/demo/Verdict";
-import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { useSandbox } from "@/components/sandbox/useSandbox";
 import { cn } from "cn";
 
 type Action = "click" | "drag" | "edit";

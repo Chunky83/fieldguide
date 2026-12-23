@@ -1,5 +1,5 @@
 import { CopyButton } from "@/components/CopyButton";
-import { useSandboxState } from "@/components/sandbox/SandboxProvider";
+import { useSandboxState } from "@/components/sandbox/useSandbox";
 import { promptText, renderPrompt } from "@/lib/params";
 import type { PromptRecipe } from "@/types/fieldguide";
 

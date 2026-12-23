@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowRight, Pencil } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Verdict } from "@/components/demo/Verdict";
-import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { useSandbox } from "@/components/sandbox/useSandbox";
 import { Button } from "@/components/ui/button";
 import { cn } from "cn";
 

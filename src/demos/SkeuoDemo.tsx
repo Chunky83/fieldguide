@@ -3,7 +3,7 @@ import { Play, Sun } from "lucide-react";
 import { useAnimationFrame, useReducedMotion } from "motion/react";
 import { useId, useRef, useState, type CSSProperties } from "react";
 import { useDrag } from "@/components/demo/useDrag";
-import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { useSandbox } from "@/components/sandbox/useSandbox";
 
 const GRAIN = `url("data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="240"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.13" numOctaves="3" seed="7"/><feColorMatrix values="0 0 0 0 0.15 0 0 0 0 0.08 0 0 0 0 0.03 0 0 0 1.8 -0.6"/></filter><rect width="640" height="240" filter="url(#g)"/></svg>',

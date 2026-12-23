@@ -1,7 +1,7 @@
 import { MoveDiagonal2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useDrag } from "@/components/demo/useDrag";
-import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { useSandbox } from "@/components/sandbox/useSandbox";
 
 const ART = { width: 96, height: 64 };
 const GUIDE = "#c2410c";

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { useSandbox } from "@/components/sandbox/useSandbox";
 import {
   leadBlock,
   WIREFRAME_SCREENS,

@@ -1,7 +1,7 @@
 import { Eye, FlaskConical, Globe } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Verdict } from "@/components/demo/Verdict";
-import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { useSandbox } from "@/components/sandbox/useSandbox";
 import { Button } from "@/components/ui/button";
 import { readableOn } from "@/lib/color";
 import { cn } from "cn";

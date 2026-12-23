@@ -2,7 +2,7 @@ import { Check, Pause, Play } from "lucide-react";
 import { useAnimationFrame, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { useDrag } from "@/components/demo/useDrag";
-import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { useSandbox } from "@/components/sandbox/useSandbox";
 import { Button } from "@/components/ui/button";
 import { describeEasing, easeAt, type Curve } from "@/lib/easing";
 import { cn } from "cn";

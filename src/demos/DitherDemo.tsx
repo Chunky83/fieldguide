@@ -2,7 +2,7 @@ import { useThree } from "@react-three/fiber";
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { ShaderCode } from "@/components/demo/ShaderCode";
 import { StageCanvas } from "@/components/demo/StageCanvas";
-import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { useSandbox } from "@/components/sandbox/useSandbox";
 import { blend, hexToRgb, shaderColor } from "@/lib/color";
 import { dither } from "@/shaders/dither";
 

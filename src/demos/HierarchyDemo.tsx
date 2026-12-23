@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Verdict } from "@/components/demo/Verdict";
-import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { useSandbox } from "@/components/sandbox/useSandbox";
 import { readingOrder } from "@/lib/hierarchy";
 import { cn } from "cn";
 

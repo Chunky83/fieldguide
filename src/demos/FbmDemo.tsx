@@ -3,7 +3,7 @@ import { DoubleSide } from "three";
 import { CurvePlot } from "@/components/demo/CurvePlot";
 import { ShaderCode } from "@/components/demo/ShaderCode";
 import { StageCanvas } from "@/components/demo/StageCanvas";
-import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { useSandbox } from "@/components/sandbox/useSandbox";
 import { fbmAt, octaveAt } from "@/lib/noise";
 import { fbm } from "@/shaders/fbm";
 

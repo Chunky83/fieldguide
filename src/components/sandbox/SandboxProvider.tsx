@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { SandboxContext, type SandboxState } from "@/components/sandbox/useSandbox";
 import { sandboxes, type SandboxId } from "@/data/sandboxes";
 import {
   formatValues,
@@ -7,24 +8,8 @@ import {
   snap,
   type Params,
   type Sandbox,
-  type TextOf,
   type ValuesOf,
 } from "@/lib/params";
-
-export interface SandboxState<P extends Params = Params> {
-  id: SandboxId;
-  definition: Sandbox<P>;
-  values: ValuesOf<P>;
-  // The same values with their units, as the panel and the prompt show them.
-  text: TextOf<P>;
-  set: (next: Partial<ValuesOf<P>>) => void;
-  shuffle: () => void;
-  reset: () => void;
-  // Goes up on every reset, so a stage can put its own state back too.
-  resets: number;
-}
-
-const SandboxContext = createContext<SandboxState | null>(null);
 
 export function SandboxProvider({ id, children }: { id: SandboxId; children: ReactNode }) {
   const definition = sandboxes[id] as unknown as Sandbox;
@@ -60,18 +45,4 @@ export function SandboxProvider({ id, children }: { id: SandboxId; children: Rea
   );
 
   return <SandboxContext value={state}>{children}</SandboxContext>;
-}
-
-export function useSandboxState(): SandboxState {
-  const state = useContext(SandboxContext);
-  if (!state) throw new Error("This component has to be inside a SandboxProvider.");
-  return state;
-}
-
-type ParamsOf<K extends SandboxId> = (typeof sandboxes)[K]["params"];
-
-export function useSandbox<K extends SandboxId>(id: K): SandboxState<ParamsOf<K>> {
-  const state = useSandboxState();
-  if (state.id !== id) throw new Error(`The ${id} demo is running inside the ${state.id} sandbox.`);
-  return state as unknown as SandboxState<ParamsOf<K>>;
 }

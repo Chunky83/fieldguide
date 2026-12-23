@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "@/App";
 import { specimenOrder } from "@/data/terms";
 
@@ -15,6 +15,8 @@ function renderAt(path: string) {
 }
 
 describe("FieldGuide shell", () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it("renders the wireframe specimen and prompt copy", async () => {
     renderAt("/t/wireframe");
     expect(await screen.findByRole("heading", { name: "Wireframe" })).toBeInTheDocument();
@@ -73,5 +75,16 @@ describe("FieldGuide shell", () => {
     expect(screen.getByText(/An affordance is an action/)).toBeInTheDocument();
     expect(screen.getByText(/Signifiers are the perceivable cues/)).toBeInTheDocument();
     expect(screen.getByTestId("prompt")).toHaveTextContent(/Separate affordance from signifiers/);
+  });
+
+  it("opens in a browser that blocks site data, and still switches to dark", async () => {
+    vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+      throw new DOMException("The operation is insecure.", "SecurityError");
+    });
+    const user = userEvent.setup();
+    renderAt("/t/wireframe");
+    expect(await screen.findByRole("heading", { name: "Wireframe" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Switch to dark mode" }));
+    expect(document.documentElement.dataset.mode).toBe("dark");
   });
 });

@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent } from "react";
 import { StageCanvas } from "@/components/demo/StageCanvas";
-import { useSandbox } from "@/components/sandbox/SandboxProvider";
+import { useSandbox } from "@/components/sandbox/useSandbox";
 import { cn } from "cn";
 
 const SIDE = 4;

@@ -4,10 +4,11 @@ export type ThemeMode = "dark" | "light";
 
 const STORAGE_KEY = "fieldguide-theme";
 
+// A browser that blocks site data throws on every use of its storage. The page then starts light.
 function readMode(): ThemeMode {
-  if (typeof window === "undefined") return "light";
-  const stored = window.localStorage.getItem(STORAGE_KEY);
-  if (stored === "dark") return "dark";
+  try {
+    if (window.localStorage.getItem(STORAGE_KEY) === "dark") return "dark";
+  } catch {}
   return "light";
 }
 
@@ -18,7 +19,9 @@ export function useThemeMode() {
     const root = document.documentElement;
     root.dataset.mode = mode;
     root.classList.toggle("dark", mode === "dark");
-    window.localStorage.setItem(STORAGE_KEY, mode);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, mode);
+    } catch {}
   }, [mode]);
 
   return {
