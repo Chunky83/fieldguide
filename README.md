@@ -629,3 +629,7 @@ Is a look missing? A new term takes five steps, and [CONTRIBUTING.md](CONTRIBUTI
 ## Credits
 
 Four of the shaders started as ports of the OpenGL shaders from Dennis's computer graphics final: fBm Terrain, Toon / Cel Shading, Phong + Attenuation and Cubemap Skybox. Mistakes in their math were fixed here. [What each one does](CONTRIBUTING.md#the-four-ported-shaders)
+
+## License
+
+[MIT](LICENSE). Use it, change it and share it, in paid work too. Just keep the license text with it.
