@@ -137,7 +137,7 @@ function Workbench({ entry }: { entry: TermEntry }) {
             className={cn(
               "order-3 min-w-0",
               // Keeps the prompt in sight while you work the controls, on screens tall enough for both.
-              wide ? "md:order-2" : "fg-dock z-10 md:[@media(min-height:800px)]:sticky md:[@media(min-height:800px)]:bottom-0",
+              wide ? "md:order-2" : "fg-dock z-10 md:[@media(min-height:900px)]:sticky md:[@media(min-height:900px)]:bottom-0",
             )}
           >
             <div className="h-full border-t border-[var(--fg-border)] bg-[var(--fg-surface)] p-4 transition-shadow">
