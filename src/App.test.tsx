@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "@/App";
-import { specimenOrder } from "@/data/terms";
+import { registry, specimenOrder } from "@/data/terms";
 
 function renderAt(path: string) {
   render(
@@ -42,11 +42,11 @@ describe("FieldGuide shell", () => {
   it("filters by category, and says so when nothing matches", async () => {
     const user = userEvent.setup();
     const { menu } = renderAt("/t/wireframe");
-    await user.click(screen.getByRole("radio", { name: "Motion 2" }));
-    expect(menu.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
-      "/t/spring-physics",
-      "/t/easing-curve",
-    ]);
+    const motion = specimenOrder.filter((id) => registry[id].category === "motion");
+    await user.click(screen.getByRole("radio", { name: `Motion ${motion.length}` }));
+    expect(menu.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(
+      motion.map((id) => `/t/${id}`),
+    );
     await user.type(screen.getByLabelText("Search specimens"), "zzzz");
     expect(menu.getByText(/Nothing matches/)).toBeInTheDocument();
   });
