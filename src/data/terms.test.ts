@@ -55,6 +55,7 @@ describe("specimen registry", () => {
       "cubemap-skybox": ["cubemap", "skybox"],
       "mesh-gradient": ["mesh gradient"],
       glassmorphism: ["glassmorphism"],
+      neumorphism: ["neumorphism"],
       skeuomorphism: ["skeuomorph"],
       "neo-brutalism": ["neo-brutalism"],
       isometric: ["isometric"],

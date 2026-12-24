@@ -514,6 +514,19 @@ const BY_HAND = {
     check(Math.round(after.x - before.x) === -70, `the pane moved ${after.x - before.x}px, not -70`);
   },
 
+  async neumorphism({ stage, redraws }) {
+    const play = stage.getByRole("button", { name: "Play" });
+    const pressed = () => play.getAttribute("aria-pressed");
+    const sunk = () => play.evaluate((node) => getComputedStyle(node).boxShadow.includes("inset"));
+    check(!(await sunk()), "Play does not start raised");
+    await redraws(() => play.click());
+    check((await pressed()) === "true", "a click does not press Play in");
+    await until(sunk, "the shadows of Play do not turn inward");
+    await redraws(() => play.press("Space"));
+    check((await pressed()) === "false", "Space does not let Play out again");
+    await until(async () => !(await sunk()), "the shadows of Play do not turn outward again");
+  },
+
   async skeuomorphism({ page, stage }) {
     const play = stage.getByRole("button", { name: "Play" });
     await play.click();

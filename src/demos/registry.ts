@@ -25,6 +25,7 @@ export const demoModules: Record<string, DemoFile> = {
   skybox: () => import("@/demos/SkyboxDemo"),
   meshgradient: () => import("@/demos/MeshGradientDemo"),
   glass: () => import("@/demos/GlassDemo"),
+  neumorph: () => import("@/demos/NeumorphDemo"),
   skeuo: () => import("@/demos/SkeuoDemo"),
   brutal: () => import("@/demos/BrutalDemo"),
   iso: () => import("@/demos/IsoDemo"),

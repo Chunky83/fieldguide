@@ -25,6 +25,7 @@ export const specimenOrder = [
   "cubemap-skybox",
   "mesh-gradient",
   "glassmorphism",
+  "neumorphism",
   "skeuomorphism",
   "neo-brutalism",
   "isometric",
@@ -484,6 +485,30 @@ const terms: Record<SpecimenId, TermSource> = {
     },
     demo: { renderer: "css-svg", module: "glass" },
     status: "reviewed",
+  },
+  neumorphism: {
+    id: "neumorphism",
+    name: "Neumorphism",
+    aliases: ["soft UI", "neomorphism"],
+    category: "visual-styles",
+    tags: ["style", "shadow", "depth"],
+    meaning:
+      "Soft UI: controls look pushed out of the background or pressed into it. Each one has the background's own color and two shadows, a light one toward the light and a dark one away from it.",
+    useWhen: [
+      "A calm, tactile look for a small set of controls",
+      "Panels that mimic hardware: players, thermostats, dials",
+    ],
+    avoidWhen: [
+      "People must find the buttons fast: their edges are faint by design",
+      "Dense screens, or text on the soft shapes without enough contrast",
+    ],
+    related: ["glassmorphism", "skeuomorphism", "affordance"],
+    prompt: {
+      phrase: "use neumorphism",
+      pairsWith: ["skeuomorphism", "affordance"],
+    },
+    demo: { renderer: "css-svg", module: "neumorph" },
+    status: "draft",
   },
   skeuomorphism: {
     id: "skeuomorphism",
