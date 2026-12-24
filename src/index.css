@@ -11,11 +11,16 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* A window with room for the list beside the page, and for a page under the header. */
+/* A window with room for the list beside the page, and for a page under the header. Never paper. */
 @custom-variant shell {
-  @media (min-width: 64rem) and (min-height: 30rem) {
+  @media screen and (min-width: 64rem) and (min-height: 30rem) {
     @slot;
   }
+}
+
+/* A tall picture gives way in a short window, so that it still shows whole under the header. */
+@utility fg-tall {
+  height: clamp(20rem, calc(100dvh - 27.5rem), 26rem);
 }
 
 /*
@@ -241,31 +246,34 @@
   background: #0b0c0f;
 }
 
-.fg-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: #d4d4d8 transparent;
+/* Chrome draws arrows on a bar styled the standard way, so only a browser without the other way gets it. */
+@supports not selector(::-webkit-scrollbar) {
+  .fg-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--fg-control) transparent;
+  }
 }
 
 .fg-scroll::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 10px;
+  height: 10px;
 }
 
-.fg-scroll::-webkit-scrollbar-track {
+.fg-scroll::-webkit-scrollbar-track,
+.fg-scroll::-webkit-scrollbar-corner {
   background: transparent;
 }
 
+.fg-scroll::-webkit-scrollbar-track {
+  margin-block-end: var(--fg-bar-end, 0);
+}
+
 .fg-scroll::-webkit-scrollbar-thumb {
-  background: #d4d4d8;
+  border: 2px solid transparent;
   border-radius: 999px;
+  background: var(--fg-control) padding-box;
 }
 
-html.dark .fg-scroll,
-html[data-mode="dark"] .fg-scroll {
-  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
-}
-
-html.dark .fg-scroll::-webkit-scrollbar-thumb,
-html[data-mode="dark"] .fg-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.22);
+.fg-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: var(--fg-muted);
 }

@@ -235,7 +235,7 @@ export default function BloomDemo() {
     <div className="flex flex-col gap-3">
       <StageCanvas
         label={`${SCENE} Showing: ${show.toLowerCase()}.`}
-        className="md:h-104"
+        className="md:fg-tall"
         camera={{ position: [0, 2.7, 5.7], fov: 40 }}
         orbit={{ target: [0, 0.6, 0], minPolarAngle: 0.5, maxPolarAngle: 1.5 }}
       >

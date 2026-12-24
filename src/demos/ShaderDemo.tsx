@@ -127,7 +127,7 @@ export default function ShaderDemo() {
     <div className="flex flex-col gap-3">
       <StageCanvas
         label={`A monkey head and a pill in a landscape. Models: ${models}. Ground: ${ground}. Sky: ${sky}.`}
-        className="md:h-104"
+        className="md:fg-tall"
         camera={{ position: [0, 6.5, 13.5], fov: 45 }}
         orbit={{ target: [0, 2.6, -4], minPolarAngle: 0.6, maxPolarAngle: 1.4 }}
       >
