@@ -12,6 +12,7 @@ export const demoModules: Record<string, DemoFile> = {
   rice: () => import("@/demos/RiceDemo"),
   emptystate: () => import("@/demos/EmptyStateDemo"),
   affordance: () => import("@/demos/AffordanceDemo"),
+  disclosure: () => import("@/demos/DisclosureDemo"),
   coyote: () => import("@/demos/CoyoteDemo"),
   inputbuffer: () => import("@/demos/InputBufferDemo"),
   spatial: () => import("@/demos/SpatialDemo"),

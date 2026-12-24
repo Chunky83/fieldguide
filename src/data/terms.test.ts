@@ -42,6 +42,7 @@ describe("specimen registry", () => {
       "rice-the-design": ["rice"],
       "empty-state": ["empty state"],
       affordance: ["affordance", "signifier"],
+      "progressive-disclosure": ["progressive disclosure"],
       "coyote-time": ["coyote time"],
       "input-buffering": ["input buffering"],
       "spatial-flow": ["spatial flow"],

@@ -372,6 +372,23 @@ const BY_HAND = {
     await stage.getByText("You found all 3 actions").waitFor();
   },
 
+  async "progressive-disclosure"({ stage, panel }) {
+    const rows = stage.getByTestId("disclosure-row");
+    const shows = (count) => until(async () => (await rows.count()) === count, `it does not show ${count} options`);
+    await shows(3);
+    const advanced = stage.getByRole("button", { name: /^Advanced/ });
+    await advanced.press("Enter");
+    await shows(10);
+    await advanced.click();
+    await shows(3);
+    await advanced.click();
+    await shows(10);
+    await panel.getByRole("radio", { name: "Too hidden" }).click();
+    await shows(1);
+    await panel.getByRole("radio", { name: "Simple first" }).click();
+    await shows(3);
+  },
+
   async "coyote-time"({ page, stage, panel }) {
     await panel.getByRole("radio", { name: "Full speed" }).click();
     await stage.getByTestId("coyote-jump").click();
