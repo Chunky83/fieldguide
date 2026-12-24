@@ -11,6 +11,7 @@ export const specimenOrder = [
   "rice-the-design",
   "affordance",
   "coyote-time",
+  "input-buffering",
   "spatial-flow",
   "sandbox",
   "shader",
@@ -192,6 +193,30 @@ const terms: Record<SpecimenId, TermSource> = {
     fromPost: true,
     demo: { renderer: "canvas-2d", module: "coyote" },
     status: "reviewed",
+  },
+  "input-buffering": {
+    id: "input-buffering",
+    name: "Input Buffering",
+    aliases: ["jump buffering", "input queue", "buffer window"],
+    category: "ux-flow",
+    tags: ["game feel", "timing", "forgiveness"],
+    meaning:
+      "A press that comes a moment too early still counts. The game remembers it for a short time and acts on it as soon as it can, such as a jump pressed just before landing.",
+    useWhen: [
+      "An action is only possible at an exact moment, such as landing or the end of an attack",
+      "Players say the controls eat their presses",
+    ],
+    avoidWhen: [
+      "The window is so long that an old press fires as a surprise",
+      "A press must never repeat by itself, such as paying or deleting",
+    ],
+    related: ["coyote-time", "affordance", "spring-physics"],
+    prompt: {
+      phrase: "add input buffering",
+      pairsWith: ["coyote-time"],
+    },
+    demo: { renderer: "canvas-2d", module: "inputbuffer" },
+    status: "draft",
   },
   "spatial-flow": {
     id: "spatial-flow",

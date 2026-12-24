@@ -28,6 +28,7 @@ const NOT_AT_REST = [
   "phong-attenuation orbit",
   "easing-curve duration",
   "easing-curve slow",
+  "input-buffering speed",
 ];
 
 function check(ok, message) {
@@ -342,6 +343,24 @@ const BY_HAND = {
     await page.waitForTimeout(450);
     await page.keyboard.press("Space");
     await stage.locator("[data-phase=running]").waitFor();
+  },
+
+  async "input-buffering"({ stage, panel }) {
+    const tally = stage.getByTestId("input-buffer-tally");
+    await panel.getByRole("radio", { name: "Full speed" }).click();
+    // A press can come after the one jump of a drop, so press until one is judged.
+    const presses = async (press, how) => {
+      const before = await tally.textContent();
+      await until(async () => {
+        await press();
+        return (await tally.textContent()) !== before;
+      }, `${how} never reaches the tally`);
+    };
+    await presses(() => stage.getByRole("button", { name: "Jump" }).click(), "the Jump button");
+    // A press still in the air would change the tally later, so let that drop land first.
+    await stage.locator("[data-phase=landed]").waitFor();
+    await stage.locator("[data-phase=falling]").waitFor();
+    await presses(() => stage.getByRole("application").press("w"), "the W key");
   },
 
   async "spatial-flow"({ page, stage, panel }) {

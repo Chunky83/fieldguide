@@ -41,6 +41,7 @@ describe("specimen registry", () => {
       "rice-the-design": ["rice"],
       affordance: ["affordance", "signifier"],
       "coyote-time": ["coyote time"],
+      "input-buffering": ["input buffering"],
       "spatial-flow": ["spatial flow"],
       sandbox: ["sandbox"],
       shader: ["shader", "vertex", "fragment"],
