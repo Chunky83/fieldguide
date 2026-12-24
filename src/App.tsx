@@ -35,15 +35,17 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
     if (followed.current || recovered.current) node?.focus({ preventScroll: true });
     followed.current = false;
     recovered.current = false;
-    const top = node?.getBoundingClientRect().top ?? 0;
-    if (!node || (top >= 0 && top < window.innerHeight / 2)) return;
+    if (!node) return;
+    node.scrollTop = 0;
+    const { top } = node.getBoundingClientRect();
+    if (top >= 0 && top < window.innerHeight / 2) return;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     node.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
   }, [selected, recovered]);
 
   return (
-    <div className="mx-auto flex min-h-svh max-w-[1280px] flex-col px-2 py-2 sm:px-4 sm:py-5 md:px-6">
-      <div className="flex flex-1 flex-col gap-4 rounded-2xl border border-[var(--fg-border)] bg-[var(--fg-surface)] p-3 sm:p-4 md:p-5">
+    <div className="mx-auto flex min-h-svh max-w-[1280px] flex-col px-2 py-2 sm:px-4 sm:py-5 md:px-6 shell:h-dvh">
+      <div className="flex flex-1 flex-col gap-4 rounded-2xl border border-[var(--fg-border)] bg-[var(--fg-surface)] p-3 sm:p-4 md:p-5 shell:min-h-0 shell:overflow-clip">
         <header className="flex flex-col gap-3">
           <div className="flex flex-wrap items-start gap-3">
             <div className="min-w-0 flex-1">
@@ -90,23 +92,34 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
           </SegmentedControl>
         </header>
 
-        <div className="grid flex-1 gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
+        <div className="grid flex-1 gap-4 lg:grid-cols-[240px_minmax(0,1fr)] shell:min-h-0 shell:grid-rows-[minmax(0,1fr)]">
           <SpecimenMenu items={shown} selectedId={selected.id} />
-          <main ref={detail} id="specimen-detail" tabIndex={-1} className="min-w-0 scroll-mt-4 outline-none">
-            {!found && requestedId ? (
-              <p className="mb-3 rounded-lg border border-[var(--fg-border)] bg-[var(--fg-subtle)] px-3 py-2 text-sm">
-                No specimen named {requestedId}. Showing {selected.name}.
-              </p>
-            ) : null}
-            <SpecimenDetail
-              entry={selected}
-              onNavigate={() => {
-                followed.current = true;
-                setQuery("");
-                setCategory("all");
-              }}
-            />
-          </main>
+          <div className="min-w-0 shell:@container shell:relative">
+            {/* The page scrolls from the header's rule to the frame's edge, and its bar lies in the frame's margin. */}
+            <main
+              ref={detail}
+              id="specimen-detail"
+              tabIndex={-1}
+              className="fg-scroll scroll-mt-4 outline-none shell:absolute shell:-top-4 shell:-right-5 shell:-bottom-5 shell:-left-1 shell:overflow-y-auto shell:pt-4 shell:pb-5 shell:pl-1"
+            >
+              {/* As wide as the column. The room to its right is the scroll bar's, and no padding may claim it. */}
+              <div className="shell:w-[100cqw]">
+                {!found && requestedId ? (
+                  <p className="mb-3 rounded-lg border border-[var(--fg-border)] bg-[var(--fg-subtle)] px-3 py-2 text-sm">
+                    No specimen named {requestedId}. Showing {selected.name}.
+                  </p>
+                ) : null}
+                <SpecimenDetail
+                  entry={selected}
+                  onNavigate={() => {
+                    followed.current = true;
+                    setQuery("");
+                    setCategory("all");
+                  }}
+                />
+              </div>
+            </main>
+          </div>
         </div>
       </div>
     </div>
@@ -138,8 +151,8 @@ function SpecimenMenu({ items, selectedId }: { items: TermEntry[]; selectedId: s
   return (
     <nav
       aria-label="Specimen list"
-      // The box takes its height from the list and stops at the window edge, so the two always match.
-      className="flex min-w-0 flex-col self-start rounded-lg border border-dashed border-[var(--fg-border-strong)] bg-[var(--fg-surface)] p-2 lg:sticky lg:top-4 lg:max-h-[max(20rem,calc(100dvh-12rem))]"
+      // The box takes its height from the list and stops at the frame's edge, so the two always match.
+      className="flex min-w-0 flex-col self-start rounded-lg border border-dashed border-[var(--fg-border-strong)] bg-[var(--fg-surface)] p-2 lg:sticky lg:top-4 lg:max-h-[max(20rem,calc(100dvh-12rem))] shell:max-h-full"
     >
       <ul
         ref={list}

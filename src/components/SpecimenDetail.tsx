@@ -1,5 +1,5 @@
 import { RotateCcw, Shuffle } from "lucide-react";
-import { Suspense, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ErrorNotice } from "@/components/ErrorNotice";
@@ -11,7 +11,6 @@ import { useSandboxState } from "@/components/sandbox/useSandbox";
 import { Button } from "@/components/ui/button";
 import { relatedSpecimens } from "@/data/catalog";
 import { DemoLoadError, demoFor, nextAttempt } from "@/demos/registry";
-import { promptMayFloat } from "@/lib/dock";
 import { CATEGORY_LABELS, type DemoRendererKind, type TermEntry } from "@/types/fieldguide";
 import { cn } from "cn";
 
@@ -86,57 +85,9 @@ export function SpecimenDetail({ entry, onNavigate }: SpecimenDetailProps) {
   );
 }
 
-// Tells whether the window is tall enough for the prompt to float below the demo's picture.
-function useFloatingPrompt() {
-  const stage = useRef<HTMLDivElement>(null);
-  const dock = useRef<HTMLDivElement>(null);
-  const [floats, setFloats] = useState(false);
-
-  useLayoutEffect(() => {
-    const [box, prompt] = [stage.current, dock.current];
-    if (!box || !prompt) return;
-    let demo: Element | null = null;
-    const measure = () => {
-      if (box.firstElementChild !== demo) {
-        if (demo) sizes.unobserve(demo);
-        demo = box.firstElementChild;
-        if (demo) sizes.observe(demo);
-      }
-      // A demo starts with its picture.
-      const picture = demo?.firstElementChild ?? demo;
-      if (!picture) return;
-      // A demo that failed shows a message with buttons, and the prompt must not cover those.
-      if (demo?.matches("[role=alert]")) return setFloats(false);
-      const { bottom, height } = picture.getBoundingClientRect();
-      setFloats(
-        promptMayFloat({
-          pictureBottom: bottom + window.scrollY,
-          pictureHeight: height,
-          promptHeight: prompt.offsetHeight,
-          windowHeight: window.innerHeight,
-        }),
-      );
-    };
-    // Not the prompt: it grows and shrinks while you work the controls, and must not jump then.
-    const sizes = new ResizeObserver(measure);
-    sizes.observe(box);
-    const swaps = new MutationObserver(measure);
-    swaps.observe(box, { childList: true });
-    window.addEventListener("resize", measure);
-    measure();
-    return () => {
-      sizes.disconnect();
-      swaps.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, []);
-
-  return { stage, dock, floats };
-}
-
 function Workbench({ entry }: { entry: TermEntry }) {
   const { definition, shuffle, reset, resets } = useSandboxState();
-  const { stage, dock, floats } = useFloatingPrompt();
+  const stage = useRef<HTMLDivElement>(null);
   // A new page, a retry and a reset are each a new attempt to show the demo.
   const [attempt, setAttempt] = useState(nextAttempt);
   const Demo = demoFor(entry.demo.module, `${attempt}.${resets}`);
@@ -205,18 +156,10 @@ function Workbench({ entry }: { entry: TermEntry }) {
             </ErrorBoundary>
           </div>
           <div
-            ref={dock}
             data-testid="dock"
-            data-floats={floats ? "" : undefined}
-            className={cn(
-              "order-3 min-w-0",
-              // Keeps the prompt in sight while you work the controls, in windows tall enough for both.
-              wide ? "md:order-2" : "fg-dock z-10 md:data-floats:sticky md:data-floats:bottom-0",
-            )}
+            className={cn("order-3 min-w-0 border-t border-[var(--fg-border)] bg-[var(--fg-surface)] p-4", wide && "md:order-2")}
           >
-            <div className="h-full border-t border-[var(--fg-border)] bg-[var(--fg-surface)] p-4 transition-shadow">
-              <PromptRecipeCard recipe={entry.prompt} />
-            </div>
+            <PromptRecipeCard recipe={entry.prompt} />
           </div>
         </div>
         <div
