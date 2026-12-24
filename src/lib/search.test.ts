@@ -7,8 +7,8 @@ describe("search and filter", () => {
 
   it("filters by category", () => {
     const shaders = filterSpecimens(specimens, { query: "", category: "shaders" });
-    expect(shaders.length).toBe(8);
-    expect(shaders.every((item) => item.category === "shaders")).toBe(true);
+    expect(shaders.length).toBeGreaterThan(0);
+    expect(shaders).toEqual(specimens.filter((item) => item.category === "shaders"));
   });
 
   it("finds coyote time by alias and meaning", () => {
