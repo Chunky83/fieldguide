@@ -28,6 +28,8 @@ export default function SquashDemo() {
   useAnimationFrame((_, delta) => {
     if (!playing) return;
     setClock((clock) => {
+      // A frame that was already on its way arrives after the clock has stopped.
+      if (clock.mode !== "loop" && clock.mode !== "once") return clock;
       const next = clock.at + delta / (seconds * 1000);
       if (clock.mode === "once" && next >= 1) return { mode: "rest", at: 0 };
       return { mode: clock.mode, at: next % 1 };
