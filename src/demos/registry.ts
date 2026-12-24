@@ -10,6 +10,7 @@ export const demoModules: Record<string, DemoFile> = {
   skeleton: () => import("@/demos/SkeletonDemo"),
   ninepatch: () => import("@/demos/NinePatchDemo"),
   rice: () => import("@/demos/RiceDemo"),
+  emptystate: () => import("@/demos/EmptyStateDemo"),
   affordance: () => import("@/demos/AffordanceDemo"),
   coyote: () => import("@/demos/CoyoteDemo"),
   inputbuffer: () => import("@/demos/InputBufferDemo"),

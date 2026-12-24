@@ -329,6 +329,37 @@ const BY_HAND = {
     await until(async () => (await prompt()).includes("#f472b6"), "the terminal does not restyle");
   },
 
+  async "empty-state"({ page, stage, panel }) {
+    const start = stage.getByRole("button", { name: "New project" });
+    const list = stage.getByRole("list", { name: "Projects" });
+    const over = stage.getByRole("button", { name: "Start over" });
+    await start.click();
+    await list.getByText("Untitled project").waitFor();
+    await over.click();
+    await list.waitFor({ state: "detached" });
+    // The button that was pressed goes away each time, so the keyboard has to be handed on.
+    await start.press("Enter");
+    await list.waitFor();
+    check(await over.evaluate((node) => node === document.activeElement), "Start over does not get the focus");
+    await page.keyboard.press("Enter");
+    await list.waitFor({ state: "detached" });
+    check(await start.evaluate((node) => node === document.activeElement), "the main button does not get the focus");
+
+    await start.click();
+    await list.waitFor();
+    await panel.getByRole("radio", { name: "No results" }).click();
+    const clear = stage.getByRole("button", { name: "Clear filters" });
+    await clear.waitFor();
+    // Settings that return to what they were must not bring the filled list back.
+    await panel.getByRole("radio", { name: "First use" }).click();
+    await start.waitFor();
+    await panel.getByRole("radio", { name: "No results" }).click();
+    await stage.getByText("Active only").waitFor();
+    await clear.click();
+    await list.getByText("Website redesign").waitFor();
+    check((await stage.getByText(/^(zebra|Active only)$/).count()) === 0, "Clear filters leaves a filter on");
+  },
+
   async affordance({ page, stage }) {
     const save = stage.getByTestId("affordance-save");
     await save.hover();

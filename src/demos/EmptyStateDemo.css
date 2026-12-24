@@ -1,0 +1,12 @@
+@media (prefers-reduced-motion: no-preference) {
+  .empty-arrives {
+    animation: empty-arrives 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@keyframes empty-arrives {
+  from {
+    opacity: 0.3;
+    translate: 0 6px;
+  }
+}

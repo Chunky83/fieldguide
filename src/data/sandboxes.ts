@@ -4,6 +4,7 @@ import { fillNames } from "@/lib/brutal";
 import { hslToHex } from "@/lib/color";
 import { describeEasing } from "@/lib/easing";
 import { INKS, screenAngles } from "@/lib/halftone";
+import { EMPTY_CAUSES, EMPTY_TONES, emptyPrompt, shuffleEmpty } from "@/lib/emptyState";
 import { describeMaterial } from "@/lib/material";
 import { MESH_HOME, placeName } from "@/lib/meshGradient";
 import { shades } from "@/lib/neumorph";
@@ -234,6 +235,24 @@ export const sandboxes = {
       const weakest = weakestColor(v);
       return live`Rice the terminal UI: a cohesive palette with ${t.bg} background, ${t.fg} text, ${t.accent} accent, ${t.ok} for success and ${t.warn} for warnings, ${v.border.toLowerCase()} box-drawing borders, ${v.status ? "a segmented status line" : "no status line"} and a “${v.symbol || "$"}” prompt symbol instead of default ANSI colors.${weakest.ratio >= 4.5 ? "" : live` ${`Raise the ${weakest.name} color to at least 4.5 to 1 against the background.`}`}`;
     },
+  }),
+
+  "empty-state": sandbox({
+    params: {
+      cause: choice("Why it is empty", EMPTY_CAUSES, "First use"),
+      art: toggle("Illustration", true),
+      explain: toggle("Explanation", true),
+      action: toggle("Action button", true, { hint: "All done has none: there is nothing to do." }),
+      tone: choice("Voice", EMPTY_TONES, "Plain"),
+    },
+    presets: {
+      Helpful: { cause: "First use", art: true, explain: true, action: true, tone: "Plain" },
+      Bare: { art: false, explain: false, action: false, tone: "Plain" },
+      "Empty search": { cause: "No results", art: true, explain: true, action: true, tone: "Plain" },
+      "Caught up": { cause: "All done", art: true, explain: true, action: true, tone: "Friendly" },
+    },
+    shuffle: shuffleEmpty,
+    prompt: (v) => emptyPrompt(v),
   }),
 
   affordance: sandbox({

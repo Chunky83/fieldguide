@@ -40,6 +40,7 @@ describe("specimen registry", () => {
       "skeleton-screen": ["skeleton"],
       "nine-patch": ["nine-patch"],
       "rice-the-design": ["rice"],
+      "empty-state": ["empty state"],
       affordance: ["affordance", "signifier"],
       "coyote-time": ["coyote time"],
       "input-buffering": ["input buffering"],
