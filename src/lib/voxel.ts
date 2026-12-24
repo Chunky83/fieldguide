@@ -8,7 +8,7 @@ import {
   Vector2,
   type BufferGeometry,
 } from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 // The grid is a cube this wide around the origin, whatever its number of cells.
 export const SPAN = 3.2;
