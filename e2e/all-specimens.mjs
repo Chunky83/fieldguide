@@ -266,6 +266,8 @@ function landInShader({ count, octaves, scale, height }) {
 
 async function turnTheView({ page, picture, redraws }) {
   await redraws(() => drag(page, picture, 90, 20));
+  // Short and straight up, which from a finger would be the start of a scroll.
+  await redraws(() => drag(page, picture, 0, -26));
   await redraws(() => page.getByRole("application").press("ArrowLeft"));
 }
 
@@ -388,9 +390,13 @@ const BY_HAND = {
   "fresnel-shader": turnTheView,
 
   async dithering({ page, picture, redraws }) {
+    const home = await still(picture);
     const box = await picture.boundingBox();
     await redraws(() => page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.7));
     await redraws(() => page.getByRole("application").press("ArrowLeft"));
+    await page.getByRole("button", { name: "Reset" }).click();
+    const moved = "Reset leaves the light where it was moved to";
+    await until(async () => looksSame(await still(picture), home), moved);
   },
 
   "pbr-material": turnTheView,
@@ -539,6 +545,96 @@ async function workShell(_, page) {
   return "search, history, copy, theme";
 }
 
+// What a phone does to a 3D picture: a finger on it, and graphics that go away in the background.
+// One page stands for all of them, because every 3D page draws on the same stage.
+async function workPhone(_, page) {
+  const { picture, redraws } = await open(page, "pbr-material", "no-preference");
+  const home = await still(picture);
+  const screen = await page.context().newCDPSession(page);
+  const touch = (type, ...fingers) =>
+    screen.send("Input.dispatchTouchEvent", { type, touchPoints: fingers.map(([x, y], id) => ({ x, y, id })) });
+  // One finger's stroke over the picture. With a thumb, a second finger rests on the text below it.
+  async function swipe(right, down, wobble = [], thumb = false) {
+    await picture.evaluate((canvas) => canvas.scrollIntoView({ block: "center" }));
+    const box = await picture.boundingBox();
+    const x = Math.round(box.x + box.width / 3);
+    const y = Math.round(box.y + box.height / 2);
+    const resting = thumb ? [[x, Math.round(box.y + box.height + 40)]] : [];
+    const moves = Array.from({ length: 12 }, (_, step) => [(right * (step + 1)) / 12, (down * (step + 1)) / 12]);
+    await touch("touchStart", [x, y]);
+    for (const [beside, below] of resting) {
+      const plain = ([left, top]) => !document.elementFromPoint(left, top).closest("[role=application], button, a");
+      check(await page.evaluate(plain, [beside, below]), "the second finger has no plain text to rest on");
+      await touch("touchStart", [x, y], [beside, below]);
+    }
+    for (const [across, along] of [...wobble, ...moves]) {
+      await touch("touchMove", [x + Math.round(across), y + Math.round(along)], ...resting);
+      await page.waitForTimeout(16);
+    }
+    await touch("touchEnd");
+  }
+
+  const top = () => page.evaluate(() => window.scrollY);
+  await swipe(0, 0);
+  const from = await top();
+  for (const [name, way] of [["up", -1], ["down", 1]]) {
+    // A finger lands with a wobble, and here it leans the wrong way both times.
+    await swipe(0, 150 * way, [[2, way], [3, 2 * way]]);
+    const moved = async () => ((await top()) - from) * -way > 80;
+    await until(moved, `a finger moving ${name} over the picture does not scroll the page`);
+    check(await looksSame(await still(picture), home), "a finger scrolling past the picture turns it on the way");
+  }
+
+  // Sideways the picture is the finger's, from a stroke too short to be taken for anything else.
+  await redraws(() => swipe(-28, 0));
+  await redraws(() => swipe(28, 0));
+  await redraws(() => swipe(140, 0, [[1, 2], [2, 3]]));
+  // No browser scrolls under two fingers, so here the stroke that looks like a scroll is none.
+  await redraws(() => swipe(0, -100, [], true));
+  await page.getByRole("button", { name: "Reset" }).click();
+  await until(async () => looksSame(await still(picture), home), "Reset right after a turn leaves the view turned");
+
+  await picture.evaluate(async (canvas) => {
+    const graphics = canvas.getContext("webgl2").getExtension("WEBGL_lose_context");
+    graphics.loseContext();
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    graphics.restoreContext();
+  });
+  await until(async () => {
+    // The stage swaps its canvas for a new one, so a look can land on the one that is leaving.
+    const now = await still(picture).catch(() => null);
+    return now !== null && looksSame(now, home);
+  }, "the picture stays empty after its graphics come back");
+  return "finger, reset, lost graphics";
+}
+
+// A browser keeps only so many graphics contexts alive, and says so in the console when a page
+// goes over. Every 3D page makes one, so this walks through all pages inside one page load.
+async function workWalk(_, page) {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, "wireframe", "no-preference");
+  const links = page.getByRole("navigation", { name: "Specimen list" }).getByRole("link");
+  const count = await links.count();
+  let pictures = 0;
+  for (let visit = 0; visit < count * 3; visit++) {
+    const link = links.nth(visit % count);
+    // The page that is leaving has a picture too, so the wait is for a stage that was not there.
+    const old = (await link.getAttribute("aria-current")) ? null : await page.$("[data-testid=stage]");
+    await link.click();
+    const drawn = await page.waitForFunction((old) => {
+      const stage = document.querySelector("[data-testid=stage]");
+      if (stage === old) return null;
+      if (!stage?.querySelector("canvas, svg, button") || /Loading the demo/.test(stage.textContent)) return null;
+      // Three.js signs its canvas once it has its context. The coyote page has a plain 2D canvas.
+      const canvas = stage.querySelector("canvas:not([data-testid])");
+      return !canvas || canvas.dataset.engine ? { threes: canvas ? 1 : 0 } : null;
+    }, old);
+    pictures += (await drawn.jsonValue()).threes;
+  }
+  check(pictures >= 24, `only ${pictures} 3D pictures were drawn, too few to use the contexts up`);
+  return `${count * 3} pages in one load, ${pictures} 3D pictures`;
+}
+
 // A demo whose code does not arrive. The page has to say so, keep its buttons in reach, leave the
 // keyboard with whoever uses it, and draw the demo once the code is there.
 async function workLostDemo(_, page) {
@@ -656,8 +752,8 @@ workLostDemo.expects = (text, from) =>
   /\/BentoDemo[-.]/.test(text.startsWith("Failed to load resource") ? from : text);
 
 // One window each. Tabs that share a window take turns being drawn, which makes them slow.
-async function openWindow(browser) {
-  const context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
+async function openWindow(browser, options = {}) {
+  const context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"], ...options });
   context.setDefaultTimeout(10_000);
   // The app has to work without the rest of the web. A request that fails ends up in the console.
   await context.route(({ origin }) => origin !== new URL(BASE).origin, (route) => route.abort());
@@ -694,7 +790,9 @@ const windows = await Promise.all(Array.from({ length: WINDOWS }, () => openWind
 const started = Date.now();
 const jobs = [
   ["the app itself", workShell],
+  ["a 3D picture on a phone", workPhone, { viewport: PHONE, hasTouch: true }],
   ["a demo that does not load", workLostDemo],
+  ["every page in one load", workWalk],
   ...(await findTerms(windows[0])).map((id) => [id, workTerm]),
 ];
 const queue = ONLY ? jobs.filter(([id]) => ONLY.includes(id)) : [...jobs];
@@ -702,8 +800,8 @@ let failures = 0;
 
 async function runJobs(context) {
   for (let job = queue.shift(); job; job = queue.shift()) {
-    const [id, work] = job;
-    const page = await context.newPage();
+    const [id, work, own] = job;
+    const page = await (own ? await openWindow(browser, own) : context).newPage();
     const complaints = [];
     page.on("console", (message) => {
       if (!["error", "warning"].includes(message.type())) return;
@@ -724,7 +822,7 @@ async function runJobs(context) {
       await page.screenshot({ path: shot }).catch(() => {});
       console.error(`FAIL  ${id}: ${error.message.split("\n")[0]}\n      ${shot}`);
     }
-    await page.close();
+    await (own ? page.context() : page).close();
   }
 }
 

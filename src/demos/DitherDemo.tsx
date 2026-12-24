@@ -43,10 +43,18 @@ function Picture({ light }: { light: { x: number; y: number } }) {
   );
 }
 
+const HOME = { x: 0.34, y: 0.78 };
+
 export default function DitherDemo() {
-  const { values } = useSandbox("dithering");
+  const { values, resets } = useSandbox("dithering");
   const { levels, ink, mode } = values;
-  const [light, setLight] = useState({ x: 0.34, y: 0.78 });
+  const [light, setLight] = useState(HOME);
+  const [seen, setSeen] = useState(resets);
+  // This page has no camera to send home on Reset. What it keeps for itself is the light.
+  if (seen !== resets) {
+    setSeen(resets);
+    setLight(HOME);
+  }
 
   function follow(event: PointerEvent<HTMLDivElement>) {
     const box = event.currentTarget.getBoundingClientRect();

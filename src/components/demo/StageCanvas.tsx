@@ -4,9 +4,11 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   type ComponentProps,
   type ComponentRef,
   type KeyboardEvent,
+  type PointerEvent,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -44,6 +46,10 @@ const TURNS: Record<string, [azimuth: number, polar: number]> = {
   ArrowDown: [0, 0.2],
 };
 
+// How far a finger has to go before its direction means something, in pixels. Chrome reads a stroke
+// at 15 to decide whether it scrolls, and a reading made any sooner can come out the other way.
+const WOBBLE = 16;
+
 export function StageCanvas({
   children,
   label,
@@ -62,9 +68,18 @@ export function StageCanvas({
   const webgl = useMemo(() => detectWebGL(), []);
   const ownRef = useRef<OrbitHandle>(null);
   const controls = orbitRef ?? ownRef;
+  const [restores, setRestores] = useState(0);
+  const finger = useRef<{ id: number; x: number; y: number; scrolls?: boolean }>(null);
 
   useEffect(() => {
-    if (resets > 0) controls.current?.reset();
+    const view = controls.current;
+    if (resets === 0 || !view) return;
+    // A view that was just dragged still coasts. Left alone, it would coast on from home.
+    const coasts = view.enableDamping;
+    view.enableDamping = false;
+    view.update();
+    view.enableDamping = coasts;
+    view.reset();
   }, [resets, controls]);
 
   if (!webgl) return <WebGLFallback />;
@@ -78,6 +93,28 @@ export function StageCanvas({
     if (step[1]) view.setPolarAngle(view.getPolarAngle() + step[1]);
   }
 
+  function touch(event: PointerEvent) {
+    const first = event.pointerType === "touch" && event.isPrimary;
+    finger.current = first ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
+  }
+
+  // A finger that sets off up or down is scrolling past. The browser takes that stroke over a
+  // moment later, and what it lets through until then would turn the picture on every pass.
+  function stroke(event: PointerEvent) {
+    const from = finger.current;
+    if (from?.id !== event.pointerId || from.scrolls === false) return;
+    const across = Math.abs(event.clientX - from.x);
+    const along = Math.abs(event.clientY - from.y);
+    const far = Math.hypot(across, along);
+    if (from.scrolls === undefined) {
+      if (far >= WOBBLE) from.scrolls = along >= across;
+    } else if (far >= 2 * WOBBLE) {
+      // Still arriving this far out, the stroke was not taken over, whatever it looked like.
+      from.scrolls = false;
+    }
+    if (from.scrolls !== false) event.stopPropagation();
+  }
+
   return (
     <div
       role="application"
@@ -86,20 +123,36 @@ export function StageCanvas({
       tabIndex={0}
       onKeyDown={orbit ? turn : undefined}
       className={cn(
-        "fg-stage relative h-80 outline-none focus-visible:ring-3 focus-visible:ring-ring/60 [&_canvas]:touch-pan-y!",
+        // The orbit controls switch touch off on a box around the canvas. A finger moving up or down
+        // has to scroll the page all the same, because on a phone the picture fills half the screen.
+        "fg-stage relative h-80 outline-none focus-visible:ring-3 focus-visible:ring-ring/60 [&_*]:touch-pan-y!",
         orbit && "cursor-grab active:cursor-grabbing",
         className,
       )}
       style={{ background }}
       {...props}
+      onPointerDownCapture={touch}
+      onPointerMoveCapture={stroke}
     >
       <Canvas
+        key={restores}
         dpr={[1, 2]}
         frameloop={animated ? "always" : "demand"}
         orthographic={orthographic}
         shadows={shadows && "percentage"}
         camera={camera}
         gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
+        // A phone takes the graphics away from a page it puts in the background. What it gives
+        // back is empty, so the picture is built again from the start.
+        onCreated={({ gl }) =>
+          gl.domElement.addEventListener("webglcontextrestored", () => {
+            // The old picture's parts can no longer be freed one by one, so they go as a whole. Its
+            // canvas does the same once more as it leaves, and a second time only fills the console.
+            gl.forceContextLoss();
+            gl.forceContextLoss = () => undefined;
+            setRestores((count) => count + 1);
+          })
+        }
       >
         <color attach="background" args={[background]} />
         {children}
@@ -130,10 +183,10 @@ function Orbit({ controls, ...props }: OrbitControlsProps & { controls: RefObjec
 function WebGLFallback() {
   return (
     <div role="status" className="fg-stage flex min-h-80 flex-col justify-center gap-1.5 p-6">
-      <p className="text-lg font-semibold text-white">This demo needs WebGL</p>
+      <p className="text-lg font-semibold text-white">This demo needs WebGL 2</p>
       <p className="max-w-prose text-sm leading-6 text-zinc-300">
-        Your browser has it turned off, so the picture can’t be drawn. The controls and the prompt
-        still work together.
+        This browser doesn’t have it, or has it turned off, so the picture can’t be drawn. The
+        controls and the prompt still work together.
       </p>
     </div>
   );

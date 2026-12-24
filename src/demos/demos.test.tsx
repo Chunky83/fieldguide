@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { detectWebGL } from "@/lib/webgl";
 import { fbm } from "@/shaders/fbm";
 import { phong } from "@/shaders/phong";
 import { toon } from "@/shaders/toon";
@@ -59,6 +60,31 @@ describe("stages that change the prompt", () => {
     const page = await openPage("isometric");
     expect(page.stage.getByRole("status")).toHaveTextContent("This demo needs WebGL");
     expect(page.panel.getByRole("slider", { name: "Floor height" })).toBeInTheDocument();
+  });
+
+  it("low poly: a browser with only the first WebGL gets that message too, not a broken picture", async () => {
+    const older = vi
+      .spyOn(HTMLCanvasElement.prototype, "getContext")
+      .mockImplementation(((kind: string) => (kind === "webgl2" ? null : { getExtension: () => null })) as never);
+    try {
+      const page = await openPage("low-poly");
+      expect(page.stage.getByRole("status")).toHaveTextContent("This demo needs WebGL 2");
+    } finally {
+      older.mockRestore();
+    }
+  });
+
+  it("gives back the graphics context it made only to ask for WebGL 2", () => {
+    const loseContext = vi.fn();
+    const asked = vi
+      .spyOn(HTMLCanvasElement.prototype, "getContext")
+      .mockImplementation((() => ({ getExtension: () => ({ loseContext }) })) as never);
+    try {
+      expect(detectWebGL()).toBe(true);
+      expect(loseContext).toHaveBeenCalledTimes(1);
+    } finally {
+      asked.mockRestore();
+    }
   });
 
   it("easing: arrow keys on a handle bend the curve", async () => {
