@@ -37,6 +37,9 @@ const CARDS = {
     pose: (page) => drag(page, page.getByTestId("ninepatch-handle"), 30, 60),
   },
   "rice-the-design": { crop: [12, 12, 322] },
+  "type-scale": { window: DESKTOP, crop: [17, 78, 408] },
+  "skeleton-screen": { crop: [29, 136, 288] },
+  "empty-state": { crop: [12, 90, 322] },
   affordance: {
     crop: [22, 66, 180],
     async pose(page) {
@@ -77,6 +80,8 @@ const CARDS = {
     },
   },
   "easing-curve": { crop: [32, 80, 264] },
+  "squash-and-stretch": { crop: [13, 150, 320] },
+  parallax: { crop: [59, 12, 228] },
 };
 
 // What happens on a page of the tour while its picture is taken. A `film` returns its best frame, for

@@ -239,7 +239,7 @@ No bounce either, but now it crawls. It takes as long as the one that wobbles.
 ## Find it by its look
 
 <!-- index: npm run readme writes this part -->
-23 terms in 6 categories. Point at a picture to read what it means. Once you have [started the app](#start-it), a click opens its page.
+41 terms in 6 categories. Point at a picture to read what it means. Once you have [started the app](#start-it), a click opens its page.
 
 ### UI
 
@@ -250,6 +250,9 @@ How a screen is laid out, and what the eye finds first.
 <a href="http://127.0.0.1:4173/t/bento-grid" title="A modular layout of rounded tiles in mixed sizes, each holding one idea, packed tightly like a bento box."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/bento-grid-dark.webp"><img src="docs/readme/index/bento-grid-light.webp" width="144" alt="Bento Grid"></picture></a>
 <a href="http://127.0.0.1:4173/t/nine-patch" title="Slice an image into nine regions so the corners stay fixed while the edges and center stretch."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/nine-patch-dark.webp"><img src="docs/readme/index/nine-patch-light.webp" width="144" alt="Nine-patch"></picture></a>
 <a href="http://127.0.0.1:4173/t/rice-the-design" title="Customize an interface until it feels distinctive and personal, borrowed from Linux ricing."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/rice-the-design-dark.webp"><img src="docs/readme/index/rice-the-design-light.webp" width="144" alt="Rice the Design"></picture></a>
+<a href="http://127.0.0.1:4173/t/type-scale" title="A short list of font sizes that grow from one base size by one ratio."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/type-scale-dark.webp"><img src="docs/readme/index/type-scale-light.webp" width="144" alt="Type Scale"></picture></a>
+<a href="http://127.0.0.1:4173/t/skeleton-screen" title="Gray shapes in the layout of the content, shown while it loads."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/skeleton-screen-dark.webp"><img src="docs/readme/index/skeleton-screen-light.webp" width="144" alt="Skeleton Screen"></picture></a>
+<a href="http://127.0.0.1:4173/t/empty-state" title="What a screen shows when it has nothing to list."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/empty-state-dark.webp"><img src="docs/readme/index/empty-state-light.webp" width="144" alt="Empty State"></picture></a>
 
 ### UX & Flow
 
@@ -259,6 +262,9 @@ How an interface feels to use.
 <a href="http://127.0.0.1:4173/t/coyote-time" title="Coyote time is a short grace window after a jump input stops being valid, so a late press still counts."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/coyote-time-dark.webp"><img src="docs/readme/index/coyote-time-light.webp" width="144" alt="Coyote Time"></picture></a>
 <a href="http://127.0.0.1:4173/t/spatial-flow" title="Navigation that keeps people oriented by moving screens through consistent space."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/spatial-flow-dark.webp"><img src="docs/readme/index/spatial-flow-light.webp" width="144" alt="Spatial Flow"></picture></a>
 <a href="http://127.0.0.1:4173/t/sandbox" title="A contained copy of the real thing."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/sandbox-dark.webp"><img src="docs/readme/index/sandbox-light.webp" width="144" alt="Sandbox"></picture></a>
+<a href="http://127.0.0.1:4173/t/input-buffering" title="A press that comes a moment too early still counts."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/input-buffering-dark.webp"><img src="docs/readme/index/input-buffering-light.webp" width="144" alt="Input Buffering"></picture></a>
+<a href="http://127.0.0.1:4173/t/optimistic-ui" title="The interface shows the result of an action at once, before the server has answered."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/optimistic-ui-dark.webp"><img src="docs/readme/index/optimistic-ui-light.webp" width="144" alt="Optimistic UI"></picture></a>
+<a href="http://127.0.0.1:4173/t/progressive-disclosure" title="Show the few options most people need first, and keep the rest one step away."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/progressive-disclosure-dark.webp"><img src="docs/readme/index/progressive-disclosure-light.webp" width="144" alt="Progressive Disclosure"></picture></a>
 
 ### Shaders
 
@@ -268,6 +274,9 @@ Small programs that decide the color of every pixel.
 <a href="http://127.0.0.1:4173/t/fresnel-shader" title="Surfaces look brighter or more reflective at glancing angles."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/fresnel-shader-dark.webp"><img src="docs/readme/index/fresnel-shader-light.webp" width="144" alt="Fresnel Shader"></picture></a>
 <a href="http://127.0.0.1:4173/t/dithering" title="Trade color depth for a pattern of dots so a small palette reads as a smooth gradient."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/dithering-dark.webp"><img src="docs/readme/index/dithering-light.webp" width="144" alt="Dithering"></picture></a>
 <a href="http://127.0.0.1:4173/t/pbr-material" title="Physically based rendering describes a surface by measurable properties like base color, roughness and metalness, so it looks right under any light."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/pbr-material-dark.webp"><img src="docs/readme/index/pbr-material-light.webp" width="144" alt="PBR Material"></picture></a>
+<a href="http://127.0.0.1:4173/t/normal-mapping" title="A texture that stores a direction for every pixel, so light reacts as if the surface had dents and ridges."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/normal-mapping-dark.webp"><img src="docs/readme/index/normal-mapping-light.webp" width="144" alt="Normal Mapping"></picture></a>
+<a href="http://127.0.0.1:4173/t/ambient-occlusion" title="Darkens creases, corners and contact points, because nearby surfaces block part of the surrounding light there."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/ambient-occlusion-dark.webp"><img src="docs/readme/index/ambient-occlusion-light.webp" width="144" alt="Ambient Occlusion"></picture></a>
+<a href="http://127.0.0.1:4173/t/bloom" title="Bright parts of the picture spill a soft glow over what is around them, the way a camera lens or the eye does with strong light."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/bloom-dark.webp"><img src="docs/readme/index/bloom-light.webp" width="144" alt="Bloom"></picture></a>
 <a href="http://127.0.0.1:4173/t/fbm-terrain" title="Layer several octaves of smooth value noise, each at a higher frequency and lower amplitude, to build natural looking height."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/fbm-terrain-dark.webp"><img src="docs/readme/index/fbm-terrain-light.webp" width="144" alt="fBm Terrain"></picture></a>
 <a href="http://127.0.0.1:4173/t/toon-cel-shading" title="Quantize the lighting into a few flat shades so a 3D surface reads like a cartoon cel."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/toon-cel-shading-dark.webp"><img src="docs/readme/index/toon-cel-shading-light.webp" width="144" alt="Toon / Cel Shading"></picture></a>
 <a href="http://127.0.0.1:4173/t/phong-attenuation" title="Classic ambient plus diffuse plus specular lighting, all multiplied by a distance falloff."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/phong-attenuation-dark.webp"><img src="docs/readme/index/phong-attenuation-light.webp" width="144" alt="Phong + Attenuation"></picture></a>
@@ -279,6 +288,9 @@ Ways to dress an interface.
 
 <a href="http://127.0.0.1:4173/t/glassmorphism" title="Frosted translucent panels that blur what sits behind them, with a thin light border."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/glassmorphism-dark.webp"><img src="docs/readme/index/glassmorphism-light.webp" width="144" alt="Glassmorphism"></picture></a>
 <a href="http://127.0.0.1:4173/t/skeuomorphism" title="Digital controls that imitate real objects with texture, highlights and shadows."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/skeuomorphism-dark.webp"><img src="docs/readme/index/skeuomorphism-light.webp" width="144" alt="Skeuomorphism"></picture></a>
+<a href="http://127.0.0.1:4173/t/neumorphism" title="Soft UI: controls look pushed out of the background or pressed into it."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/neumorphism-dark.webp"><img src="docs/readme/index/neumorphism-light.webp" width="144" alt="Neumorphism"></picture></a>
+<a href="http://127.0.0.1:4173/t/neo-brutalism" title="Thick black outlines, flat loud colors and hard shadows with no blur."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/neo-brutalism-dark.webp"><img src="docs/readme/index/neo-brutalism-light.webp" width="144" alt="Neo-brutalism"></picture></a>
+<a href="http://127.0.0.1:4173/t/mesh-gradient" title="Several colors placed at points on a surface and blended smoothly in every direction."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/mesh-gradient-dark.webp"><img src="docs/readme/index/mesh-gradient-light.webp" width="144" alt="Mesh Gradient"></picture></a>
 
 ### Art Styles
 
@@ -286,6 +298,9 @@ Ways to draw a world.
 
 <a href="http://127.0.0.1:4173/t/isometric" title="Isometric projection shows 3D objects with an orthographic camera and 30 degree axes, so parallel lines stay parallel and size does not change with distance."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/isometric-dark.webp"><img src="docs/readme/index/isometric-light.webp" width="144" alt="Isometric"></picture></a>
 <a href="http://127.0.0.1:4173/t/low-poly" title="Illustration or 3D built from a small number of flat shaded triangles."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/low-poly-dark.webp"><img src="docs/readme/index/low-poly-light.webp" width="144" alt="Low Poly"></picture></a>
+<a href="http://127.0.0.1:4173/t/voxel" title="A model built from small cubes on a 3D grid, the way pixel art is built from squares."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/voxel-dark.webp"><img src="docs/readme/index/voxel-light.webp" width="144" alt="Voxel"></picture></a>
+<a href="http://127.0.0.1:4173/t/pixel-art" title="Pictures built from few, visible pixels and a short list of colors."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/pixel-art-dark.webp"><img src="docs/readme/index/pixel-art-light.webp" width="144" alt="Pixel Art"></picture></a>
+<a href="http://127.0.0.1:4173/t/halftone" title="Shades made from dots of one ink that grow and shrink on a fixed grid, the way newspapers and comics print pictures."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/halftone-dark.webp"><img src="docs/readme/index/halftone-light.webp" width="144" alt="Halftone"></picture></a>
 
 ### Motion
 
@@ -293,9 +308,12 @@ How things get from one place to another.
 
 <a href="http://127.0.0.1:4173/t/spring-physics" title="Animation driven by a simulated spring, set by stiffness and damping instead of a fixed duration."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/spring-physics-dark.webp"><img src="docs/readme/index/spring-physics-light.webp" width="144" alt="Spring Physics"></picture></a>
 <a href="http://127.0.0.1:4173/t/easing-curve" title="A curve that describes how an animation's speed changes over time."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/easing-curve-dark.webp"><img src="docs/readme/index/easing-curve-light.webp" width="144" alt="Easing Curve"></picture></a>
+<a href="http://127.0.0.1:4173/t/stagger" title="Items animate one after another, or in waves, instead of all at once."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/stagger-dark.webp"><img src="docs/readme/index/stagger-light.webp" width="144" alt="Stagger"></picture></a>
+<a href="http://127.0.0.1:4173/t/squash-and-stretch" title="A moving shape stretches along its path when it is fast and squashes flat when it hits something, which makes it feel soft and alive instead of stiff."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/squash-and-stretch-dark.webp"><img src="docs/readme/index/squash-and-stretch-light.webp" width="144" alt="Squash and Stretch"></picture></a>
+<a href="http://127.0.0.1:4173/t/parallax" title="Layers that are meant to be near move further than layers that are far when the view moves."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/parallax-dark.webp"><img src="docs/readme/index/parallax-light.webp" width="144" alt="Parallax"></picture></a>
 
 <details>
-<summary><b>All 23 in words, each with a prompt to copy</b></summary>
+<summary><b>All 41 in words, each with a prompt to copy</b></summary>
 <br>
 
 <details>
@@ -368,6 +386,52 @@ segmented status line and a “❯” prompt symbol instead of default ANSI colo
 </details>
 
 <details>
+<summary>Type Scale</summary>
+<br>
+
+A short list of font sizes that grow from one base size by one ratio. Every heading and label takes a step from the list, so the sizes look related instead of picked one by one.
+
+```text
+Set the type on a modular scale: base 16px, ratio 1.25 (a major third), 4 steps above
+body and one below: 39 / 31 / 25 / 20 / 16 / 13 px, rounded to whole pixels. Use only
+these sizes.
+```
+
+</details>
+
+<details>
+<summary>Skeleton Screen</summary>
+<br>
+
+Gray shapes in the layout of the content, shown while it loads. The page keeps its shape, so nothing jumps when the real content arrives.
+
+```text
+While the content loads, show a skeleton screen: gray placeholders that match the
+content’s layout line for line, including its 2 lines of text, with a shimmer sweeping
+across, for loads of about 1.5 s. Swap in the real content in place, so nothing shifts.
+Skip the skeleton when the wait is 0.3 s or less. Stop the movement for people who ask
+for reduced motion.
+```
+
+</details>
+
+<details>
+<summary>Empty State</summary>
+<br>
+
+What a screen shows when it has nothing to list. A good one says why it is empty, what will appear here, and the next step, if there is one.
+
+```text
+Design the empty state for a first-time user: a headline that says nothing has been
+created yet, a small line illustration, one line that says what will appear here, and
+one primary button for the next step (“New project”). Write it in a plain voice, in
+sentence case with no exclamation marks. Center it in the empty area, and never show it
+while the data is still loading.
+```
+
+</details>
+
+<details>
 <summary>Affordance</summary>
 <br>
 
@@ -419,6 +483,49 @@ Build a sandbox where I can try changes to the button: text “Buy now”, color
 8px corners and 18px side padding. Edit a private copy with sample data, show the result
 at once, and change the live version only when I press Publish. Add a Reset that puts
 the copy back.
+```
+
+</details>
+
+<details>
+<summary>Input Buffering</summary>
+<br>
+
+A press that comes a moment too early still counts. The game remembers it for a short time and acts on it as soon as it can, such as a jump pressed just before landing.
+
+```text
+Add input buffering to the jump: remember a jump press for 120ms. If the character lands
+within that time, jump on the first frame on the ground. Forget the press once that time
+has passed, or once it has been used.
+```
+
+</details>
+
+<details>
+<summary>Optimistic UI</summary>
+<br>
+
+The interface shows the result of an action at once, before the server has answered. If the server says no, it takes the change back and says why.
+
+```text
+Make this update optimistic: show the change the moment it is pressed, without waiting
+for the server (about 1.2 s here). Mark it as unsaved until the answer arrives. If the
+request fails, put the old state back, say what went wrong next to the item, and offer
+Try again. Never do this for payments or anything that cannot be taken back.
+```
+
+</details>
+
+<details>
+<summary>Progressive Disclosure</summary>
+<br>
+
+Show the few options most people need first, and keep the rest one step away. The screen stays simple without taking any power away.
+
+```text
+Use progressive disclosure on this form: show the 3 options most people change, and put
+the other 7 behind an “Advanced” section that opens in place, with a one-line summary of
+their current values while it is closed. Nothing required or risky may be hidden.
 ```
 
 </details>
@@ -476,6 +583,49 @@ Physically based rendering describes a surface by measurable properties like bas
 ```text
 Use a PBR material: base color #2563eb, roughness 0.35, metalness 0.90, lit by an HDRI
 environment map. It should read as satin metal.
+```
+
+</details>
+
+<details>
+<summary>Normal Mapping</summary>
+<br>
+
+A texture that stores a direction for every pixel, so light reacts as if the surface had dents and ridges. The shape itself stays flat, which shows at its outline.
+
+```text
+Add a tangent-space normal map of bricks, tiled 3 times, at strength 1.0, lit from the
+top right (45°), so the relief catches the light. Keep the mesh itself smooth: the
+detail comes from lighting only.
+```
+
+</details>
+
+<details>
+<summary>Ambient Occlusion</summary>
+<br>
+
+Darkens creases, corners and contact points, because nearby surfaces block part of the surrounding light there. It is what makes an object sit on the ground instead of floating above it.
+
+```text
+Add ambient occlusion: darken creases and contact points by up to 80%, counting surfaces
+within 1.0 units, with 24 rays per point, averaged with neighboring points so it stays
+smooth. Apply it to the ambient light only.
+```
+
+</details>
+
+<details>
+<summary>Bloom</summary>
+<br>
+
+Bright parts of the picture spill a soft glow over what is around them, the way a camera lens or the eye does with strong light. It is added after the scene is drawn: keep the bright pixels, blur them, add them back.
+
+```text
+Add bloom as a post-process: take everything brighter than 0.90 (where 1.0 is white)
+with a soft knee, blur it with a spread of 4 on a scale of 1 to 8, and add it back at
+1.2 times strength. Only light sources and hot highlights may glow; matte surfaces stay
+crisp.
 ```
 
 </details>
@@ -570,6 +720,52 @@ highlight and soft drop shadow lit from above, and a physical pressed state that
 </details>
 
 <details>
+<summary>Neumorphism</summary>
+<br>
+
+Soft UI: controls look pushed out of the background or pressed into it. Each one has the background's own color and two shadows, a light one toward the light and a dark one away from it.
+
+```text
+Use neumorphism (soft UI): shapes in the surface color #e0e5ec, each with a light shadow
+(#ffffff) toward the top left and a dark one (#a7b5c9) toward the bottom right, 8px away
+and 16px soft, at 18% strength (points of HSL lightness from the surface, up to white or
+black), with flat faces. On small parts like switches, use a shorter distance and less
+blur. Keep text and icons at 4.5 to 1, and give every control a visible label or icon,
+because the edges alone are too faint.
+```
+
+</details>
+
+<details>
+<summary>Neo-brutalism</summary>
+<br>
+
+Thick black outlines, flat loud colors and hard shadows with no blur. It looks drawn on purpose and a little raw, the opposite of soft, polished UI.
+
+```text
+Use neo-brutalism: 3px black outlines, flat lemon yellow, hot pink and sky blue fills,
+hard 6px shadows to the lower right with no blur, 8px corners, and bold plain type, with
+one sticker tilted a few degrees. A pressed button moves into its shadow.
+```
+
+</details>
+
+<details>
+<summary>Mesh Gradient</summary>
+<br>
+
+Several colors placed at points on a surface and blended smoothly in every direction. Unlike a linear gradient it has no single direction, so it looks like soft colored light.
+
+```text
+Use a mesh gradient as the background: #ff6b6b at the top left, #ffd166 at the top
+right, #4d96ff at the bottom left and #b388ff at the bottom right, blended softly in
+every direction (softness 60%, where 0% keeps separate patches and 100% melts them
+together). Keep text on it at 4.5 to 1 at its weakest spot.
+```
+
+</details>
+
+<details>
 <summary>Isometric</summary>
 <br>
 
@@ -598,6 +794,50 @@ around by 12%, a limited gradient palette built from #3b82f6 and no textures.
 </details>
 
 <details>
+<summary>Voxel</summary>
+<br>
+
+A model built from small cubes on a 3D grid, the way pixel art is built from squares. The size of the grid decides how blocky it looks.
+
+```text
+Build the model from voxels: cubes on a grid of 16 by 16 by 16 cells, each in one flat
+color from a small palette, with a gap of 5% of a cell between the cubes and creases
+darkened a little. Keep every edge on the grid: no smoothing, no bevels, no turned
+cubes.
+```
+
+</details>
+
+<details>
+<summary>Pixel Art</summary>
+<br>
+
+Pictures built from few, visible pixels and a short list of colors. Every pixel is placed on purpose, and the picture is scaled up with hard edges, never blurred.
+
+```text
+Draw it as pixel art on a grid 48 pixels wide, in a fixed palette of 8 sunset colors,
+with a one-pixel dark outline around each main shape and flat areas of color. No
+anti-aliasing and no blur. Scale it up by whole numbers with hard edges (nearest
+neighbor).
+```
+
+</details>
+
+<details>
+<summary>Halftone</summary>
+<br>
+
+Shades made from dots of one ink that grow and shrink on a fixed grid, the way newspapers and comics print pictures. From a distance the dots blend into tones.
+
+```text
+Render it as a halftone: round dots on a grid turned 45 degrees, 10px apart, each dot's
+size following the darkness of the picture, printed in black on off-white paper. No gray
+pixels: only ink or paper.
+```
+
+</details>
+
+<details>
 <summary>Spring Physics</summary>
 <br>
 
@@ -620,6 +860,51 @@ A curve that describes how an animation's speed changes over time. Ease-out star
 Use an ease-out easing curve, cubic-bezier(0.00, 0.00, 0.58, 1.00), over 200ms. Use the
 same curve everywhere this movement appears, and skip it when the user asks for reduced
 motion.
+```
+
+</details>
+
+<details>
+<summary>Stagger</summary>
+<br>
+
+Items animate one after another, or in waves, instead of all at once. A small fixed delay between them leads the eye through the group.
+
+```text
+Stagger the entrance of the 6 items in a list: each fades and rises over 300ms with a
+strong ease-out, and starts 60ms after the one before, from the first item on. The whole
+entrance takes 600ms; keep it under a second, and show everything at once for people who
+ask for reduced motion.
+```
+
+</details>
+
+<details>
+<summary>Squash and Stretch</summary>
+<br>
+
+A moving shape stretches along its path when it is fast and squashes flat when it hits something, which makes it feel soft and alive instead of stiff. Its volume stays the same, so it still reads as one object.
+
+```text
+Add squash and stretch to the bounce: stretch the ball by up to 30% along its path at
+top speed, and squash it by 30% on impact. Keep its bottom edge on the floor while it
+squashes. Keep its volume: when it gets shorter it gets wider by the same factor. Return
+to a perfect circle at the top of each arc. One bounce takes 0.9 s.
+```
+
+</details>
+
+<details>
+<summary>Parallax</summary>
+<br>
+
+Layers that are meant to be near move further than layers that are far when the view moves. The difference in speed is what the eye reads as depth.
+
+```text
+Add parallax with 4 layers: when the view moves, the nearest layer moves the full
+distance and each layer behind it less, down to 0.4 times for the farthest. Move the
+layers sideways only. Tie the movement to the person's own scroll or pointer, never to a
+timer, and turn it off for people who ask for reduced motion.
 ```
 
 </details>

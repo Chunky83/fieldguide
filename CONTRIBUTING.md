@@ -4,13 +4,10 @@ FieldGuide grows one term at a time. This page says how to add one, how to check
 
 ## Terms that wait for a page
 
-These terms have no page yet. Take one, or bring your own. The first three of each list are being built now.
+These terms have no page yet. Take one, or bring your own.
 
 ### UI
 
-- **Skeleton Screen**: gray shapes in the layout of the content, shown while it loads.
-- **Type Scale**: text sizes that step up from one base size by one ratio.
-- **Empty State**: what a screen says when it has nothing to show yet.
 - **Spacing Scale**: gaps and paddings from one short list of steps, often multiples of 8 px.
 - **Elevation**: shadows that say which surface lies above which.
 - **Density**: the same screen in compact, regular and roomy spacing.
@@ -21,9 +18,6 @@ These terms have no page yet. Take one, or bring your own. The first three of ea
 
 ### UX & Flow
 
-- **Input Buffering**: a press that comes a moment too early still counts.
-- **Optimistic UI**: show the result at once, and take it back if the server says no.
-- **Progressive Disclosure**: the common options first, the rest on request.
 - **Fitts's Law**: a big, near target is faster to hit than a small, far one.
 - **Hick's Law**: every added choice makes the decision slower.
 - **Undo over Confirm**: let people take an action back instead of asking "Are you sure?".
@@ -34,10 +28,7 @@ These terms have no page yet. Take one, or bring your own. The first three of ea
 
 ### Shaders
 
-- **Ambient Occlusion**: creases and contact points get less of the surrounding light.
-- **Specular Occlusion**: the same for reflections, so creases do not glow.
-- **Normal Mapping**: fine relief from a texture, on geometry that stays flat.
-- **Bloom**: bright areas spill a soft glow over their surroundings.
+- **Specular Occlusion**: creases stop reflecting light that cannot reach them, so they do not glow.
 - **Tone Mapping**: fitting the full brightness range of a scene into what a screen can show.
 - **Subsurface Scattering**: light that enters skin, wax or leaves and comes out nearby.
 - **Signed Distance Field**: a shape stored as the distance to its edge, for soft blends and crisp text.
@@ -51,9 +42,6 @@ These terms have no page yet. Take one, or bring your own. The first three of ea
 
 ### Visual Styles
 
-- **Neumorphism**: soft shapes pushed out of their own background, or pressed into it.
-- **Neo-brutalism**: thick outlines, flat loud colors and hard shadows.
-- **Mesh Gradient**: several colors that melt into each other across a surface.
 - **Flat Design**: plain shapes and colors, with no shadows or textures.
 - **Claymorphism**: puffy, rounded shapes that look molded.
 - **Swiss Style**: a strict grid, plain type and a lot of white space.
@@ -65,9 +53,6 @@ These terms have no page yet. Take one, or bring your own. The first three of ea
 
 ### Art Styles
 
-- **Pixel Art**: pictures from few, visible pixels and a short list of colors.
-- **Voxel**: 3D pictures built from small cubes.
-- **Halftone**: shades made of dots that grow and shrink.
 - **Line Art**: outlines only, with no fill or shading.
 - **Flat Illustration**: simple shapes in flat colors, without depth.
 - **Papercut**: layers of cut paper with a shadow under each.
@@ -78,9 +63,6 @@ These terms have no page yet. Take one, or bring your own. The first three of ea
 
 ### Motion
 
-- **Stagger**: items start one after another instead of all at once.
-- **Squash and Stretch**: a moving shape flattens and lengthens, and keeps its volume.
-- **Parallax**: near layers move faster than far ones.
 - **Anticipation and Follow-through**: a small move the other way first, and a little overshoot at the end.
 - **Scroll-linked Animation**: motion that follows the scroll position instead of a clock.
 - **Shared Element Transition**: one element that travels and reshapes between two views.
