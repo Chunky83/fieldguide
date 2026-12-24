@@ -1,7 +1,15 @@
 import { Moon, Sun } from "lucide-react";
 import { MotionConfig } from "motion/react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  Link,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigationType,
+  useParams,
+} from "react-router-dom";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { SpecimenDetail } from "@/components/SpecimenDetail";
@@ -10,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { listSpecimens } from "@/data/catalog";
 import { useThemeMode } from "@/hooks/useThemeMode";
+import { keepsKey, keyDistance, ownScroller } from "@/lib/pageScroll";
 import { filterSpecimens } from "@/lib/search";
 import { CATEGORY_LABELS, CATEGORY_ORDER, type TermCategory, type TermEntry } from "@/types/fieldguide";
 import { cn } from "cn";
@@ -20,43 +29,74 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
   const specimens = useMemo(() => listSpecimens(), []);
   const { mode, toggle } = useThemeMode();
   const { id: requestedId } = useParams();
+  const { key: visit } = useLocation();
+  const arrival = useNavigationType();
   const found = specimens.find((item) => item.id === requestedId);
   const selected = found ?? specimens[0];
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<TermCategory | "all">("all");
   const detail = useRef<HTMLElement>(null);
   const followed = useRef(false);
+  const places = useRef(new Map<string, number>());
   const shown = filterSpecimens(specimens, { query, category });
   const otherMode = mode === "dark" ? "light" : "dark";
+
+  // Before the browser paints: a new page opens at its top, and Back or Forward opens one where
+  // the reader left it. A browser does that for a window, but not for a box inside it.
+  useLayoutEffect(() => {
+    const node = detail.current;
+    if (node) node.scrollTop = (arrival === "POP" && places.current.get(visit)) || 0;
+  }, [visit, arrival]);
 
   useEffect(() => {
     document.title = `${selected.name} · FieldGuide`;
     const node = detail.current;
-    // A related link is gone once its page opens, and so is the button that drew a failed page
-    // again. Either way the focus moves to the new page.
-    if (followed.current || recovered.current) node?.focus({ preventScroll: true });
+    // The focus moves to the new page when what held it is gone: a related link, or the button that
+    // drew a failed page again. A menu link picked with the pointer hands it on too, for the keys.
+    const picked = document.activeElement?.matches("nav a:not(:focus-visible)");
+    if (followed.current || recovered.current || picked) node?.focus({ preventScroll: true });
     followed.current = false;
     recovered.current = false;
     if (!node) return;
-    node.scrollTop = 0;
     const { top } = node.getBoundingClientRect();
     if (top >= 0 && top < window.innerHeight / 2) return;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     node.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
-  }, [selected, recovered]);
+  }, [selected, recovered, visit]);
 
   useEffect(() => {
-    // A browser gives these keys to the window while nothing has the focus, but here the page
-    // scrolls in a box of its own. That box takes the focus, and the browser scrolls it.
-    function hand(event: KeyboardEvent) {
+    // The page scrolls in a box of its own. A browser would let a scroll key or a turn of the wheel
+    // outside that box go to waste, so both are passed on to it.
+    function box(from: EventTarget | null) {
       const node = detail.current;
-      if (!node || document.activeElement !== document.body || !SCROLL_KEYS.has(event.key)) return;
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
-      const scrolls = getComputedStyle(node).overflowY !== "visible" && node.scrollHeight > node.clientHeight;
-      if (scrolls) node.focus({ preventScroll: true });
+      if (!node || !(from instanceof Element) || node.contains(from)) return null;
+      return getComputedStyle(node).overflowY !== "visible" && node.scrollHeight > node.clientHeight ? node : null;
+    }
+    function hand(event: KeyboardEvent) {
+      if (!SCROLL_KEYS.has(event.key) || event.defaultPrevented) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const node = box(event.target);
+      const from = event.target as Element;
+      if (!node) return;
+      // With nothing in focus the box takes the focus, and the browser scrolls it in its own way.
+      if (from === document.body) node.focus({ preventScroll: true });
+      else if (!keepsKey(from, event.key)) {
+        event.preventDefault();
+        node.scrollBy(0, keyDistance(event.key, event.shiftKey, node));
+      }
+    }
+    function turn(event: WheelEvent) {
+      const node = box(event.target);
+      if (!node || event.ctrlKey || event.defaultPrevented || ownScroller(event.target as Element)) return;
+      const { deltaY, deltaMode } = event;
+      node.scrollBy(0, deltaY * (deltaMode === 1 ? 40 : deltaMode === 2 ? node.clientHeight : 1));
     }
     window.addEventListener("keydown", hand);
-    return () => window.removeEventListener("keydown", hand);
+    window.addEventListener("wheel", turn, { passive: true });
+    return () => {
+      window.removeEventListener("keydown", hand);
+      window.removeEventListener("wheel", turn);
+    };
   }, []);
 
   return (
@@ -116,7 +156,8 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
               ref={detail}
               id="specimen-detail"
               tabIndex={-1}
-              className="fg-scroll scroll-mt-4 outline-none shell:absolute shell:-top-4 shell:-right-5 shell:-bottom-5 shell:-left-1 shell:overflow-y-auto shell:pt-4 shell:pb-5 shell:pl-1"
+              onScroll={(event) => places.current.set(visit, event.currentTarget.scrollTop)}
+              className="fg-scroll scroll-mt-4 outline-none shell:absolute shell:-top-4 shell:-right-5 shell:-bottom-5 shell:-left-1 shell:scroll-py-2 shell:overflow-y-auto shell:pt-4 shell:pb-5 shell:pl-1 shell:[--fg-bar-end:0.75rem]"
             >
               {/* As wide as the column. The room to its right is the scroll bar's, and no padding may claim it. */}
               <div className="shell:w-[100cqw]">

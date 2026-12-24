@@ -465,8 +465,8 @@ const BY_HAND = {
     const seen = await shares(page, picture, Object.values(lands));
     Object.keys(lands).forEach((name, i) => check(seen[i] > 0.01, `the land has no ${name}`));
 
-    const setting = (param) =>
-      panel.locator(`[data-param=${param}]`).getByRole("slider").evaluate((node) => Number(node.ariaValueNow ?? node.value));
+    const read = (node) => Number(node.ariaValueNow ?? node.value);
+    const setting = (param) => panel.locator(`[data-param=${param}]`).getByRole("slider").evaluate(read);
     const [octaves, scale, height] = [await setting("octaves"), await setting("scale"), await setting("height")];
     const path = await stage.locator("figure path").last().getAttribute("d");
     const chart = path.slice(1).split("L").map((point) => (48 * (100 - point.split(" ")[1])) / 100);
@@ -752,6 +752,19 @@ async function workFrame(_, page) {
       await until(async () => (await top()) > 0, `at ${size}, ${key} on a page with no focus does not scroll it`);
       await settled();
     }
+
+    // A control outside the page keeps the focus and the keys it needs. The others scroll the page.
+    const theme = page.getByRole("button", { name: /^Switch to/ });
+    await fresh();
+    await theme.focus();
+    await page.keyboard.press("PageDown");
+    await until(async () => (await top()) > 0, `at ${size}, PageDown on the theme button does not scroll the page`);
+    const stays = await theme.evaluate((node) => node === document.activeElement);
+    check(stays, `at ${size} a scroll key takes the focus away from the theme button`);
+    const down = await top();
+    await page.getByLabel("Search specimens").focus();
+    await page.keyboard.press("Home");
+    check((await top()) === down, `at ${size}, Home in the search box scrolls the page`);
     await fresh();
 
     // In one go, so that nothing else can move the page in between.
@@ -776,16 +789,64 @@ async function workFrame(_, page) {
     check(over < 1, `at ${size} the menu runs ${over}px out of the frame`);
     check(long > 0, `at ${size} the menu has no list of its own to scroll`);
 
-    // The wheel scrolls what the pointer is over, and over the header that is nothing.
+    // The wheel scrolls what the pointer is over. A long menu is that itself, and anything else
+    // outside the page passes the turn on to the page.
     const from = await top();
-    await wheelOver(page.locator("header").first());
     await wheelOver(menu);
-    const down = () => menu.evaluate((box) => box.querySelector("ul").scrollTop > 0);
-    await until(down, `at ${size} the wheel does not scroll the menu`);
-    check((await top()) === from, `at ${size} the wheel over the header or the menu scrolls the page`);
-    await wheelOver(page.locator("main"));
-    await until(async () => (await top()) > from, `at ${size} the wheel over the page does not scroll it`);
+    const moved = () => menu.evaluate((box) => box.querySelector("ul").scrollTop > 0);
+    await until(moved, `at ${size} the wheel does not scroll the menu`);
+    check((await top()) === from, `at ${size} the wheel over the menu scrolls the page`);
+    for (const [name, spot] of [["the header", page.locator("header").first()], ["the page", page.locator("main")]]) {
+      await page.evaluate(() => window.scroller().scrollTo(0, 0));
+      await wheelOver(spot);
+      await until(async () => (await top()) > 0, `at ${size} the wheel over ${name} does not scroll the page`);
+    }
   }
+
+  // The focus and the place, once: a term from the menu, a related term, then Back and Forward.
+  const place = (at) =>
+    page.evaluate((to) => {
+      const box = window.scroller();
+      box.scrollTo(0, to);
+      const seen = (done) => requestAnimationFrame(() => requestAnimationFrame(() => done(box.scrollTop)));
+      return new Promise(seen);
+    }, at);
+  const heading = () => page.locator("main h2").first().textContent();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, "visual-hierarchy", "reduce");
+  await place(200);
+  // The heading changes with the page itself, so no frame may show the new one further down.
+  await page.evaluate(() => {
+    const box = window.scroller();
+    const name = () => document.querySelector("main h2").textContent;
+    const old = name();
+    window.late = 0;
+    const watch = () => {
+      if (name() !== old && box.scrollTop > 0) window.late += 1;
+      window.watching = requestAnimationFrame(watch);
+    };
+    watch();
+  });
+  await menu.getByRole("link", { name: /^Parallax/ }).click();
+  await until(async () => (await heading()) === "Parallax", "the Parallax page does not open from the menu");
+  const inFocus = () => page.evaluate(() => document.activeElement.id === "specimen-detail");
+  await until(inFocus, "a menu link picked with the pointer keeps the focus to itself");
+  const late = await page.evaluate(() => (cancelAnimationFrame(window.watching), window.late));
+  check(late === 0, `frames that show a new page where the old one was left: ${late}`);
+
+  const left = await place(1e6);
+  const related = page.locator("main a[href^='/t/']").last();
+  const name = await related.textContent();
+  await related.click();
+  await until(async () => (await heading()) === name, `the related page ${name} does not open`);
+  check((await top()) === 0, `a related page opens ${await top()}px down`);
+  await place(120);
+  await page.goBack();
+  const back = async () => (await heading()) === "Parallax" && Math.abs((await top()) - left) < 2;
+  await until(back, `Back does not return to the place that was left, ${left}px down`);
+  await page.goForward();
+  const forward = async () => (await heading()) === name && (await top()) === 120;
+  await until(forward, "Forward does not return to the place that was left");
 
   // A window that is too small for that scrolls as a whole, and still reaches the end of the page.
   for (const [width, height] of [[900, 700], [1280, 440]]) {
@@ -801,7 +862,7 @@ async function workFrame(_, page) {
     check(whole, `at ${size} the page still scrolls in a box of its own`);
     check(short <= 0, `at ${size} the end of the page stays ${short}px below the window`);
   }
-  return "window, keys, wheel, menu, small windows";
+  return "window, keys, wheel, menu, focus, Back, small windows";
 }
 
 // What a phone does to a 3D picture: a finger on it, and graphics that go away in the background.

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useNavigate } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "@/App";
 import { registry, specimenOrder } from "@/data/terms";
@@ -69,11 +69,13 @@ describe("FieldGuide shell", () => {
     expect(screen.getByRole("main")).toHaveFocus();
   });
 
-  it("leaves the focus on a menu link, which is still there once its page opens", async () => {
+  // A link picked with the pointer hands the focus on. Only a browser can tell, so that is tried there.
+  it("leaves the focus on a menu link opened by keyboard, which is still there once its page opens", async () => {
     const user = userEvent.setup();
     const { menu } = renderAt("/t/wireframe");
     const link = menu.getByRole("link", { name: /^Sandbox/ });
-    await user.click(link);
+    link.focus();
+    await user.keyboard("{Enter}");
     expect(await screen.findByRole("heading", { name: "Sandbox" })).toBeInTheDocument();
     expect(link).toHaveFocus();
   });
@@ -97,12 +99,13 @@ describe("FieldGuide shell", () => {
     expect(document.documentElement.dataset.mode).toBe("dark");
   });
 
-  // jsdom lays nothing out, so the page is made to scroll in a box by hand.
+  // jsdom lays nothing out and scrolls nothing, so the page is made to scroll in a box by hand.
   function inItsOwnBox() {
     const page = screen.getByRole("main");
     page.style.overflowY = "auto";
     Object.defineProperty(page, "scrollHeight", { value: 900 });
     Object.defineProperty(page, "clientHeight", { value: 400 });
+    page.scrollBy = vi.fn();
     return page;
   }
 
@@ -130,5 +133,107 @@ describe("FieldGuide shell", () => {
     search.focus();
     fireEvent.keyDown(search, { key: " " });
     expect(search).toHaveFocus();
+  });
+
+  it("scrolls the page for a key that the control in focus has no use for", () => {
+    const { menu } = renderAt("/t/wireframe");
+    const page = inItsOwnBox();
+    const theme = screen.getByRole("button", { name: "Switch to dark mode" });
+    theme.focus();
+    fireEvent.keyDown(theme, { key: "PageDown" });
+    expect(page.scrollBy).toHaveBeenLastCalledWith(0, 350);
+    fireEvent.keyDown(theme, { key: "ArrowUp" });
+    expect(page.scrollBy).toHaveBeenLastCalledWith(0, -40);
+    expect(theme).toHaveFocus();
+
+    const link = menu.getByRole("link", { name: /^Sandbox/ });
+    link.focus();
+    const left = fireEvent.keyDown(link, { key: " ", shiftKey: true });
+    expect(page.scrollBy).toHaveBeenLastCalledWith(0, -350);
+    expect(left).toBe(false);
+    expect(link).toHaveFocus();
+  });
+
+  it("leaves a key to the control that needs it", () => {
+    renderAt("/t/wireframe");
+    const page = inItsOwnBox();
+    const theme = screen.getByRole("button", { name: "Switch to dark mode" });
+    theme.focus();
+    expect(fireEvent.keyDown(theme, { key: " " })).toBe(true);
+    const search = screen.getByLabelText("Search specimens");
+    search.focus();
+    for (const key of [" ", "Home", "End", "ArrowDown"]) fireEvent.keyDown(search, { key });
+    const all = screen.getByRole("radio", { name: /^All/ });
+    all.focus();
+    fireEvent.keyDown(all, { key: "ArrowDown" });
+    fireEvent.keyDown(search, { key: "PageDown", ctrlKey: true });
+    expect(page.scrollBy).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(search, { key: "PageDown" });
+    expect(page.scrollBy).toHaveBeenCalledTimes(1);
+  });
+
+  it("scrolls the page for a turn of the wheel outside it, unless a list there scrolls itself", () => {
+    const { menu } = renderAt("/t/wireframe");
+    const page = inItsOwnBox();
+    fireEvent.wheel(screen.getByRole("heading", { name: "FieldGuide" }), { deltaY: 120 });
+    expect(page.scrollBy).toHaveBeenLastCalledWith(0, 120);
+    fireEvent.wheel(document.body, { deltaY: -3, deltaMode: 1 });
+    expect(page.scrollBy).toHaveBeenLastCalledWith(0, -120);
+
+    fireEvent.wheel(within(page).getByRole("heading", { name: "Wireframe" }), { deltaY: 120 });
+    fireEvent.wheel(screen.getByRole("heading", { name: "FieldGuide" }), { deltaY: 120, ctrlKey: true });
+    const list = menu.getByRole("list");
+    list.style.overflowY = "auto";
+    Object.defineProperty(list, "scrollHeight", { value: 900 });
+    Object.defineProperty(list, "clientHeight", { value: 300 });
+    fireEvent.wheel(menu.getByRole("link", { name: /^Sandbox/ }), { deltaY: 120 });
+    expect(page.scrollBy).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves the wheel alone where the whole window scrolls", () => {
+    renderAt("/t/wireframe");
+    const page = screen.getByRole("main");
+    page.scrollBy = vi.fn();
+    fireEvent.wheel(screen.getByRole("heading", { name: "FieldGuide" }), { deltaY: 120 });
+    expect(page.scrollBy).not.toHaveBeenCalled();
+  });
+
+  it("opens a new page at its top, and one from Back or Forward where the reader left it", async () => {
+    const user = userEvent.setup();
+    function History() {
+      const navigate = useNavigate();
+      return (
+        <>
+          <button onClick={() => navigate(-1)}>Back</button>
+          <button onClick={() => navigate(1)}>Forward</button>
+        </>
+      );
+    }
+    render(
+      <MemoryRouter initialEntries={["/t/wireframe"]}>
+        <App />
+        <History />
+      </MemoryRouter>,
+    );
+    const page = screen.getByRole("main");
+    const leave = (at: number) => {
+      page.scrollTop = at;
+      fireEvent.scroll(page);
+    };
+    leave(300);
+    const menu = within(screen.getByRole("navigation", { name: "Specimen list" }));
+    await user.click(menu.getByRole("link", { name: /^Sandbox/ }));
+    expect(await screen.findByRole("heading", { name: "Sandbox" })).toBeInTheDocument();
+    expect(page.scrollTop).toBe(0);
+
+    leave(120);
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(await screen.findByRole("heading", { name: "Wireframe" })).toBeInTheDocument();
+    expect(page.scrollTop).toBe(300);
+
+    await user.click(screen.getByRole("button", { name: "Forward" }));
+    expect(await screen.findByRole("heading", { name: "Sandbox" })).toBeInTheDocument();
+    expect(page.scrollTop).toBe(120);
   });
 });
