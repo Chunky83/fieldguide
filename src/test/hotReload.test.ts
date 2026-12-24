@@ -17,6 +17,9 @@ const sources = import.meta.glob<string>(
   { query: "?raw", import: "default", eager: true },
 );
 
+// Every file a class can come from. Only the names of the shadcn/ui ones matter here.
+const appFiles = { ...sources, ...import.meta.glob("/src/components/ui/**/*.{ts,tsx}") };
+
 // One part of a file's code as the parser hands it over, in a different shape for each kind.
 interface Part {
   type: string;
@@ -81,28 +84,38 @@ function otherExports(text: string, program: Part) {
   return others.map((line) => lineOf(text, line));
 }
 
-// Where an import leads inside the app. A package leads nowhere here.
+// Where an import leads inside the app, by the steps Vite takes. A package leads nowhere here.
 function appFile(from: string, source: string, known: object) {
-  if (!/^(@|\.\.?)\//.test(source)) return undefined;
-  const beside = path.posix.join(path.posix.dirname(from), source);
-  const start = source.startsWith("@/") ? `/src/${source.slice(2)}` : beside;
-  return ["", ".ts", ".tsx", "/index.ts", "/index.tsx"].map((end) => start + end).find((name) => name in known);
+  if (!/^(@\/|\.\.?(\/|$))/.test(source)) return undefined;
+  const named = path.posix.resolve(path.posix.dirname(from), source.replace(/^@\//, "/src/"));
+  // TypeScript lets an import name the built file, so "./Base.js" can stand for Base.tsx.
+  const starts = [named.replace(/\.jsx?$/, ""), named];
+  const ends = ["", ".ts", ".tsx", "/index.ts", "/index.tsx"];
+  return starts.flatMap((start) => ends.map((end) => start + end)).find((name) => name in known);
 }
 
-// What a file with a class component loads when it runs. An "import type" is gone by then.
-function classLoads(program: Part, file: string, known: object = sources) {
+const isGenerated = (file: string) => file.startsWith("/src/components/ui/");
+
+// For a file with a class component: the files its parent classes come from, which it may load, and
+// the others that it loads when it runs. An "import type" is gone by then.
+function classLoads(program: Part, file: string, known: object = appFiles) {
   const react = reactIn(program);
   const all = Array.from(partsOf(program), ([code]) => code);
   // A file of components exports nothing else, as the first check has it. So a class built on what
   // such a file exports is a class component too, and its own file loads the one it is built on.
-  const pages = (program.body as Part[]).filter(
-    (line) => line.type === "ImportDeclaration" && appFile(file, line.source.value, known)?.endsWith(".tsx"),
-  );
-  const borrowed = new Set(pages.flatMap((line) => (line.specifiers as Part[]).map(({ local }) => local.name)));
+  const borrowed = new Map<string, string>();
+  for (const line of program.body as Part[]) {
+    const page = line.type === "ImportDeclaration" && appFile(file, line.source.value, known);
+    if (!page || !page.endsWith(".tsx")) continue;
+    for (const { local } of line.specifiers as Part[]) borrowed.set(local.name, page);
+  }
+  const parentFile = (code: Part) => borrowed.get(code.superClass?.name ?? code.superClass?.object?.name);
   const isOne = (code: Part) =>
-    /^Class(Declaration|Expression)$/.test(code.type) &&
-    (isClassComponent(code, react) || borrowed.has(code.superClass?.name ?? code.superClass?.object?.name));
-  if (!all.some(isOne)) return null;
+    /^Class(Declaration|Expression)$/.test(code.type) && (isClassComponent(code, react) || parentFile(code));
+  const classes = all.filter(isOne);
+  if (classes.length === 0) return null;
+  // A generated file is not held to these checks and may load anything, so it is no parent to allow.
+  const parents = new Set(classes.flatMap((code) => parentFile(code) ?? []).filter((page) => !isGenerated(page)));
   const from = new Set<string>();
   for (const code of all) {
     if (code.type === "ImportDeclaration" && code.importKind !== "type") from.add(code.source.value);
@@ -110,7 +123,20 @@ function classLoads(program: Part, file: string, known: object = sources) {
     const meta = code.type === "CallExpression" && code.callee.object?.type === "MetaProperty";
     if (meta && String(code.callee.property?.name).startsWith("glob")) from.add("import.meta.glob()");
   }
-  return [...from];
+  const loads = Array.from(from, (source) => appFile(file, source, known) ?? source);
+  return { parents: [...parents], others: loads.filter((name) => name !== "react" && !parents.has(name)) };
+}
+
+// Each file with a class component, with what it loads and may not, and the rule for that file in words.
+function classFiles(list: { file: string; program: Part }[]) {
+  return list.flatMap(({ file, program }) => {
+    const loads = classLoads(program, file);
+    if (!loads) return [];
+    const allowed = ["react", ...loads.parents].join(" and ");
+    const generated = "The files in src/components/ui may load anything, so none is allowed, not even as a parent.";
+    const why = `${file} holds a class component, so it may import ${allowed} and nothing else.`;
+    return [{ others: loads.others, why: loads.others.some(isGenerated) ? `${why} ${generated}` : why }];
+  });
 }
 
 const WRAPS = ["TSAsExpression", "TSSatisfiesExpression", "TSNonNullExpression"];
@@ -149,16 +175,12 @@ it("keeps hot reload working: a file with components exports nothing else", () =
   }
 });
 
-it("keeps hot reload working: a file with a class component loads nothing from the app", () => {
-  const classes = files.flatMap(({ file, program }) => {
-    const loads = classLoads(program, file);
-    return loads ? [{ file, loads }] : [];
-  });
+it("keeps hot reload working: a file with a class component loads only the file of its parent class", () => {
+  const classes = classFiles(files);
   expect(classes.length).toBeGreaterThan(0);
-  for (const { file, loads } of classes) {
-    // React mounts a class again whenever its file runs again, and saving a file it loads can do that.
-    expect(loads, `${file} holds a class component, so it may import react and nothing else.`).toEqual(["react"]);
-  }
+  // React mounts a class again whenever its file runs again, and saving a file it loads can do that.
+  // Saving the parent's file mounts the parent's own again anyway, and that file is held to this too.
+  for (const { others, why } of classes) expect(others, why).toEqual([]);
 });
 
 it("keeps hot reload working: a context is made once, however often its file runs", () => {
@@ -217,32 +239,76 @@ it.each([
 
 it.each([
   ["no class component", 'import { cn } from "cn";\nclass Vector {}\nexport function Page() {}', null],
-  ["a class component", `${REACT}import { cn } from "cn";\nclass Guard extends Component {}`, ["react", "cn"]],
+  [
+    "a class component",
+    `${REACT}import { cn } from "cn";\nclass Guard extends Component {}`,
+    { parents: [], others: ["cn"] },
+  ],
   [
     "one that imports only types",
     `${REACT}import type { Props } from "./props";\nclass Guard extends Component {}`,
-    ["react"],
+    { parents: [], others: [] },
   ],
   [
     "one written as a value, in a file that loads late",
     `${REACT}const Guard = class extends Component {};\nconst late = () => import("./late");`,
-    ["react", "./late"],
+    { parents: [], others: ["./late"] },
   ],
   [
     "one named through all of react, in a file that loads by pattern",
     'import * as React from "react";\nclass Guard extends React.PureComponent {}\nimport.meta.glob("./*.ts");',
-    ["react", "import.meta.glob()"],
+    { parents: [], others: ["import.meta.glob()"] },
   ],
   [
-    "one built on a class from a file of components",
-    'import { cn } from "cn";\nimport { Base } from "./Base";\nclass Guard extends Base {}',
-    ["cn", "./Base"],
+    "one that loads nothing but react and the file of its parent",
+    `${REACT}import { Base } from "./Base";\nclass Guard extends Base {}`,
+    { parents: ["/src/pages/Base.tsx"], others: [] },
+  ],
+  [
+    "one that loads a file of components it is not built on",
+    'import { Base } from "./Base";\nimport { Page } from "../Base";\nclass Guard extends Base {}',
+    { parents: ["/src/pages/Base.tsx"], others: ["/src/Base.tsx"] },
+  ],
+  [
+    "two in one file, each with a parent of its own",
+    'import { Base } from "./Base";\nimport { Kit } from "./kit";\nclass A extends Base {}\nclass B extends Kit {}',
+    { parents: ["/src/pages/Base.tsx", "/src/pages/kit/index.tsx"], others: [] },
   ],
   [
     "one built on a class that all of such a file was imported for",
     'import * as base from "@/pages/Base";\nconst Guard = class extends base.Base {};',
-    ["@/pages/Base"],
+    { parents: ["/src/pages/Base.tsx"], others: [] },
   ],
+  [
+    "one built on a class under another name",
+    'import { Base as Parent } from "./Base";\nclass Guard extends Parent {}',
+    { parents: ["/src/pages/Base.tsx"], others: [] },
+  ],
+  [
+    "one built on a default class",
+    'import Base from "./Base";\nclass Guard extends Base {}',
+    { parents: ["/src/pages/Base.tsx"], others: [] },
+  ],
+  [
+    "one built on a class from a generated file, which may load anything",
+    'import { Base } from "@/components/ui/base";\nclass Guard extends Base {}',
+    { parents: [], others: ["/src/components/ui/base.tsx"] },
+  ],
+  ...[
+    ["./Base", "/src/pages/Base.tsx"],
+    ["../Base", "/src/Base.tsx"],
+    ["./Base.tsx", "/src/pages/Base.tsx"],
+    ["./Base.js", "/src/pages/Base.tsx"],
+    ["./Base.jsx", "/src/pages/Base.tsx"],
+    ["./kit", "/src/pages/kit/index.tsx"],
+    [".", "/src/pages/index.tsx"],
+    ["./", "/src/pages/index.tsx"],
+    ["..", "/src/index.tsx"],
+  ].map(([source, parent]): [string, string, object] => [
+    `one that names the file of its parent as "${source}"`,
+    `import { cn } from "cn";\nimport { Base } from "${source}";\nclass Guard extends Base {}`,
+    { parents: [parent], others: ["cn"] },
+  ]),
   [
     "a class built on a plain one from the app",
     'import { Base } from "@/lib/plain";\nclass Odd extends Base {}',
@@ -259,8 +325,28 @@ it.each([
     null,
   ],
 ])("the class check knows %s", (_, text, loads) => {
-  const known = { "/src/pages/Base.tsx": "", "/src/lib/plain.ts": "" };
-  expect(classLoads(read("sample.tsx", text), "/src/pages/sample.tsx", known)).toEqual(loads);
+  const places = ["pages/Base.tsx", "pages/index.tsx", "pages/kit/index.tsx", "Base.tsx", "index.tsx"];
+  const names = [...places, "components/ui/base.tsx", "lib/plain.ts"].map((name) => [`/src/${name}`, ""]);
+  expect(classLoads(read("sample.tsx", text), "/src/pages/sample.tsx", Object.fromEntries(names))).toEqual(loads);
+});
+
+// These name real files of the app, and are read the way the check above reads all of them.
+it.each([
+  [
+    "a class built on one of the app's own",
+    'import { cn } from "cn";\nimport { ErrorBoundary as Base } from "./ErrorBoundary";\nclass Guard extends Base {}',
+    ["cn"],
+    "import react and /src/components/ErrorBoundary.tsx and nothing else.",
+  ],
+  [
+    "a class built on what one of the app's generated files exports",
+    'import { Button } from "./ui/button";\nclass Odd extends Button {}',
+    ["/src/components/ui/button.tsx"],
+    "import react and nothing else. The files in src/components/ui may load anything",
+  ],
+])("the class check knows %s", (_, text, others, rule) => {
+  const sample = { file: "/src/components/sample.tsx", program: read("sample.tsx", text) };
+  expect(classFiles([sample])).toEqual([{ others, why: expect.stringContaining(rule) }]);
 });
 
 it.each([
