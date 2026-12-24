@@ -591,6 +591,15 @@ const BY_HAND = {
     await until(async () => Math.abs((await at()) - before) > 60, "the block stays where it is");
   },
 
+  async stagger({ stage }) {
+    const items = stage.getByTestId("stagger-items");
+    const first = await items.locator("li").first().elementHandle();
+    await stage.getByRole("button", { name: "Replay" }).click();
+    await until(() => first.evaluate((item) => !item.isConnected), "Replay does not play the entrance again");
+    const arrived = (all) => all.every((item) => getComputedStyle(item).opacity === "1");
+    await until(() => items.locator("li").evaluateAll(arrived), "an item never arrives");
+  },
+
   async "easing-curve"({ page, stage, rewrites }) {
     await rewrites(() => drag(page, stage.getByTestId("easing-handle-1"), 40, -30));
     await stage.getByRole("button", { name: "Pause" }).click();

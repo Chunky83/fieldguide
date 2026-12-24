@@ -62,6 +62,7 @@ describe("specimen registry", () => {
       isometric: ["isometric"],
       "low-poly": ["low poly"],
       "spring-physics": ["spring"],
+      stagger: ["stagger"],
       "easing-curve": ["easing"],
       "squash-and-stretch": ["squash"],
     };

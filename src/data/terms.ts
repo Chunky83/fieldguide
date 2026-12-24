@@ -32,6 +32,7 @@ export const specimenOrder = [
   "isometric",
   "low-poly",
   "spring-physics",
+  "stagger",
   "easing-curve",
   "squash-and-stretch",
 ] as const;
@@ -624,6 +625,27 @@ const terms: Record<SpecimenId, TermSource> = {
     },
     demo: { renderer: "css-svg", module: "spring" },
     status: "reviewed",
+  },
+  stagger: {
+    id: "stagger",
+    name: "Stagger",
+    aliases: ["staggered animation", "cascade", "sequenced entrance"],
+    category: "motion",
+    tags: ["motion", "timing", "lists"],
+    meaning:
+      "Items animate one after another, or in waves, instead of all at once. A small fixed delay between them leads the eye through the group.",
+    useWhen: ["A list or grid enters and its order matters", "You want to show that the items belong together"],
+    avoidWhen: [
+      "The list is long: the delays add up and the last item arrives late",
+      "People see it on every visit and have to wait for it each time",
+    ],
+    related: ["easing-curve", "spring-physics", "visual-hierarchy"],
+    prompt: {
+      phrase: "stagger the items",
+      pairsWith: ["easing-curve", "spring-physics"],
+    },
+    demo: { renderer: "css-svg", module: "stagger" },
+    status: "draft",
   },
   "easing-curve": {
     id: "easing-curve",
