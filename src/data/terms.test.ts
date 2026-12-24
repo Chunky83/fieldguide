@@ -49,6 +49,7 @@ describe("specimen registry", () => {
       "fresnel-shader": ["fresnel"],
       dithering: ["dither"],
       "pbr-material": ["pbr"],
+      "normal-mapping": ["normal map"],
       "fbm-terrain": ["fbm"],
       "ambient-occlusion": ["ambient occlusion"],
       "toon-cel-shading": ["toon"],

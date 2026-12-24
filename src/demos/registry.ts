@@ -19,6 +19,7 @@ export const demoModules: Record<string, DemoFile> = {
   fresnel: () => import("@/demos/FresnelDemo"),
   dither: () => import("@/demos/DitherDemo"),
   pbr: () => import("@/demos/PbrDemo"),
+  normalmap: () => import("@/demos/NormalMapDemo"),
   fbm: () => import("@/demos/FbmDemo"),
   ao: () => import("@/demos/AoDemo"),
   toon: () => import("@/demos/ToonDemo"),

@@ -19,6 +19,7 @@ export const specimenOrder = [
   "fresnel-shader",
   "dithering",
   "pbr-material",
+  "normal-mapping",
   "fbm-terrain",
   "ambient-occlusion",
   "toon-cel-shading",
@@ -363,6 +364,30 @@ const terms: Record<SpecimenId, TermSource> = {
     },
     demo: { renderer: "r3f-3d", module: "pbr" },
     status: "reviewed",
+  },
+  "normal-mapping": {
+    id: "normal-mapping",
+    name: "Normal Mapping",
+    aliases: ["bump mapping", "normal map", "tangent-space normals"],
+    category: "shaders",
+    tags: ["lighting", "texture", "detail"],
+    meaning:
+      "A texture that stores a direction for every pixel, so light reacts as if the surface had dents and ridges. The shape itself stays flat, which shows at its outline.",
+    useWhen: [
+      "Fine relief such as bricks, pores, scratches or fabric, without more triangles",
+      "The surface is seen from the front or from a distance",
+    ],
+    avoidWhen: [
+      "The camera gets close at a low angle, where the flat outline gives it away",
+      "The relief is deep enough to need real geometry",
+    ],
+    related: ["pbr-material", "phong-attenuation", "low-poly"],
+    prompt: {
+      phrase: "add a normal map",
+      pairsWith: ["pbr-material", "phong-attenuation"],
+    },
+    demo: { renderer: "r3f-3d", module: "normalmap" },
+    status: "draft",
   },
   "fbm-terrain": {
     id: "fbm-terrain",

@@ -439,6 +439,8 @@ const BY_HAND = {
 
   "pbr-material": turnTheView,
 
+  "normal-mapping": turnTheView,
+
   async "fbm-terrain"(visit) {
     const { page, stage, panel, picture } = visit;
     const lands = {
