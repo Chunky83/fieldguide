@@ -550,22 +550,22 @@ async function workShell(_, page) {
 
 // A big window keeps the header and the menu where they are, and the page scrolls between them.
 async function workFrame(_, page) {
-  const tops = () =>
-    page.evaluate(() => {
-      const top = (name) => document.querySelector(name).getBoundingClientRect().top;
-      return ["header", "nav", "[data-testid=prompt]"].map(top);
-    });
   const top = () => page.evaluate(() => window.scroller().scrollTop);
   const menu = page.getByRole("navigation", { name: "Specimen list" });
-  // A key and the wheel scroll in an animation, and a jump back to the top does not end one.
-  async function rest() {
-    let last = -1;
-    await until(async () => {
-      const before = last;
-      last = await top();
-      return last === before;
-    }, "the page never stops scrolling");
-  }
+  // A key scrolls in an animation, and a jump back to the top does not end one. So each key starts
+  // at the top with no focus, and the next step waits until its scrolling is over.
+  const fresh = () =>
+    page.evaluate(() => {
+      const box = window.scroller();
+      document.activeElement.blur();
+      box.scrollTo(0, 0);
+      window.over = new Promise((done) => {
+        const heard = () => box.scrollTop > 0 && (box.removeEventListener("scrollend", heard), done());
+        box.addEventListener("scrollend", heard);
+      });
+    });
+  const settled = () =>
+    page.evaluate(() => Promise.race([window.over, new Promise((late) => setTimeout(late, 4000))]));
   async function wheelOver(target) {
     const box = await target.boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -586,20 +586,26 @@ async function workFrame(_, page) {
 
     // Nothing has the focus on a page that was just opened, and the keys have to scroll it anyway.
     for (const key of ["PageDown", "Space", "ArrowDown", "End"]) {
+      await fresh();
       await page.keyboard.press(key);
       await until(async () => (await top()) > 0, `at ${size}, ${key} on a page with no focus does not scroll it`);
-      await rest();
-      await page.evaluate(() => {
-        document.activeElement.blur();
-        window.scroller().scrollTo(0, 0);
-      });
+      await settled();
     }
+    await fresh();
 
-    const before = await tops();
-    await page.evaluate(() => window.scroller().scrollBy(0, 120));
-    const after = await tops();
-    check(after[0] === before[0] && after[1] === before[1], `at ${size} the header or the menu moves with the page`);
-    check(before[2] - after[2] === 120, `at ${size} the prompt stays behind when the page scrolls`);
+    // In one go, so that nothing else can move the page in between.
+    const [header, list, prompt, by] = await page.evaluate(() => {
+      const names = ["header", "nav", "[data-testid=prompt]"];
+      const top = (name) => document.querySelector(name).getBoundingClientRect().top;
+      const before = names.map(top);
+      const box = window.scroller();
+      const from = box.scrollTop;
+      box.scrollBy(0, 120);
+      return [...names.map((name, i) => before[i] - top(name)), box.scrollTop - from];
+    });
+    check(by > 0, `at ${size} the page does not scroll when it is told to`);
+    check(header === 0 && list === 0, `at ${size} the header or the menu moves with the page`);
+    check(prompt === by, `at ${size} the page scrolls by ${by}px and the prompt moves by ${prompt}px`);
 
     const { over, long } = await menu.evaluate((box) => {
       const list = box.querySelector("ul");
