@@ -22,6 +22,7 @@ export const specimenOrder = [
   "toon-cel-shading",
   "phong-attenuation",
   "cubemap-skybox",
+  "mesh-gradient",
   "glassmorphism",
   "skeuomorphism",
   "isometric",
@@ -418,6 +419,30 @@ const terms: Record<SpecimenId, TermSource> = {
     },
     demo: { renderer: "glsl-shader", module: "skybox" },
     status: "reviewed",
+  },
+  "mesh-gradient": {
+    id: "mesh-gradient",
+    name: "Mesh Gradient",
+    aliases: ["gradient mesh", "aurora gradient", "blurred blobs"],
+    category: "visual-styles",
+    tags: ["style", "color", "background"],
+    meaning:
+      "Several colors placed at points on a surface and blended smoothly in every direction. Unlike a linear gradient it has no single direction, so it looks like soft colored light.",
+    useWhen: [
+      "A hero or a card needs color and depth without a picture",
+      "A brand's colors should feel fluid instead of striped",
+    ],
+    avoidWhen: [
+      "Text sits on it and its contrast was not checked at every spot",
+      "Opposite colors meet and blend to a dull brown or gray in between",
+    ],
+    related: ["glassmorphism", "dithering", "visual-hierarchy"],
+    prompt: {
+      phrase: "use a mesh gradient",
+      pairsWith: ["glassmorphism"],
+    },
+    demo: { renderer: "canvas-2d", module: "meshgradient" },
+    status: "draft",
   },
   glassmorphism: {
     id: "glassmorphism",

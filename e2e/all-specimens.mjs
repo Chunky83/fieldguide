@@ -482,6 +482,18 @@ const BY_HAND = {
     await turnTheView(visit);
   },
 
+  async "mesh-gradient"({ page, stage, redraws, rewrites }) {
+    const field = () => stage.getByTestId("mesh-canvas").evaluate((node) => node.toDataURL());
+    const second = stage.getByRole("button", { name: /^Color 2,/ });
+    let before = await field();
+    await rewrites(() => redraws(() => drag(page, second, -200, 110)));
+    await until(async () => (await field()) !== before, "dragging a dot does not change the gradient");
+    const third = stage.getByRole("button", { name: /^Color 3,/ });
+    before = await field();
+    await redraws(() => third.press("Shift+ArrowRight"));
+    await until(async () => (await field()) !== before, "an arrow key does not change the gradient");
+  },
+
   async glassmorphism({ page, stage }) {
     const pane = stage.getByTestId("glass-pane");
     const before = await pane.boundingBox();

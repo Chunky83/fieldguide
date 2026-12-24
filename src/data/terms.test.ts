@@ -52,6 +52,7 @@ describe("specimen registry", () => {
       "toon-cel-shading": ["toon"],
       "phong-attenuation": ["phong", "attenuation"],
       "cubemap-skybox": ["cubemap", "skybox"],
+      "mesh-gradient": ["mesh gradient"],
       glassmorphism: ["glassmorphism"],
       skeuomorphism: ["skeuomorph"],
       isometric: ["isometric"],
