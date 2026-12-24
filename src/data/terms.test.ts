@@ -62,6 +62,7 @@ describe("specimen registry", () => {
       skeuomorphism: ["skeuomorph"],
       "neo-brutalism": ["neo-brutalism"],
       isometric: ["isometric"],
+      "pixel-art": ["pixel art"],
       "low-poly": ["low poly"],
       voxel: ["voxel"],
       "spring-physics": ["spring"],

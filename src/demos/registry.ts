@@ -32,6 +32,7 @@ export const demoModules: Record<string, DemoFile> = {
   skeuo: () => import("@/demos/SkeuoDemo"),
   brutal: () => import("@/demos/BrutalDemo"),
   iso: () => import("@/demos/IsoDemo"),
+  pixelart: () => import("@/demos/PixelArtDemo"),
   lowpoly: () => import("@/demos/LowPolyDemo"),
   voxel: () => import("@/demos/VoxelDemo"),
   spring: () => import("@/demos/SpringDemo"),

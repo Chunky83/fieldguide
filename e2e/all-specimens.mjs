@@ -584,6 +584,12 @@ const BY_HAND = {
     await rewrites(() => page.getByRole("radio", { name: "Perspective" }).click());
   },
 
+  async "pixel-art"({ stage, redraws }) {
+    const show = stage.getByRole("button", { name: "Show the original" });
+    await redraws(() => show.click());
+    await redraws(() => show.press("Space"));
+  },
+
   "low-poly": turnTheView,
 
   voxel: turnTheView,
