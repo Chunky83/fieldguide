@@ -14,6 +14,7 @@ export const demoModules: Record<string, DemoFile> = {
   coyote: () => import("@/demos/CoyoteDemo"),
   inputbuffer: () => import("@/demos/InputBufferDemo"),
   spatial: () => import("@/demos/SpatialDemo"),
+  optimistic: () => import("@/demos/OptimisticDemo"),
   sandbox: () => import("@/demos/SandboxDemo"),
   parallax: () => import("@/demos/ParallaxDemo"),
   shader: () => import("@/demos/ShaderDemo"),

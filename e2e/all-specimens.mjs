@@ -397,6 +397,27 @@ const BY_HAND = {
     check(await page.evaluate(() => document.activeElement.ariaLabel === "Browse"), "Browse does not get the focus");
   },
 
+  async "optimistic-ui"({ page, stage, panel, redraws }) {
+    const box = (side, name) => stage.getByTestId(`optimistic-${side}`).getByRole("checkbox", { name });
+    const isChecked = async (side, name) => (await box(side, name).getAttribute("aria-checked")) === "true";
+    await redraws(() => box("optimistic", "Rename folder").press("Space"));
+    check(await isChecked("optimistic", "Rename folder"), "the optimistic box does not check at once");
+    await until(() => isChecked("waiting", "Rename folder"), "the waiting box never hears from the server");
+
+    await panel.locator("[data-param=fails]").getByRole("switch").click();
+    await box("waiting", "Back up photos").click();
+    const retry = (side) =>
+      stage.getByTestId(`optimistic-${side}`).getByRole("button", { name: "Try again: Back up photos" });
+    for (const side of ["waiting", "optimistic"]) await retry(side).waitFor();
+    check(!(await isChecked("optimistic", "Back up photos")), "a refused change stays on screen");
+
+    await panel.locator("[data-param=fails]").getByRole("switch").click();
+    await retry("optimistic").press("Enter");
+    const focused = await box("optimistic", "Back up photos").evaluate((node) => node === document.activeElement);
+    check(focused, "Try again loses the keyboard focus");
+    await until(() => isChecked("waiting", "Back up photos"), "Try again does not send the change again");
+  },
+
   async sandbox({ stage, panel }) {
     const live = stage.getByTestId("sandbox-live");
     await panel.getByRole("radio", { name: "Risky idea" }).click();

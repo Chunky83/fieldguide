@@ -1,0 +1,31 @@
+.optimistic-chart [data-look="before"] {
+  background: var(--fg-control);
+}
+
+.optimistic-chart [data-look="after"] {
+  background: var(--fg-accent);
+}
+
+.optimistic-chart [data-look="unsaved"] {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--fg-accent) 0 3px,
+    color-mix(in srgb, var(--fg-accent) 25%, var(--fg-surface)) 3px 7px
+  );
+}
+
+.optimistic-sweep {
+  animation: optimistic-sweep linear forwards;
+}
+
+@keyframes optimistic-sweep {
+  from {
+    left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .optimistic-sweep {
+    display: none;
+  }
+}

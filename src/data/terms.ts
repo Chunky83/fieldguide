@@ -14,6 +14,7 @@ export const specimenOrder = [
   "coyote-time",
   "input-buffering",
   "spatial-flow",
+  "optimistic-ui",
   "sandbox",
   "parallax",
   "shader",
@@ -271,6 +272,30 @@ const terms: Record<SpecimenId, TermSource> = {
     },
     demo: { renderer: "css-svg", module: "spatial" },
     status: "reviewed",
+  },
+  "optimistic-ui": {
+    id: "optimistic-ui",
+    name: "Optimistic UI",
+    aliases: ["optimistic update", "instant feedback"],
+    category: "ux-flow",
+    tags: ["feedback", "latency", "state"],
+    meaning:
+      "The interface shows the result of an action at once, before the server has answered. If the server says no, it takes the change back and says why.",
+    useWhen: [
+      "The action almost always works: a like, a check mark, a rename, a new order",
+      "A wait of even half a second would make the app feel slow",
+    ],
+    avoidWhen: [
+      "Failure is common or costly: payments, bookings, anything sent to other people",
+      "The change cannot be cleanly taken back on screen when it fails",
+    ],
+    related: ["affordance", "spatial-flow", "coyote-time"],
+    prompt: {
+      phrase: "make the update optimistic",
+      pairsWith: ["affordance"],
+    },
+    demo: { renderer: "css-svg", module: "optimistic" },
+    status: "draft",
   },
   sandbox: {
     id: "sandbox",

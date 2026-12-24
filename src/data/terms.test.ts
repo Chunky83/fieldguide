@@ -44,6 +44,7 @@ describe("specimen registry", () => {
       "coyote-time": ["coyote time"],
       "input-buffering": ["input buffering"],
       "spatial-flow": ["spatial flow"],
+      "optimistic-ui": ["optimistic"],
       sandbox: ["sandbox"],
       parallax: ["parallax"],
       shader: ["shader", "vertex", "fragment"],
