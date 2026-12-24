@@ -1,27 +1,63 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 
-export const demoModules: Record<string, LazyExoticComponent<ComponentType>> = {
-  wireframe: lazy(() => import("@/demos/WireframeDemo")),
-  hierarchy: lazy(() => import("@/demos/HierarchyDemo")),
-  bento: lazy(() => import("@/demos/BentoDemo")),
-  ninepatch: lazy(() => import("@/demos/NinePatchDemo")),
-  rice: lazy(() => import("@/demos/RiceDemo")),
-  affordance: lazy(() => import("@/demos/AffordanceDemo")),
-  coyote: lazy(() => import("@/demos/CoyoteDemo")),
-  spatial: lazy(() => import("@/demos/SpatialDemo")),
-  sandbox: lazy(() => import("@/demos/SandboxDemo")),
-  shader: lazy(() => import("@/demos/ShaderDemo")),
-  fresnel: lazy(() => import("@/demos/FresnelDemo")),
-  dither: lazy(() => import("@/demos/DitherDemo")),
-  pbr: lazy(() => import("@/demos/PbrDemo")),
-  fbm: lazy(() => import("@/demos/FbmDemo")),
-  toon: lazy(() => import("@/demos/ToonDemo")),
-  phong: lazy(() => import("@/demos/PhongDemo")),
-  skybox: lazy(() => import("@/demos/SkyboxDemo")),
-  glass: lazy(() => import("@/demos/GlassDemo")),
-  skeuo: lazy(() => import("@/demos/SkeuoDemo")),
-  iso: lazy(() => import("@/demos/IsoDemo")),
-  lowpoly: lazy(() => import("@/demos/LowPolyDemo")),
-  spring: lazy(() => import("@/demos/SpringDemo")),
-  easing: lazy(() => import("@/demos/EasingDemo")),
+type DemoFile = () => Promise<{ default: ComponentType }>;
+
+export const demoModules: Record<string, DemoFile> = {
+  wireframe: () => import("@/demos/WireframeDemo"),
+  hierarchy: () => import("@/demos/HierarchyDemo"),
+  bento: () => import("@/demos/BentoDemo"),
+  ninepatch: () => import("@/demos/NinePatchDemo"),
+  rice: () => import("@/demos/RiceDemo"),
+  affordance: () => import("@/demos/AffordanceDemo"),
+  coyote: () => import("@/demos/CoyoteDemo"),
+  spatial: () => import("@/demos/SpatialDemo"),
+  sandbox: () => import("@/demos/SandboxDemo"),
+  shader: () => import("@/demos/ShaderDemo"),
+  fresnel: () => import("@/demos/FresnelDemo"),
+  dither: () => import("@/demos/DitherDemo"),
+  pbr: () => import("@/demos/PbrDemo"),
+  fbm: () => import("@/demos/FbmDemo"),
+  toon: () => import("@/demos/ToonDemo"),
+  phong: () => import("@/demos/PhongDemo"),
+  skybox: () => import("@/demos/SkyboxDemo"),
+  glass: () => import("@/demos/GlassDemo"),
+  skeuo: () => import("@/demos/SkeuoDemo"),
+  iso: () => import("@/demos/IsoDemo"),
+  lowpoly: () => import("@/demos/LowPolyDemo"),
+  spring: () => import("@/demos/SpringDemo"),
+  easing: () => import("@/demos/EasingDemo"),
 };
+
+// A demo whose code did not arrive. Another try can fix that, which a crash cannot promise.
+export class DemoLoadError extends Error {}
+
+interface Loaded {
+  demo: LazyExoticComponent<ComponentType>;
+  attempt: string;
+  failed: boolean;
+}
+
+const demos = new Map<string, Loaded>();
+let attempts = 0;
+
+// One for each try at showing a demo.
+export const nextAttempt = () => ++attempts;
+
+// React keeps a failed import for good. So a demo that did not load is asked for again, once for
+// every new attempt, and never because its page happened to be drawn again.
+export function demoFor(module: string, attempt: string) {
+  const known = demos.get(module);
+  if (known && !(known.failed && known.attempt !== attempt)) return known.demo;
+  const entry: Loaded = {
+    attempt,
+    failed: false,
+    demo: lazy(() =>
+      demoModules[module]().catch((cause: unknown) => {
+        entry.failed = true;
+        throw new DemoLoadError(cause instanceof Error ? cause.message : String(cause), { cause });
+      }),
+    ),
+  };
+  demos.set(module, entry);
+  return entry.demo;
+}

@@ -2,6 +2,7 @@ import { RotateCcw, Shuffle } from "lucide-react";
 import { Suspense, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { ErrorNotice } from "@/components/ErrorNotice";
 import { PromptRecipeCard } from "@/components/PromptRecipeCard";
 import { StatusIcon } from "@/components/demo/Verdict";
 import { SandboxPanel } from "@/components/sandbox/SandboxPanel";
@@ -9,7 +10,7 @@ import { SandboxProvider } from "@/components/sandbox/SandboxProvider";
 import { useSandboxState } from "@/components/sandbox/useSandbox";
 import { Button } from "@/components/ui/button";
 import { relatedSpecimens } from "@/data/catalog";
-import { demoModules } from "@/demos/registry";
+import { DemoLoadError, demoFor, nextAttempt } from "@/demos/registry";
 import { promptMayFloat } from "@/lib/dock";
 import { CATEGORY_LABELS, type DemoRendererKind, type TermEntry } from "@/types/fieldguide";
 import { cn } from "cn";
@@ -22,6 +23,16 @@ const DRAWN_WITH: Record<DemoRendererKind, string> = {
 };
 
 const either = new Intl.ListFormat("en-GB", { type: "disjunction" });
+
+const CRASHED = {
+  title: "This demo stopped working",
+  detail: "It ran into an error, so the picture can’t be drawn. The controls and the prompt still work together.",
+};
+
+const NOT_LOADED = {
+  title: "This demo didn’t load",
+  detail: "Its code could not be loaded. Check your connection and try again. If it still fails, reload the page.",
+};
 
 interface SpecimenDetailProps {
   entry: TermEntry;
@@ -94,6 +105,8 @@ function useFloatingPrompt() {
       // A demo starts with its picture.
       const picture = demo?.firstElementChild ?? demo;
       if (!picture) return;
+      // A demo that failed shows a message with buttons, and the prompt must not cover those.
+      if (demo?.matches("[role=alert]")) return setFloats(false);
       const { bottom, height } = picture.getBoundingClientRect();
       setFloats(
         promptMayFloat({
@@ -124,7 +137,9 @@ function useFloatingPrompt() {
 function Workbench({ entry }: { entry: TermEntry }) {
   const { definition, shuffle, reset, resets } = useSandboxState();
   const { stage, dock, floats } = useFloatingPrompt();
-  const Demo = demoModules[entry.demo.module];
+  // A new page, a retry and a reset are each a new attempt to show the demo.
+  const [attempt, setAttempt] = useState(nextAttempt);
+  const Demo = demoFor(entry.demo.module, `${attempt}.${resets}`);
   const { renderer } = entry.demo;
   const { wide } = definition;
   // A new key also clears what a demo keeps for itself. WebGL demos reset their camera instead,
@@ -157,13 +172,26 @@ function Workbench({ entry }: { entry: TermEntry }) {
           <div
             ref={stage}
             data-testid="stage"
-            className={cn("order-1 min-w-0 flex-1 bg-[var(--fg-subtle)] p-3 sm:p-4", wide && "md:col-span-2")}
+            tabIndex={-1}
+            className={cn(
+              "order-1 min-w-0 flex-1 bg-[var(--fg-subtle)] p-3 outline-none sm:p-4",
+              wide && "md:col-span-2",
+            )}
           >
             <ErrorBoundary
               resetKey={resets}
-              title="This demo stopped working"
-              detail="It ran into an error, so the picture can’t be drawn. The controls and the prompt still work together."
-              className="min-h-80"
+              fallback={({ error, retry }) => (
+                <ErrorNotice
+                  {...(error instanceof DemoLoadError ? NOT_LOADED : CRASHED)}
+                  error={error}
+                  home={stage}
+                  onRetry={() => {
+                    setAttempt(nextAttempt());
+                    retry();
+                  }}
+                  className="min-h-80"
+                />
+              )}
             >
               <Suspense
                 fallback={

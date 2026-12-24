@@ -17,6 +17,9 @@ export async function openPage(id: SpecimenId) {
     },
     { timeout: 10_000 },
   );
+  // A demo that fails leaves a message in its place, and the rest of the page goes on working.
+  const failed = within(stage).queryByRole("alert");
+  if (failed) throw new Error(`The ${id} demo failed: ${failed.textContent}`);
   return {
     stage: within(stage),
     panel: within(screen.getByTestId("panel")),

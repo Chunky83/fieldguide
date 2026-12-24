@@ -3,6 +3,7 @@ import { MotionConfig } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { ErrorNotice } from "@/components/ErrorNotice";
 import { SpecimenDetail } from "@/components/SpecimenDetail";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +14,7 @@ import { filterSpecimens } from "@/lib/search";
 import { CATEGORY_LABELS, CATEGORY_ORDER, type TermCategory, type TermEntry } from "@/types/fieldguide";
 import { cn } from "cn";
 
-function FieldGuideShell() {
+function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
   const specimens = useMemo(() => listSpecimens(), []);
   const { mode, toggle } = useThemeMode();
   const { id: requestedId } = useParams();
@@ -29,14 +30,16 @@ function FieldGuideShell() {
   useEffect(() => {
     document.title = `${selected.name} · FieldGuide`;
     const node = detail.current;
-    // A related link is gone once its page opens, so focus moves to the new page.
-    if (followed.current) node?.focus({ preventScroll: true });
+    // A related link is gone once its page opens, and so is the button that drew a failed page
+    // again. Either way the focus moves to the new page.
+    if (followed.current || recovered.current) node?.focus({ preventScroll: true });
     followed.current = false;
+    recovered.current = false;
     const top = node?.getBoundingClientRect().top ?? 0;
     if (!node || (top >= 0 && top < window.innerHeight / 2)) return;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     node.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
-  }, [selected]);
+  }, [selected, recovered]);
 
   return (
     <div className="mx-auto flex min-h-svh max-w-[1280px] flex-col px-2 py-2 sm:px-4 sm:py-5 md:px-6">
@@ -194,19 +197,44 @@ function CategoryOption({ value, label, count }: { value: string; label: string;
   );
 }
 
+interface PageFailureProps {
+  error: Error;
+  retry: () => void;
+  recovered: { current: boolean };
+}
+
+function PageFailure({ error, retry, recovered }: PageFailureProps) {
+  // A try that failed too recovered nothing, and the next page must not act as if it had.
+  useEffect(() => {
+    recovered.current = false;
+  }, [recovered]);
+
+  return (
+    <ErrorNotice
+      title="FieldGuide stopped working"
+      detail="This page ran into an error and can’t be shown."
+      error={error}
+      onRetry={() => {
+        recovered.current = true;
+        retry();
+      }}
+      className="mx-auto min-h-svh max-w-prose"
+    />
+  );
+}
+
 export default function App() {
   const { pathname } = useLocation();
+  const recovered = useRef(false);
   return (
     <MotionConfig reducedMotion="user">
       <ErrorBoundary
         resetKey={pathname}
-        title="FieldGuide stopped working"
-        detail="This page ran into an error and can’t be shown."
-        className="mx-auto min-h-svh max-w-prose"
+        fallback={(failure) => <PageFailure {...failure} recovered={recovered} />}
       >
         <Routes>
           <Route path="/" element={<Navigate to="/t/wireframe" replace />} />
-          <Route path="/t/:id" element={<FieldGuideShell />} />
+          <Route path="/t/:id" element={<FieldGuideShell recovered={recovered} />} />
           <Route path="*" element={<Navigate to="/t/wireframe" replace />} />
         </Routes>
       </ErrorBoundary>

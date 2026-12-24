@@ -69,6 +69,15 @@ describe("FieldGuide shell", () => {
     expect(screen.getByRole("main")).toHaveFocus();
   });
 
+  it("leaves the focus on a menu link, which is still there once its page opens", async () => {
+    const user = userEvent.setup();
+    const { menu } = renderAt("/t/wireframe");
+    const link = menu.getByRole("link", { name: /^Sandbox/ });
+    await user.click(link);
+    expect(await screen.findByRole("heading", { name: "Sandbox" })).toBeInTheDocument();
+    expect(link).toHaveFocus();
+  });
+
   it("names affordance and signifiers on the affordance specimen", async () => {
     renderAt("/t/affordance");
     expect(await screen.findByRole("heading", { name: "Affordance" })).toBeInTheDocument();

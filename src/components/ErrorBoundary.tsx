@@ -1,15 +1,16 @@
 import { Component, type ReactNode } from "react";
-import { StatusIcon } from "@/components/demo/Verdict";
-import { Button } from "@/components/ui/button";
-import { cn } from "cn";
+
+export interface Failure {
+  error: Error;
+  // Draws the children again.
+  retry: () => void;
+}
 
 interface ErrorBoundaryProps {
   children: ReactNode;
-  title: string;
-  detail: string;
+  fallback: (failure: Failure) => ReactNode;
   // A new value clears the error and draws the children again.
   resetKey?: unknown;
-  className?: string;
 }
 
 interface ErrorBoundaryState {
@@ -17,6 +18,8 @@ interface ErrorBoundaryState {
   resetKey: unknown;
 }
 
+// Imports nothing from the app. React mounts a class again whenever hot reload runs its file
+// again, and one of these wraps every page.
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   state: ErrorBoundaryState = { error: null, resetKey: this.props.resetKey };
 
@@ -28,31 +31,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return Object.is(resetKey, state.resetKey) ? null : { error: null, resetKey };
   }
 
+  retry = () => this.setState({ error: null });
+
   render() {
-    const { children, title, detail, className } = this.props;
     const { error } = this.state;
-    if (!error) return children;
-    return (
-      <div role="alert" className={cn("flex flex-col items-start justify-center gap-3 p-6", className)}>
-        <div className="flex flex-col gap-1.5">
-          <p className="flex items-center gap-2 text-lg font-semibold text-[var(--fg-text)]">
-            <StatusIcon ok={false} />
-            {title}
-          </p>
-          <p className="max-w-prose text-sm leading-6 text-[var(--fg-secondary)]">{detail}</p>
-        </div>
-        <p className="max-w-full font-mono text-xs leading-5 break-words text-[var(--fg-secondary)]">
-          {error.message}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => this.setState({ error: null })}>
-            Try again
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
-            Reload the page
-          </Button>
-        </div>
-      </div>
-    );
+    return error ? this.props.fallback({ error, retry: this.retry }) : this.props.children;
   }
 }

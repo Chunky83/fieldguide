@@ -525,9 +525,9 @@ async function workShell(_, page) {
   await page.goBack();
   await page.getByRole("heading", { name: "Wireframe" }).waitFor();
 
+  const prompt = await page.getByTestId("prompt").textContent();
   await page.getByRole("button", { name: "Copy prompt" }).click();
-  const copied = await page.evaluate(() => navigator.clipboard.readText());
-  check(copied === (await page.getByTestId("prompt").textContent()), "it copies something else");
+  check((await page.evaluate(() => navigator.clipboard.readText())) === prompt, "it copies something else");
 
   const paper = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const before = await paper();
@@ -538,6 +538,122 @@ async function workShell(_, page) {
   await page.getByText("No specimen named nothing-here").waitFor();
   return "search, history, copy, theme";
 }
+
+// A demo whose code does not arrive. The page has to say so, keep its buttons in reach, leave the
+// keyboard with whoever uses it, and draw the demo once the code is there.
+async function workLostDemo(_, page) {
+  await page.setViewportSize({ width: 1280, height: 760 });
+  let lost = true;
+  let asked = 0;
+  // A step that has the reader do something before the answer comes holds the answer back that long.
+  let answer = Promise.resolve();
+  let release = () => {};
+  const holdBack = () => (answer = new Promise((resolve) => (release = resolve)));
+  let dropped = 0;
+  await page.route(/\/BentoDemo[-.]/, async (route) => {
+    asked++;
+    await answer;
+    if (lost) dropped++;
+    await (lost ? route.abort() : route.continue());
+  });
+  let reports = 0;
+  page.on("console", (message) => {
+    const loud = ["error", "warning"].includes(message.type());
+    if (loud && workLostDemo.expects(message.text(), message.location().url)) reports++;
+  });
+  const { stage } = await open(page, "bento-grid", "no-preference");
+  const alert = stage.getByRole("alert");
+  await alert.getByText("This demo didn’t load").waitFor();
+  const again = alert.getByRole("button", { name: "Try again" });
+  const loading = stage.getByText("Loading the demo");
+  const focus = () => page.evaluate(() => document.activeElement.textContent || document.activeElement.ariaLabel);
+  const top = () => page.evaluate(() => window.scrollY);
+
+  // The prompt may float at the bottom of the window, which is where a button sits just before
+  // it scrolls out of view.
+  for (const height of [520, 640, 760, 900, 1040]) {
+    await page.setViewportSize({ width: 1280, height });
+    for (const name of ["Try again", "Reload the page"]) {
+      const free = await alert.getByRole("button", { name }).evaluate((button) => {
+        const { bottom } = button.getBoundingClientRect();
+        window.scrollBy(0, bottom - window.innerHeight + 4);
+        const box = button.getBoundingClientRect();
+        return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      });
+      check(free, `something covers "${name}" in a window ${height}px tall`);
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 760 });
+
+  await again.press("Enter");
+  const back = "after a try that failed too, the keyboard is not back on Try again";
+  await until(async () => (await focus()) === "Try again", back);
+
+  // The reader does not wait for the answer.
+  holdBack();
+  await again.press("Enter");
+  const search = page.getByLabel("Search specimens");
+  await search.click();
+  await page.keyboard.type("gl");
+  release();
+  await alert.waitFor();
+  await page.keyboard.type("ass");
+  check((await search.inputValue()) === "glass", "a late failure takes the keyboard out of the search box");
+  await search.fill("");
+
+  // The stage is taller than this window, and the focus waits in it during a try.
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await again.evaluate((button) => {
+    window.scrollBy(0, button.getBoundingClientRect().bottom - window.innerHeight + 12);
+  });
+  const rest = await top();
+  holdBack();
+  await again.press("Enter");
+  await loading.waitFor();
+  check((await top()) === rest, "Try again by keyboard moves the page");
+  release();
+  await until(async () => (await focus()) === "Try again", back);
+  check((await top()) === rest, "a message that follows a try by keyboard moves the page");
+
+  holdBack();
+  await again.click();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const scrolled = await top();
+  release();
+  await loading.waitFor({ state: "detached" });
+  await alert.waitFor();
+  check((await top()) === scrolled, "a late failure scrolls the page back up");
+
+  // A mouse click leaves no ring on what it focuses. A button that got such a focus from the
+  // message would be pressed by Space, where the reader means to scroll on.
+  await page.setViewportSize({ width: 1280, height: 760 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  holdBack();
+  await again.click();
+  await loading.click();
+  release();
+  await alert.waitFor();
+  const unseen = "after a mouse click, the message gives the focus to a button that does not show it";
+  check(await stage.evaluate((box) => box === document.activeElement), unseen);
+  const [tries, from] = [asked, await top()];
+  await page.keyboard.press("Space");
+  await until(async () => (await top()) > from, "Space on a message the mouse brought up does not scroll the page");
+  check(asked === tries, "Space on a message the mouse brought up tries again");
+
+  lost = false;
+  await again.click();
+  await loading.waitFor({ state: "detached" });
+  await alert.waitFor({ state: "detached" });
+  const held = await stage.evaluate((box) => box === document.activeElement);
+  check(held, "the demo that came back does not hold the focus");
+  // Two lines for each try that failed, and no third one that merely names the same file.
+  await until(() => reports >= 2 * dropped, "a try that failed left the console short of its two lines");
+  check(reports === 2 * dropped, `the console names the demo's file ${reports} times, for ${dropped} failed tries`);
+  return "message, buttons in reach, keyboard, mouse, another try";
+}
+// The browser reports the request that failed, and React the error that came of it.
+workLostDemo.expects = (text, from) =>
+  /\/BentoDemo[-.]/.test(text.startsWith("Failed to load resource") ? from : text);
 
 // One window each. Tabs that share a window take turns being drawn, which makes them slow.
 async function openWindow(browser) {
@@ -576,7 +692,11 @@ const browser = await chromium.launch({
 const windows = await Promise.all(Array.from({ length: WINDOWS }, () => openWindow(browser)));
 
 const started = Date.now();
-const jobs = [["the app itself", workShell], ...(await findTerms(windows[0])).map((id) => [id, workTerm])];
+const jobs = [
+  ["the app itself", workShell],
+  ["a demo that does not load", workLostDemo],
+  ...(await findTerms(windows[0])).map((id) => [id, workTerm]),
+];
 const queue = ONLY ? jobs.filter(([id]) => ONLY.includes(id)) : [...jobs];
 let failures = 0;
 
@@ -588,7 +708,9 @@ async function runJobs(context) {
     page.on("console", (message) => {
       if (!["error", "warning"].includes(message.type())) return;
       // Motion points out that the test asked for less motion.
-      if (!message.text().startsWith("You have Reduced Motion enabled")) complaints.push(message.text());
+      const expected = work.expects?.(message.text(), message.location().url);
+      if (message.text().startsWith("You have Reduced Motion enabled") || expected) return;
+      complaints.push(message.text());
     });
     page.on("pageerror", (error) => complaints.push(error.message));
     const clock = Date.now();

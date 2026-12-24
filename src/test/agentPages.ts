@@ -54,6 +54,8 @@ export function testPagesWithAgent(includes: (category: TermCategory) => boolean
     const written = (values: typeof start) => promptText(renderPrompt(definition, values));
 
     const page = await openPage(id);
+    // After every step, because Reset draws a failed demo again and would hide the failure.
+    const drawn = (when: string) => expect(page.stage.queryByRole("alert"), `the demo failed ${when}`).toBeNull();
     for (const { component, ref, label } of look()) {
       expect(label, `${component} ${ref} has no name`).toBeTruthy();
     }
@@ -70,10 +72,12 @@ export function testPagesWithAgent(includes: (category: TermCategory) => boolean
     );
     expect(shown(settings)).toEqual(labels({ ...start, ...changed }));
     expect(page.prompt()).toBe(written({ ...start, ...changed }));
+    drawn("with every setting changed");
 
     await run({ ref: "Reset", action: "press" });
     expect(shown(settings)).toEqual(labels(start));
     expect(page.prompt()).toBe(entry.prompt.fullPrompt);
+    drawn("after Reset");
 
     let values = start;
     for (const [name, preset] of Object.entries(presets)) {
@@ -81,6 +85,7 @@ export function testPagesWithAgent(includes: (category: TermCategory) => boolean
       values = { ...values, ...preset };
       expect(page.prompt(), name).toBe(written(values));
       expect(page.panel.getByRole("radio", { name })).toBeChecked();
+      drawn(`with the preset ${name}`);
     }
   });
 }
