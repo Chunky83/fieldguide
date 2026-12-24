@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { detectWebGL } from "@/lib/webgl";
 import { fbm } from "@/shaders/fbm";
 import { phong } from "@/shaders/phong";
+import { occludedMetal } from "@/shaders/specularOcclusion";
 import { toon } from "@/shaders/toon";
 import { openPage } from "@/test/openPage";
 
@@ -111,6 +112,26 @@ describe("stages with their own state", () => {
     await user.click(page.stage.getByRole("button", { name: "Copy code" }));
     expect(await navigator.clipboard.readText()).toBe(fbm.vertexShader.trim());
     expect(page.stage.getByRole("button", { name: "Copied" })).toBeInTheDocument();
+  });
+
+  it("specular occlusion: words and code follow the treatment, the roughness and the strength", async () => {
+    const user = userEvent.setup();
+    const page = await openPage("specular-occlusion");
+    const says = (words: RegExp) => expect(page.stage.getByText(words)).toBeInTheDocument();
+    says(/Ambient: every groove turns dull, even the round floor in the middle/);
+    says(/cross 60° from facing/);
+    await user.click(page.panel.getByRole("radio", { name: "Light leak" }));
+    says(/At 0% strength nothing is blocked/);
+    expect(page.prompt()).toContain("Keep specular occlusion off");
+    press(page.panel.getByRole("slider", { name: "Strength" }), "End");
+    await user.click(page.panel.getByRole("radio", { name: "Specular" }));
+    press(page.panel.getByRole("slider", { name: "Roughness" }), "End");
+    says(/matches the plain multiply/);
+    press(page.panel.getByRole("slider", { name: "Strength" }), "Home");
+    says(/At 0% strength nothing is blocked/);
+
+    await user.click(page.stage.getByRole("button", { name: "Shader code" }));
+    expect(page.stage.getByTestId("shader-code").textContent).toBe(occludedMetal.fragmentShader.trim());
   });
 
   it("affordance: finds all three actions and counts the clicks that did nothing", async () => {

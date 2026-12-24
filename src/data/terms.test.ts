@@ -62,6 +62,7 @@ describe("specimen registry", () => {
       bloom: ["bloom"],
       "cubemap-skybox": ["cubemap", "skybox"],
       "mesh-gradient": ["mesh gradient"],
+      "specular-occlusion": ["specular occlusion", "ambient occlusion"],
       glassmorphism: ["glassmorphism"],
       neumorphism: ["neumorphism"],
       skeuomorphism: ["skeuomorph"],

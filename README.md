@@ -239,7 +239,7 @@ No bounce either, but now it crawls. It takes as long as the one that wobbles.
 ## Find it by its look
 
 <!-- index: npm run readme writes this part -->
-41 terms in 6 categories. Point at a picture to read what it means. Once you have [started the app](#start-it), a click opens its page.
+42 terms in 6 categories. Point at a picture to read what it means. Once you have [started the app](#start-it), a click opens its page.
 
 ### UI
 
@@ -276,6 +276,7 @@ Small programs that decide the color of every pixel.
 <a href="http://127.0.0.1:4173/t/pbr-material" title="Physically based rendering describes a surface by measurable properties like base color, roughness and metalness, so it looks right under any light."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/pbr-material-dark.webp"><img src="docs/readme/index/pbr-material-light.webp" width="144" alt="PBR Material"></picture></a>
 <a href="http://127.0.0.1:4173/t/normal-mapping" title="A texture that stores a direction for every pixel, so light reacts as if the surface had dents and ridges."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/normal-mapping-dark.webp"><img src="docs/readme/index/normal-mapping-light.webp" width="144" alt="Normal Mapping"></picture></a>
 <a href="http://127.0.0.1:4173/t/ambient-occlusion" title="Darkens creases, corners and contact points, because nearby surfaces block part of the surrounding light there."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/ambient-occlusion-dark.webp"><img src="docs/readme/index/ambient-occlusion-light.webp" width="144" alt="Ambient Occlusion"></picture></a>
+<a href="http://127.0.0.1:4173/t/specular-occlusion" title="Darkening the light a surface reflects from its surroundings where nearby geometry blocks it, so creases and cavities stop glowing."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/specular-occlusion-dark.webp"><img src="docs/readme/index/specular-occlusion-light.webp" width="144" alt="Specular Occlusion"></picture></a>
 <a href="http://127.0.0.1:4173/t/bloom" title="Bright parts of the picture spill a soft glow over what is around them, the way a camera lens or the eye does with strong light."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/bloom-dark.webp"><img src="docs/readme/index/bloom-light.webp" width="144" alt="Bloom"></picture></a>
 <a href="http://127.0.0.1:4173/t/fbm-terrain" title="Layer several octaves of smooth value noise, each at a higher frequency and lower amplitude, to build natural looking height."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/fbm-terrain-dark.webp"><img src="docs/readme/index/fbm-terrain-light.webp" width="144" alt="fBm Terrain"></picture></a>
 <a href="http://127.0.0.1:4173/t/toon-cel-shading" title="Quantize the lighting into a few flat shades so a 3D surface reads like a cartoon cel."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/toon-cel-shading-dark.webp"><img src="docs/readme/index/toon-cel-shading-light.webp" width="144" alt="Toon / Cel Shading"></picture></a>
@@ -313,7 +314,7 @@ How things get from one place to another.
 <a href="http://127.0.0.1:4173/t/parallax" title="Layers that are meant to be near move further than layers that are far when the view moves."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/parallax-dark.webp"><img src="docs/readme/index/parallax-light.webp" width="144" alt="Parallax"></picture></a>
 
 <details>
-<summary><b>All 41 in words, each with a prompt to copy</b></summary>
+<summary><b>All 42 in words, each with a prompt to copy</b></summary>
 <br>
 
 <details>
@@ -611,6 +612,25 @@ Darkens creases, corners and contact points, because nearby surfaces block part 
 Add ambient occlusion: darken creases and contact points by up to 80%, counting surfaces
 within 1.0 units, with 24 rays per point, averaged with neighboring points so it stays
 smooth. Apply it to the ambient light only.
+```
+
+</details>
+
+<details>
+<summary>Specular Occlusion</summary>
+<br>
+
+Darkening the light a surface reflects from its surroundings where nearby geometry blocks it, so creases and cavities stop glowing. It is not ambient occlusion multiplied in: a smooth surface facing you keeps more than that, one seen edge-on keeps less, and a rough one gets just the ambient occlusion.
+
+```text
+Render a metal model with deep grooves, at roughness 0.10, lit by an environment map.
+Show three copies side by side, all from the same angle: one with no occlusion, one with
+the reflected environment multiplied by the baked ambient occlusion, and one with it
+multiplied by specular occlusion, which is saturate(pow(NdotV + ao, exp2(-16 * alpha -
+1)) - 1 + ao), where alpha is the roughness squared and ao is the baked ambient
+occlusion at 100% strength. In the third copy, a spot with half of its surroundings
+blocked should keep 70% of its reflection facing you and 34% seen 80° from facing. Leave
+the highlights of direct lights as they are.
 ```
 
 </details>

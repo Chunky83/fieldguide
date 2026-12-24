@@ -68,6 +68,7 @@ const CARDS = {
   },
   glassmorphism: { crop: [12, 14, 322] },
   skeuomorphism: { crop: [3, 44, 340], pose: preset("Old synth") },
+  "specular-occlusion": { crop: [12, 70, 322], pose: preset("Angle-aware") },
   isometric: { window: DESKTOP, crop: [126, 80, 330] },
   "low-poly": { crop: BALL, pose: preset("Gem") },
   "spring-physics": {

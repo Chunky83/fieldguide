@@ -28,7 +28,6 @@ These terms have no page yet. Take one, or bring your own.
 
 ### Shaders
 
-- **Specular Occlusion**: creases stop reflecting light that cannot reach them, so they do not glow.
 - **Tone Mapping**: fitting the full brightness range of a scene into what a screen can show.
 - **Subsurface Scattering**: light that enters skin, wax or leaves and comes out nearby.
 - **Signed Distance Field**: a shape stored as the distance to its edge, for soft blends and crisp text.

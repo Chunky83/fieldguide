@@ -24,6 +24,7 @@ export const specimenOrder = [
   "pbr-material",
   "normal-mapping",
   "ambient-occlusion",
+  "specular-occlusion",
   "bloom",
   "fbm-terrain",
   "toon-cel-shading",
@@ -548,12 +549,41 @@ const terms: Record<SpecimenId, TermSource> = {
       "Direct light and its shadows already carry the scene",
       "It is turned up until every edge has a dirty halo",
     ],
-    related: ["normal-mapping", "pbr-material", "phong-attenuation", "low-poly"],
+    related: ["specular-occlusion", "normal-mapping", "pbr-material", "phong-attenuation"],
     prompt: {
       phrase: "add ambient occlusion",
       pairsWith: ["pbr-material", "phong-attenuation"],
     },
     demo: { renderer: "r3f-3d", module: "ao" },
+    status: "reviewed",
+  },
+  "specular-occlusion": {
+    id: "specular-occlusion",
+    name: "Specular Occlusion",
+    aliases: ["specular AO", "reflection occlusion"],
+    category: "shaders",
+    tags: ["glsl", "reflections", "ambient occlusion", "pbr"],
+    meaning:
+      "Darkening the light a surface reflects from its surroundings where nearby geometry blocks it, so creases and cavities stop glowing. It is not ambient occlusion multiplied in: a smooth surface facing you keeps more than that, one seen edge-on keeps less, and a rough one gets just the ambient occlusion.",
+    useWhen: [
+      "Shiny or metal surfaces lit by an environment map, where creases glow",
+      "You have ambient occlusion already and want reflections to respect it",
+    ],
+    avoidWhen: [
+      "Shiny things that should mirror bright neighbors, since it can only darken. Trace those reflections",
+      "Highlights of direct lights, which need shadows instead",
+      "Occlusion measured over a whole room, which turns reflections black",
+    ],
+    related: ["ambient-occlusion", "pbr-material", "fresnel-shader", "cubemap-skybox"],
+    prompt: {
+      phrase: "specular occlusion",
+      modelHints: [
+        "Say which roughness the formula takes: this one takes the roughness squared",
+        "Three.js does this by itself for a material with an aoMap, but feeds in the plain roughness and brightens the result for bounced light, so its numbers differ",
+      ],
+      pairsWith: ["ambient-occlusion", "pbr-material", "cubemap-skybox"],
+    },
+    demo: { renderer: "glsl-shader", module: "specocc" },
     status: "reviewed",
   },
   "toon-cel-shading": {

@@ -104,7 +104,7 @@ function reaches(solid: Solid, x: number, y: number, z: number, nx: number, ny: 
 }
 
 // Cosine-weighted directions around +z, spread along a golden spiral.
-function spiral(rays: number) {
+export function spiral(rays: number) {
   return Array.from({ length: rays }, (_, i) => {
     const part = (i + 0.5) / rays;
     const out = Math.sqrt(part);

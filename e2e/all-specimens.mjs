@@ -601,6 +601,51 @@ const BY_HAND = {
     await until(async () => (await field()) !== before, "an arrow key does not change the gradient");
   },
 
+  async "specular-occlusion"(visit) {
+    const { page, stage, panel, picture, redraws } = visit;
+    await stage.getByRole("button", { name: "Shader code" }).click();
+    const code = await stage.getByTestId("shader-code").textContent();
+    // Three.js puts its own code where an #include line was, so look for what is around those lines.
+    const runs = await page.evaluate(
+      (parts) => window.shaders.some((source) => parts.every((part) => source.includes(part))),
+      code.split(/[ \t]*#include <\w+>/),
+    );
+    check(runs, "the code shown is not what the graphics card runs");
+    await checkLayout(page, "with the code open");
+
+    // The multiplier view is plain gray, so it tells what the graphics card keeps of each reflection.
+    const slide = (name, key) => redraws(() => panel.getByRole("slider", { name }).press(key));
+    const see = async (name) => {
+      await redraws(() => panel.getByRole("radio", { name, exact: true }).click());
+      return still(picture);
+    };
+    const middle = async (png, across) => {
+      const { width, height } = await sharp(png).metadata();
+      const [left, top] = [Math.round(width * across) - 3, Math.round(height / 2) - 3];
+      const spot = await sharp(png).extract({ left, top, width: 6, height: 6 }).toBuffer();
+      const { channels } = await sharp(spot).stats();
+      return channels[0].mean;
+    };
+    await redraws(() => panel.getByRole("switch", { name: "Show the multiplier" }).click());
+    await slide("Roughness", "Home");
+    const together = await still(picture);
+    const [none, ambient, specular] = await Promise.all([1, 3, 5].map((sixth) => middle(together, sixth / 6)));
+    check(none === 255, "with no occlusion the ball is not white");
+    check(ambient < specular && specular < none, "the floor facing you is not brighter with specular occlusion");
+    const alone = [await see("Ambient"), await see("Specular")];
+    check(Math.abs((await middle(alone[0], 0.5)) - ambient) < 4, "the middle copy is not the ambient one");
+    check(Math.abs((await middle(alone[1], 0.5)) - specular) < 4, "the right copy is not the specular one");
+
+    // On a rough ball the formula gives back the ambient occlusion, which roughness leaves alone.
+    await slide("Roughness", "End");
+    check(await looksSame(await still(picture), alone[0]), "on a rough ball the two kinds of occlusion differ");
+    await panel.getByRole("radio", { name: "Ambient", exact: true }).click();
+    check(await looksSame(await still(picture), alone[0]), "ambient occlusion changes with the roughness");
+    await slide("Strength", "Home");
+    check((await middle(await still(picture), 0.5)) === 255, "at 0% strength something is still blocked");
+    await turnTheView(visit);
+  },
+
   async glassmorphism({ page, stage }) {
     const pane = stage.getByTestId("glass-pane");
     const before = await pane.boundingBox();
