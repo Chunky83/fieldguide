@@ -510,6 +510,41 @@ const BY_HAND = {
     check((await stage.getByRole("slider", { name: "Volume 6" }).count()) === 0, "the knob does not turn");
   },
 
+  async "neo-brutalism"({ page, stage, redraws }) {
+    const join = stage.getByTestId("brutal-join");
+    // Half an email address must not bring up the browser's own warning.
+    await stage.getByRole("textbox", { name: "Email address" }).fill("abc");
+    await redraws(() => join.click());
+    await stage.getByText("You’re in.").waitFor();
+    const moved = () => join.locator("[data-face]").evaluate((node) => getComputedStyle(node).translate);
+    const down = async () => (await moved()) === "6px 6px";
+    await join.focus();
+    for (const key of ["Space", "Enter"]) {
+      await page.keyboard.down(key);
+      await until(down, `${key} does not press the button into its shadow`);
+      await page.keyboard.up(key);
+      await until(async () => !(await down()), `the button stays down after ${key}`);
+    }
+    await join.hover();
+    await page.mouse.down();
+    await until(down, "the pointer does not press the button into its shadow");
+    await page.mouse.up();
+
+    // The face leaves the pointer behind here, but the press has to hold and still count.
+    const sample = stage.getByTestId("brutal-sample");
+    const { x, y } = await sample.boundingBox();
+    await page.mouse.move(x + 20, y + 2);
+    await page.mouse.down();
+    const face = sample.locator("[data-face]");
+    await until(
+      async () => (await face.evaluate((node) => getComputedStyle(node).translate)) === "6px 6px",
+      "a press at the edge does not move the button",
+    );
+    await page.mouse.move(x + 22, y + 3);
+    await page.mouse.up();
+    await stage.getByText("Issue 7").waitFor();
+  },
+
   async isometric({ page, picture, rewrites, redraws }) {
     await redraws(() => page.getByRole("application").press("ArrowRight"));
     await redraws(() => page.getByRole("application").press("Enter"));

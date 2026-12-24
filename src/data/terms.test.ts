@@ -55,6 +55,7 @@ describe("specimen registry", () => {
       "mesh-gradient": ["mesh gradient"],
       glassmorphism: ["glassmorphism"],
       skeuomorphism: ["skeuomorph"],
+      "neo-brutalism": ["neo-brutalism"],
       isometric: ["isometric"],
       "low-poly": ["low poly"],
       "spring-physics": ["spring"],

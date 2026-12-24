@@ -25,6 +25,7 @@ export const specimenOrder = [
   "mesh-gradient",
   "glassmorphism",
   "skeuomorphism",
+  "neo-brutalism",
   "isometric",
   "low-poly",
   "spring-physics",
@@ -479,6 +480,27 @@ const terms: Record<SpecimenId, TermSource> = {
     },
     demo: { renderer: "css-svg", module: "skeuo" },
     status: "reviewed",
+  },
+  "neo-brutalism": {
+    id: "neo-brutalism",
+    name: "Neo-brutalism",
+    aliases: ["neubrutalism", "brutalist UI"],
+    category: "visual-styles",
+    tags: ["style", "bold", "outline"],
+    meaning:
+      "Thick black outlines, flat loud colors and hard shadows with no blur. It looks drawn on purpose and a little raw, the opposite of soft, polished UI.",
+    useWhen: ["A brand wants to look bold, playful or handmade", "Buttons must read as buttons at a glance"],
+    avoidWhen: [
+      "The product has to feel calm, formal or premium",
+      "Dense data screens, where a heavy border on everything turns into noise",
+    ],
+    related: ["skeuomorphism", "glassmorphism", "affordance", "visual-hierarchy"],
+    prompt: {
+      phrase: "use neo-brutalism",
+      pairsWith: ["affordance", "visual-hierarchy"],
+    },
+    demo: { renderer: "css-svg", module: "brutal" },
+    status: "draft",
   },
   isometric: {
     id: "isometric",
