@@ -918,6 +918,36 @@ export const sandboxes = {
       live`Render in a low poly style: about ${String(triangleCount(v.detail))} ${v.flat ? "flat shaded" : "smooth shaded"} triangles per shape, ${v.rough === 0 ? "regular corners" : `corners pushed around by ${t.rough}`}, a limited gradient palette built from ${t.base} and no textures.`,
   }),
 
+  voxel: sandbox({
+    params: {
+      size: range("Grid", {
+        min: 8,
+        max: 32,
+        step: 4,
+        initial: 16,
+        unit: " cells",
+        hint: "Cells along each side of the grid.",
+      }),
+      gap: range("Gap", {
+        min: 0,
+        max: 20,
+        step: 5,
+        initial: 5,
+        unit: "%",
+        hint: "Space between the cubes, which shows what it is made of.",
+      }),
+      ao: toggle("Darken the creases", true, { hint: "A cube tucked into a corner gets a little darker." }),
+      ghost: toggle("Show the smooth shape", false, { view: true, hint: "The model the grid was filled from." }),
+    },
+    presets: {
+      Chunky: { size: 8, gap: 5 },
+      Toy: { size: 16, gap: 5 },
+      Fine: { size: 32, gap: 0 },
+    },
+    prompt: (v, t) =>
+      live`Build the model from voxels: cubes on a grid of ${`${v.size} by ${v.size} by ${v.size}`} cells, each in one flat color from a small palette, with ${v.gap === 0 ? "no gap" : live`a gap of ${t.gap} of a cell`} between the cubes and ${v.ao ? "creases darkened a little" : "no darkening in the creases"}. Keep every edge on the grid: no smoothing, no bevels, no turned cubes.`,
+  }),
+
   "spring-physics": sandbox({
     params: {
       stiffness: range("Stiffness", {

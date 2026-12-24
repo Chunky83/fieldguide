@@ -62,6 +62,7 @@ describe("specimen registry", () => {
       "neo-brutalism": ["neo-brutalism"],
       isometric: ["isometric"],
       "low-poly": ["low poly"],
+      voxel: ["voxel"],
       "spring-physics": ["spring"],
       stagger: ["stagger"],
       "easing-curve": ["easing"],

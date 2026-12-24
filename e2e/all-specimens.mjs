@@ -584,6 +584,8 @@ const BY_HAND = {
 
   "low-poly": turnTheView,
 
+  voxel: turnTheView,
+
   async "spring-physics"({ page, stage }) {
     const block = stage.getByTestId("spring-block");
     const at = async () => (await block.boundingBox()).x;

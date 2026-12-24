@@ -32,6 +32,7 @@ export const specimenOrder = [
   "neo-brutalism",
   "isometric",
   "low-poly",
+  "voxel",
   "spring-physics",
   "stagger",
   "easing-curve",
@@ -632,6 +633,27 @@ const terms: Record<SpecimenId, TermSource> = {
     },
     demo: { renderer: "r3f-3d", module: "lowpoly" },
     status: "reviewed",
+  },
+  voxel: {
+    id: "voxel",
+    name: "Voxel",
+    aliases: ["voxel art", "3D pixels", "blocky"],
+    category: "art-styles",
+    tags: ["style", "3d", "grid"],
+    meaning:
+      "A model built from small cubes on a 3D grid, the way pixel art is built from squares. The size of the grid decides how blocky it looks.",
+    useWhen: ["A playful, toy-like or retro 3D look", "Worlds that people dig, build or break block by block"],
+    avoidWhen: [
+      "Smooth curves or thin details matter",
+      "The grid is so fine that the cubes vanish: then use an ordinary mesh",
+    ],
+    related: ["low-poly", "isometric", "dithering"],
+    prompt: {
+      phrase: "build it from voxels",
+      pairsWith: ["isometric", "low-poly"],
+    },
+    demo: { renderer: "r3f-3d", module: "voxel" },
+    status: "draft",
   },
   "spring-physics": {
     id: "spring-physics",
