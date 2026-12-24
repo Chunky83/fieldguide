@@ -490,6 +490,8 @@ const BY_HAND = {
     await until(async () => !(await picture.screenshot()).equals(before), "the lamp does not move");
   },
 
+  bloom: turnTheView,
+
   async "cubemap-skybox"(visit) {
     const side = visit.stage.getByRole("button", { name: "Look at +X" });
     await visit.redraws(() => side.click());

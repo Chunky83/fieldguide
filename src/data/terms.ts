@@ -24,6 +24,7 @@ export const specimenOrder = [
   "ambient-occlusion",
   "toon-cel-shading",
   "phong-attenuation",
+  "bloom",
   "cubemap-skybox",
   "mesh-gradient",
   "glassmorphism",
@@ -473,6 +474,30 @@ const terms: Record<SpecimenId, TermSource> = {
     },
     demo: { renderer: "glsl-shader", module: "phong" },
     status: "reviewed",
+  },
+  bloom: {
+    id: "bloom",
+    name: "Bloom",
+    aliases: ["glow", "light bloom", "HDR bloom"],
+    category: "shaders",
+    tags: ["post-processing", "light", "glow"],
+    meaning:
+      "Bright parts of the picture spill a soft glow over what is around them, the way a camera lens or the eye does with strong light. It is added after the scene is drawn: keep the bright pixels, blur them, add them back.",
+    useWhen: [
+      "Lamps, neon, screens, fire or magic should read as sources of light",
+      "A dark scene needs its highlights to feel bright",
+    ],
+    avoidWhen: [
+      "The threshold is so low that everything glows and the picture turns to fog",
+      "Text or UI sits in the glow and loses its contrast",
+    ],
+    related: ["shader", "pbr-material", "fresnel-shader", "toon-cel-shading"],
+    prompt: {
+      phrase: "add bloom",
+      pairsWith: ["pbr-material", "fresnel-shader"],
+    },
+    demo: { renderer: "r3f-3d", module: "bloom" },
+    status: "draft",
   },
   "cubemap-skybox": {
     id: "cubemap-skybox",

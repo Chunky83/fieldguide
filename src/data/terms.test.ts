@@ -54,6 +54,7 @@ describe("specimen registry", () => {
       "ambient-occlusion": ["ambient occlusion"],
       "toon-cel-shading": ["toon"],
       "phong-attenuation": ["phong", "attenuation"],
+      bloom: ["bloom"],
       "cubemap-skybox": ["cubemap", "skybox"],
       "mesh-gradient": ["mesh gradient"],
       glassmorphism: ["glassmorphism"],
