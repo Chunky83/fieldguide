@@ -1,0 +1,60 @@
+/* In a layer, so that size and corner classes on a shape still win. */
+@layer components {
+  .skeleton-bone {
+    --skeleton-glint: rgb(255 255 255 / 0.75);
+    display: block;
+    overflow: hidden;
+    border-radius: 0.375rem;
+    background-color: color-mix(in srgb, var(--fg-track) 60%, transparent);
+    color: transparent;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  .dark .skeleton-bone,
+  [data-mode="dark"] .skeleton-bone {
+    --skeleton-glint: rgb(255 255 255 / 0.11);
+  }
+
+  .skeleton-bone[data-effect="Shimmer"] {
+    background-image: linear-gradient(100deg, transparent 42%, var(--skeleton-glint) 50%, transparent 58%);
+    /* The glint fits between 40% and 60%, so it is outside the shape when the loop starts over. */
+    background-size: 250% 100%;
+    animation: skeleton-shimmer 1.3s linear infinite;
+  }
+
+  .skeleton-bone[data-effect="Pulse"] {
+    animation: skeleton-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+/* The hidden skeleton stays in the page to be measured, so its movement has to stop by itself. */
+[data-phase="loaded"] .skeleton-bone[data-effect] {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-bone[data-effect="Shimmer"] {
+    background-position: 50% 0;
+    animation: none;
+  }
+
+  .skeleton-bone[data-effect="Pulse"] {
+    animation: none;
+  }
+}

@@ -36,6 +36,7 @@ describe("specimen registry", () => {
       wireframe: ["wireframe"],
       "visual-hierarchy": ["visual hierarchy"],
       "bento-grid": ["bento"],
+      "skeleton-screen": ["skeleton"],
       "nine-patch": ["nine-patch"],
       "rice-the-design": ["rice"],
       affordance: ["affordance", "signifier"],

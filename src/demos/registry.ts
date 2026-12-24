@@ -6,6 +6,7 @@ export const demoModules: Record<string, DemoFile> = {
   wireframe: () => import("@/demos/WireframeDemo"),
   hierarchy: () => import("@/demos/HierarchyDemo"),
   bento: () => import("@/demos/BentoDemo"),
+  skeleton: () => import("@/demos/SkeletonDemo"),
   ninepatch: () => import("@/demos/NinePatchDemo"),
   rice: () => import("@/demos/RiceDemo"),
   affordance: () => import("@/demos/AffordanceDemo"),

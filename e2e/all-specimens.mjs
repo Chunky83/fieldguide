@@ -283,6 +283,31 @@ const BY_HAND = {
     await page.waitForTimeout(400);
   },
 
+  async "skeleton-screen"({ stage, panel }) {
+    const card = stage.getByTestId("skeleton-card");
+    const state = (name) => stage.getByRole("radio", { name }).click();
+    // The caption has to agree with where the browser puts the gray bar and then the real button.
+    const top = (layer) =>
+      card.evaluate(
+        (node, name) => node.querySelector(`[data-layer=${name}] [data-part=button]`).offsetTop,
+        layer,
+      );
+    await panel.getByRole("radio", { name: "Rough blocks" }).click();
+    const moved = (await top("content")) - (await top("skeleton"));
+    await stage.getByText(`The content moves ${moved} px when it arrives.`).waitFor();
+    await state("Loaded");
+    await stage.locator("[data-phase=loaded]").waitFor();
+    await card.getByRole("button", { name: "Save post" }).click();
+    await card.getByRole("button", { name: "Save post", pressed: true }).waitFor();
+    await state("Loading");
+    await stage.locator("[data-phase=loading]").waitFor();
+    await panel.getByRole("radio", { name: "Match the content" }).click();
+    await stage.getByText("Nothing moves when the content arrives.").waitFor();
+    // However long the wait is, it ends loaded.
+    await stage.getByRole("button", { name: "Load again" }).press("Enter");
+    await stage.locator("[data-phase=loaded]").waitFor();
+  },
+
   async "nine-patch"({ page, stage, rewrites }) {
     await rewrites(() => drag(page, stage.getByTestId("ninepatch-handle"), 40, 30));
   },
