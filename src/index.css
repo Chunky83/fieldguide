@@ -277,3 +277,10 @@
 .fg-scroll::-webkit-scrollbar-thumb:hover {
   background-color: var(--fg-muted);
 }
+
+/* Only while the theme changes: see useThemeMode. */
+.fg-still *,
+.fg-still *::before,
+.fg-still *::after {
+  transition: none !important;
+}

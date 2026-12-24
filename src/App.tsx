@@ -209,7 +209,7 @@ function SpecimenMenu({ items, selectedId }: { items: TermEntry[]; selectedId: s
     <nav
       aria-label="Specimen list"
       // The box takes its height from the list and stops at the frame's edge, so the two always match.
-      className="flex min-w-0 flex-col self-start rounded-lg border border-dashed border-[var(--fg-border-strong)] bg-[var(--fg-surface)] p-2 lg:sticky lg:top-4 lg:max-h-[max(20rem,calc(100dvh-12rem))] shell:max-h-full"
+      className="flex min-w-0 flex-col self-start rounded-lg border border-dashed border-[var(--fg-border-strong)] bg-[var(--fg-surface)] p-2 lg:sticky lg:top-4 lg:max-h-80 shell:max-h-full"
     >
       <ul
         ref={list}

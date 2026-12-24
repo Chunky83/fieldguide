@@ -112,11 +112,36 @@ describe("FieldGuide shell", () => {
   it("hands a scroll key to the page while nothing has the focus", () => {
     renderAt("/t/wireframe");
     const page = inItsOwnBox();
-    for (const key of ["PageDown", " ", "ArrowDown", "End"]) {
+    for (const key of ["PageDown", "PageUp", " ", "ArrowDown", "ArrowUp", "Home", "End"]) {
       page.blur();
       fireEvent.keyDown(document.body, { key });
-      expect(page).toHaveFocus();
+      expect(page, key).toHaveFocus();
     }
+  });
+
+  it.each([
+    ["with Ctrl held", { ctrlKey: true }, 900, "auto"],
+    ["with the Windows or Command key held", { metaKey: true }, 900, "auto"],
+    ["when the page holds no more than it shows", {}, 400, "auto"],
+    ["when the page does not scroll by itself", {}, 900, "visible"],
+  ])("leaves a scroll key alone %s", (_, held, holds, overflowY) => {
+    renderAt("/t/wireframe");
+    const page = screen.getByRole("main");
+    page.style.overflowY = overflowY;
+    Object.defineProperty(page, "scrollHeight", { value: holds });
+    Object.defineProperty(page, "clientHeight", { value: 400 });
+    fireEvent.keyDown(document.body, { key: "PageDown", ...held });
+    expect(document.body).toHaveFocus();
+  });
+
+  it("leaves a scroll key alone that something else has already used", () => {
+    renderAt("/t/wireframe");
+    inItsOwnBox();
+    const used = (event: Event) => event.preventDefault();
+    document.body.addEventListener("keydown", used);
+    fireEvent.keyDown(document.body, { key: "PageDown" });
+    document.body.removeEventListener("keydown", used);
+    expect(document.body).toHaveFocus();
   });
 
   it("leaves the key alone where it is not the page's to take", () => {

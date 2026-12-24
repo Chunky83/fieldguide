@@ -95,8 +95,7 @@ async function open(page, id, reducedMotion) {
   });
 
   const stage = page.getByTestId("stage");
-  // Not the stage itself, which grows along when the prompt gets longer. Some pages have more
-  // canvases below the main one.
+  // Some pages have more canvases below the main one.
   const canvas = stage.locator("canvas").first();
   const picture = (await canvas.count()) > 0 ? canvas : stage.locator("> *");
   const prompt = () => page.getByTestId("prompt").textContent();
@@ -777,13 +776,42 @@ async function workShell(_, page) {
   }
   await page.evaluate(() => delete navigator.clipboard);
 
+  // Nothing may fade while the theme changes: the selected term would show the words of one theme
+  // on the chip of the other. So from the first frame of the new theme its chip has one color.
   const paper = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const before = await paper();
+  await page.getByLabel("Search specimens").fill("");
+  await menu.locator("[aria-current]").waitFor();
+  await page.evaluate(() => {
+    const [root, chip] = [document.documentElement, document.querySelector("nav [aria-current]")];
+    const was = root.classList.contains("dark");
+    window.chips = [];
+    const watch = () => {
+      if (root.classList.contains("dark") !== was) window.chips.push(getComputedStyle(chip).backgroundColor);
+      if (window.chips.length < 30) requestAnimationFrame(watch);
+    };
+    watch();
+  });
   await page.getByRole("button", { name: /^Switch to/ }).click();
   await until(async () => (await paper()) !== before, "the theme button does nothing");
+  await page.waitForFunction(() => window.chips.length === 30);
+  const chips = new Set(await page.evaluate(() => window.chips));
+  check(chips.size === 1, `the selected term fades through ${chips.size} colors when the theme changes`);
 
+  // The theme is saved as dark by now, and a page that loads must never show itself light first.
+  await page.addInitScript(() => {
+    window.light = 0;
+    let frames = 0;
+    const watch = () => {
+      if (document.body && !document.documentElement.classList.contains("dark")) window.light += 1;
+      if (++frames < 240) requestAnimationFrame(watch);
+    };
+    watch();
+  });
   await page.goto(`${BASE}/t/nothing-here`);
   await page.getByText("No specimen named nothing-here").waitFor();
+  const light = await page.evaluate(() => window.light);
+  check(light === 0, `with dark saved, a page that loads is light for ${light} frames`);
   return "search, history, copy, theme";
 }
 
@@ -822,6 +850,12 @@ async function workFrame(_, page) {
     });
     check(loose === 0, `at ${size} the whole window scrolls, by ${loose}px`);
     check(room > 150, `at ${size} the page has ${room}px to scroll, too little to tell anything`);
+    // Spare room next to a taller panel belongs to the prompt. In the stage it is a gray band.
+    const band = await page.getByTestId("stage").evaluate((stage) => {
+      const gap = stage.getBoundingClientRect().bottom - stage.firstElementChild.getBoundingClientRect().bottom;
+      return Math.round(gap - parseFloat(getComputedStyle(stage).paddingBottom));
+    });
+    check(band <= 0, `at ${size} a band of ${band}px lies between the picture and the prompt`);
 
     // Nothing has the focus on a page that was just opened, and the keys have to scroll it anyway.
     for (const key of ["PageDown", "Space", "ArrowDown", "End"]) {

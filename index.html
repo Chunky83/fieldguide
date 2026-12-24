@@ -9,6 +9,15 @@
       content="FieldGuide: an illustrated and interactive reference vibe. Name the look, see the math, prompt the build."
     />
     <title>FieldGuide: an illustrated and interactive reference vibe</title>
+    <script>
+      // The saved theme, before the first paint. The app starts too late for that.
+      try {
+        if (localStorage.getItem("fieldguide-theme") === "dark") {
+          document.documentElement.classList.add("dark");
+          document.documentElement.dataset.mode = "dark";
+        }
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
