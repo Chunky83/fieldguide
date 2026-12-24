@@ -14,6 +14,7 @@ export const specimenOrder = [
   "input-buffering",
   "spatial-flow",
   "sandbox",
+  "parallax",
   "shader",
   "fresnel-shader",
   "dithering",
@@ -258,6 +259,27 @@ const terms: Record<SpecimenId, TermSource> = {
     prompt: { phrase: "sandbox mode", pairsWith: ["affordance", "spatial-flow"] },
     demo: { renderer: "css-svg", module: "sandbox" },
     status: "reviewed",
+  },
+  parallax: {
+    id: "parallax",
+    name: "Parallax",
+    aliases: ["parallax scrolling", "depth layers", "multiplane"],
+    category: "motion",
+    tags: ["motion", "depth", "layers"],
+    meaning:
+      "Layers that are meant to be near move further than layers that are far when the view moves. The difference in speed is what the eye reads as depth.",
+    useWhen: [
+      "A flat scene should feel deep: game backgrounds, hero pictures, cards that tilt",
+      "The movement follows the person's own scroll or pointer",
+    ],
+    avoidWhen: [
+      "Text that people need to read rides on a moving layer",
+      "People asked for reduced motion: it can cause dizziness and nausea",
+    ],
+    related: ["isometric", "spatial-flow", "easing-curve"],
+    prompt: { phrase: "add parallax", pairsWith: ["isometric", "easing-curve"] },
+    demo: { renderer: "css-svg", module: "parallax" },
+    status: "draft",
   },
   shader: {
     id: "shader",

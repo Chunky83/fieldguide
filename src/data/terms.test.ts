@@ -44,6 +44,7 @@ describe("specimen registry", () => {
       "input-buffering": ["input buffering"],
       "spatial-flow": ["spatial flow"],
       sandbox: ["sandbox"],
+      parallax: ["parallax"],
       shader: ["shader", "vertex", "fragment"],
       "fresnel-shader": ["fresnel"],
       dithering: ["dither"],

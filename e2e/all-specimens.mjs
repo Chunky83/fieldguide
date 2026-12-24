@@ -397,6 +397,18 @@ const BY_HAND = {
     await live.getByText("BUY!!!").waitFor();
   },
 
+  async parallax({ page, stage, redraws }) {
+    const picture = stage.getByTestId("parallax-picture");
+    const pins = () =>
+      Promise.all(["mountains", "front"].map((id) => stage.getByTestId(`parallax-pin-${id}`).boundingBox()));
+    const [farBefore, nearBefore] = await pins();
+    await redraws(() => drag(page, picture, 80, 0));
+    const [farAfter, nearAfter] = await pins();
+    const [far, near] = [farAfter.x - farBefore.x, nearAfter.x - nearBefore.x];
+    check(far > 0 && near > far * 2, `dragging moved the near layer ${near}px and the far one ${far}px`);
+    await redraws(() => picture.press("ArrowRight"));
+  },
+
   async shader(visit) {
     const { page, stage } = visit;
     await stage.getByRole("button", { name: "Shader code" }).click();
