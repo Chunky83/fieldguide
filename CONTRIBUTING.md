@@ -2,6 +2,93 @@
 
 FieldGuide grows one term at a time. This page says how to add one, how to check your work, and what the app is built with. To start the app, see [Start it](README.md#start-it).
 
+## Terms that wait for a page
+
+These terms have no page yet. Take one, or bring your own. The first three of each list are being built now.
+
+### UI
+
+- **Skeleton Screen**: gray shapes in the layout of the content, shown while it loads.
+- **Type Scale**: text sizes that step up from one base size by one ratio.
+- **Empty State**: what a screen says when it has nothing to show yet.
+- **Spacing Scale**: gaps and paddings from one short list of steps, often multiples of 8 px.
+- **Elevation**: shadows that say which surface lies above which.
+- **Density**: the same screen in compact, regular and roomy spacing.
+- **Modal, Drawer and Sheet**: three ways to put one task in front of the page.
+- **Toast**: a short message that goes away by itself.
+- **Command Palette**: one search box that runs any action by name.
+- **Focus Ring**: the outline that shows where the keyboard is.
+
+### UX & Flow
+
+- **Input Buffering**: a press that comes a moment too early still counts.
+- **Optimistic UI**: show the result at once, and take it back if the server says no.
+- **Progressive Disclosure**: the common options first, the rest on request.
+- **Fitts's Law**: a big, near target is faster to hit than a small, far one.
+- **Hick's Law**: every added choice makes the decision slower.
+- **Undo over Confirm**: let people take an action back instead of asking "Are you sure?".
+- **Debounce and Throttle**: two ways to act less often than the events come in.
+- **Dead Zone**: the small movement of a stick or a pointer that a control ignores.
+- **Hit Stop and Screen Shake**: a short freeze and a jolt that make a hit land.
+- **Infinite Scroll and Pagination**: one endless list against numbered pages.
+
+### Shaders
+
+- **Ambient Occlusion**: creases and contact points get less of the surrounding light.
+- **Specular Occlusion**: the same for reflections, so creases do not glow.
+- **Normal Mapping**: fine relief from a texture, on geometry that stays flat.
+- **Bloom**: bright areas spill a soft glow over their surroundings.
+- **Tone Mapping**: fitting the full brightness range of a scene into what a screen can show.
+- **Subsurface Scattering**: light that enters skin, wax or leaves and comes out nearby.
+- **Signed Distance Field**: a shape stored as the distance to its edge, for soft blends and crisp text.
+- **Ray Marching**: drawing a scene by stepping along each ray until it hits something.
+- **Shadow Mapping**: shadows from a picture taken at the light, hard or soft.
+- **Parallax Mapping**: depth in a flat surface, from shifting its texture with the view.
+- **Chromatic Aberration**: colored fringes toward the edges, as from a cheap lens.
+- **Depth of Field**: sharp at one distance, blurred before and behind it.
+- **Voronoi Noise**: cells around scattered points, for stone, scales and cracks.
+- **Outline**: inked edges around shapes, drawn from the mesh or from the picture.
+
+### Visual Styles
+
+- **Neumorphism**: soft shapes pushed out of their own background, or pressed into it.
+- **Neo-brutalism**: thick outlines, flat loud colors and hard shadows.
+- **Mesh Gradient**: several colors that melt into each other across a surface.
+- **Flat Design**: plain shapes and colors, with no shadows or textures.
+- **Claymorphism**: puffy, rounded shapes that look molded.
+- **Swiss Style**: a strict grid, plain type and a lot of white space.
+- **Retro Terminal**: green or amber text on a dark tube screen, with scan lines.
+- **Vaporwave**: pink and teal, sunsets, grids and old computer graphics.
+- **Memphis**: loud patterns of squiggles, dots and triangles.
+- **Duotone**: a picture printed in two colors only.
+- **Film Grain**: fine noise over a picture or a surface.
+
+### Art Styles
+
+- **Pixel Art**: pictures from few, visible pixels and a short list of colors.
+- **Voxel**: 3D pictures built from small cubes.
+- **Halftone**: shades made of dots that grow and shrink.
+- **Line Art**: outlines only, with no fill or shading.
+- **Flat Illustration**: simple shapes in flat colors, without depth.
+- **Papercut**: layers of cut paper with a shadow under each.
+- **Blueprint**: thin white lines and dimensions on blue.
+- **Risograph**: a few grainy spot colors, printed slightly out of line.
+- **ASCII Art**: pictures made of text characters.
+- **Cross-hatching**: shading from crossing lines, denser where it is darker.
+
+### Motion
+
+- **Stagger**: items start one after another instead of all at once.
+- **Squash and Stretch**: a moving shape flattens and lengthens, and keeps its volume.
+- **Parallax**: near layers move faster than far ones.
+- **Anticipation and Follow-through**: a small move the other way first, and a little overshoot at the end.
+- **Scroll-linked Animation**: motion that follows the scroll position instead of a clock.
+- **Shared Element Transition**: one element that travels and reshapes between two views.
+- **Inertia and Rubber-banding**: content that keeps moving after a flick, and stretches at the end of a list.
+- **Motion Blur**: a smear along the direction of fast movement.
+- **Morphing**: one shape that turns into another.
+- **Reduced Motion**: the calmer version for people who ask for less movement.
+
 ## Add a specimen
 
 A specimen is one term with its page, and it takes five steps:

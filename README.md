@@ -642,7 +642,7 @@ Now open <http://127.0.0.1:4173>. Each term has its own page at `/t/<id>`, for e
 
 ## Add your own
 
-Is a look missing? A new term takes five steps, and [CONTRIBUTING.md](CONTRIBUTING.md) walks you through them. If you only have the name, [open an issue](../../issues/new) with it.
+Is a look missing? A new term takes five steps, and [CONTRIBUTING.md](CONTRIBUTING.md) walks you through them. It also lists the [terms that wait for a page](CONTRIBUTING.md#terms-that-wait-for-a-page). If you only have the name, [open an issue](../../issues/new) with it.
 
 ## Credits
 
