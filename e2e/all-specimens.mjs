@@ -535,6 +535,28 @@ async function workShell(_, page) {
   await page.getByRole("button", { name: "Copy prompt" }).click();
   check((await page.evaluate(() => navigator.clipboard.readText())) === prompt, "it copies something else");
 
+  // A page served over plain http has no clipboard, and one in a frame may have one that refuses.
+  for (const refuses of [false, true]) {
+    const how = refuses ? "with a clipboard that refuses" : "without a clipboard";
+    await page.getByRole("button", { name: "Copy prompt" }).waitFor();
+    await page.evaluate(async (refuses) => {
+      window.clipboard ??= navigator.clipboard;
+      await window.clipboard.writeText("nothing yet");
+      const stand = refuses ? { writeText: () => Promise.reject(new Error("refused")) } : undefined;
+      Object.defineProperty(navigator, "clipboard", { value: stand, configurable: true });
+    }, refuses);
+    await page.getByRole("button", { name: "Copy prompt" }).click();
+    await page.getByRole("button", { name: "Copied" }).waitFor();
+    check((await page.evaluate(() => window.clipboard.readText())) === prompt, `${how}, it copies something else`);
+    const [focused, fields] = await page.evaluate(() => [
+      document.activeElement.textContent,
+      document.querySelectorAll("textarea[aria-hidden]").length,
+    ]);
+    check(focused === "Copied", `${how}, the copy takes the focus from its button`);
+    check(fields === 0, `${how}, the copy leaves its hidden field in the page`);
+  }
+  await page.evaluate(() => delete navigator.clipboard);
+
   const paper = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const before = await paper();
   await page.getByRole("button", { name: /^Switch to/ }).click();
