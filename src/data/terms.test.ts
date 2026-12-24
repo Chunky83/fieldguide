@@ -57,6 +57,7 @@ describe("specimen registry", () => {
       "low-poly": ["low poly"],
       "spring-physics": ["spring"],
       "easing-curve": ["easing"],
+      "squash-and-stretch": ["squash"],
     };
 
     for (const entry of listSpecimens()) {

@@ -503,6 +503,16 @@ const BY_HAND = {
     await stage.getByRole("button", { name: "Pause" }).click();
     await stage.getByRole("button", { name: "Play" }).waitFor();
   },
+
+  async "squash-and-stretch"({ stage }) {
+    await stage.getByRole("button", { name: "Pause" }).click();
+    await stage.getByRole("button", { name: "Play", exact: true }).waitFor();
+    await stage.getByRole("button", { name: "Play one bounce" }).press("Enter");
+    // One bounce ends at the top of the arc, where the ball is round again.
+    await stage.locator("[data-testid=squash-scene][data-mode=rest]").waitFor();
+    const ball = stage.getByTestId("squash-ball");
+    check((await ball.getAttribute("rx")) === (await ball.getAttribute("ry")), "the ball does not end round");
+  },
 };
 
 async function workTerm(id, page) {

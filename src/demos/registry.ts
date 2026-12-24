@@ -27,6 +27,7 @@ export const demoModules: Record<string, DemoFile> = {
   lowpoly: () => import("@/demos/LowPolyDemo"),
   spring: () => import("@/demos/SpringDemo"),
   easing: () => import("@/demos/EasingDemo"),
+  squash: () => import("@/demos/SquashDemo"),
 };
 
 // A demo whose code did not arrive. Another try can fix that, which a crash cannot promise.

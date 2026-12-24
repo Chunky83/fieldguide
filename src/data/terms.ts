@@ -27,6 +27,7 @@ export const specimenOrder = [
   "low-poly",
   "spring-physics",
   "easing-curve",
+  "squash-and-stretch",
 ] as const;
 
 export type SpecimenId = (typeof specimenOrder)[number];
@@ -500,6 +501,27 @@ const terms: Record<SpecimenId, TermSource> = {
     },
     demo: { renderer: "css-svg", module: "easing" },
     status: "reviewed",
+  },
+  "squash-and-stretch": {
+    id: "squash-and-stretch",
+    name: "Squash and Stretch",
+    aliases: ["squash & stretch", "elastic deformation"],
+    category: "motion",
+    tags: ["motion", "animation principle", "weight"],
+    meaning:
+      "A moving shape stretches along its path when it is fast and squashes flat when it hits something, which makes it feel soft and alive instead of stiff. Its volume stays the same, so it still reads as one object.",
+    useWhen: ["Characters, mascots and playful UI that should feel alive", "A bounce or an impact needs weight"],
+    avoidWhen: [
+      "The thing is meant to be hard: a bowling ball, a card, a window",
+      "Serious or dense interfaces, where wobbling controls distract",
+    ],
+    related: ["spring-physics", "easing-curve", "affordance"],
+    prompt: {
+      phrase: "add squash and stretch",
+      pairsWith: ["spring-physics", "easing-curve"],
+    },
+    demo: { renderer: "css-svg", module: "squash" },
+    status: "draft",
   },
 };
 
