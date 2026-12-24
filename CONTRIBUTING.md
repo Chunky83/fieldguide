@@ -48,7 +48,9 @@ npm test
 npm run build
 ```
 
-`npm test` checks that every setting changes the prompt, and works every control on every page the way an agent would. It also fails when a file with a component exports anything else, such as a hook: saving that file would blank the pages you have open. With the app running, `npm run test:e2e` does it again in a real Chrome, by keyboard and mouse, and checks that the picture changes too.
+`npm test` checks that every setting changes the prompt, and works every control on every page the way an agent would. With the app running, `npm run test:e2e` does it again in a real Chrome, by keyboard and mouse, and checks that the picture changes too.
+
+`npm test` also keeps hot reload working. A component file outside `src/components/ui` may export components and types, and nothing else. The check knows a component as `export function Name`, with or without `default`, or as a class that extends `Component`. Put hooks, contexts and constants in a `.ts` file of their own, and keep a context in `import.meta.hot.data`, the way `useSandbox.ts` does. A file that holds a class component may import `react` and nothing else. Hot reload cannot update a mixed file in place, and it mounts a class component again whenever its file runs again. Either one can leave the pages you have open on an error message when several files are saved at once.
 
 ## Keep the README in step
 

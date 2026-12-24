@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, type Context } from "react";
 import type { SandboxId, sandboxes } from "@/data/sandboxes";
 import type { Params, Sandbox, TextOf, ValuesOf } from "@/lib/params";
 
@@ -15,9 +15,10 @@ export interface SandboxState<P extends Params = Params> {
   resets: number;
 }
 
-// Kept out of the provider's file. Hot reload runs that file again on every save, and a second
-// context would cut the open pages off from their settings.
-export const SandboxContext = createContext<SandboxState | null>(null);
+// Hot reload can run this file again while pages are open. Every run has to hand out the same
+// context, because a second one would cut those pages off from their settings.
+const kept: { context?: Context<SandboxState | null> } = import.meta.hot?.data ?? {};
+export const SandboxContext = (kept.context ??= createContext<SandboxState | null>(null));
 
 export function useSandboxState(): SandboxState {
   const state = useContext(SandboxContext);

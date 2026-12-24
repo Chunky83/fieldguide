@@ -6,6 +6,9 @@
 @import "@fontsource/jetbrains-mono/400.css";
 @import "@fontsource/jetbrains-mono/500.css";
 
+/* Second checkouts of this project live there. Their class names are not this app's. */
+@source not "../.claude/worktrees";
+
 @custom-variant dark (&:is(.dark *));
 
 /*
