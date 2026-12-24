@@ -125,7 +125,7 @@ function Workbench({ entry }: { entry: TermEntry }) {
             data-testid="stage"
             tabIndex={-1}
             className={cn(
-              "order-1 min-w-0 flex-1 bg-[var(--fg-subtle)] p-3 outline-none sm:p-4",
+              "order-1 min-w-0 bg-[var(--fg-subtle)] p-3 outline-none sm:p-4",
               wide && "md:col-span-2",
             )}
           >
@@ -155,9 +155,12 @@ function Workbench({ entry }: { entry: TermEntry }) {
               </Suspense>
             </ErrorBoundary>
           </div>
+          {/* Next to a taller panel the spare room goes here, so the prompt stays right under the picture. */}
           <div
-            data-testid="dock"
-            className={cn("order-3 min-w-0 border-t border-[var(--fg-border)] bg-[var(--fg-surface)] p-4", wide && "md:order-2")}
+            className={cn(
+              "order-3 min-w-0 flex-1 border-t border-[var(--fg-border)] bg-[var(--fg-surface)] p-4",
+              wide && "md:order-2",
+            )}
           >
             <PromptRecipeCard recipe={entry.prompt} />
           </div>

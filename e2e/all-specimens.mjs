@@ -202,24 +202,6 @@ async function checkLayout(page, when) {
   check(problems.length === 0, `${when}: ${problems.join(", ")}`);
 }
 
-// A window of any height shows at least four fifths of the picture.
-async function checkPicture(page) {
-  for (const height of [800, 900, 1010, 1200]) {
-    await page.setViewportSize({ ...DESKTOP, height });
-    const hidden = await page.evaluate(async () => {
-      for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
-      const dock = document.querySelector("[data-testid=dock]");
-      if (getComputedStyle(dock).position !== "sticky") return 0;
-      const demo = document.querySelector("[data-testid=stage]").firstElementChild;
-      const picture = (demo.firstElementChild ?? demo).getBoundingClientRect();
-      const covered = picture.bottom - Math.max(picture.top, dock.getBoundingClientRect().top);
-      return Math.max(0, covered) / picture.height;
-    });
-    check(hidden < 0.21, `in a window ${height}px tall the prompt hides ${Math.round(hidden * 100)}% of the picture`);
-  }
-  await page.setViewportSize(DESKTOP);
-}
-
 async function drag(page, target, right, down) {
   const box = await target.boundingBox();
   check(box, "nothing to drag");
@@ -507,7 +489,6 @@ async function workTerm(id, page) {
   check((await page.locator("h2").textContent()) === name, "the heading is not the term");
   check((await page.title()) === `${name} · FieldGuide`, `the tab says "${await page.title()}"`);
   await checkLayout(page, "on a desktop");
-  await checkPicture(page);
   check(BY_HAND[id], "it has no step in BY_HAND yet");
   await BY_HAND[id](visit);
   await page.screenshot({ path: path.join(SHOTS, `${id}.png`) });
@@ -567,6 +548,95 @@ async function workShell(_, page) {
   return "search, history, copy, theme";
 }
 
+// A big window keeps the header and the menu where they are, and the page scrolls between them.
+async function workFrame(_, page) {
+  const tops = () =>
+    page.evaluate(() => {
+      const top = (name) => document.querySelector(name).getBoundingClientRect().top;
+      return ["header", "nav", "[data-testid=prompt]"].map(top);
+    });
+  const top = () => page.evaluate(() => window.scroller().scrollTop);
+  const menu = page.getByRole("navigation", { name: "Specimen list" });
+  // A key and the wheel scroll in an animation, and a jump back to the top does not end one.
+  async function rest() {
+    let last = -1;
+    await until(async () => {
+      const before = last;
+      last = await top();
+      return last === before;
+    }, "the page never stops scrolling");
+  }
+  async function wheelOver(target) {
+    const box = await target.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(0, 200);
+  }
+
+  for (const [width, height] of [[1024, 768], [1280, 800], [1440, 900]]) {
+    const size = `${width} by ${height}`;
+    await page.setViewportSize({ width, height });
+    await open(page, "visual-hierarchy", "reduce");
+    const { loose, room } = await page.evaluate(() => {
+      const { scrollHeight, clientHeight } = document.scrollingElement;
+      const box = window.scroller();
+      return { loose: scrollHeight - clientHeight, room: box.scrollHeight - box.clientHeight };
+    });
+    check(loose === 0, `at ${size} the whole window scrolls, by ${loose}px`);
+    check(room > 150, `at ${size} the page has ${room}px to scroll, too little to tell anything`);
+
+    // Nothing has the focus on a page that was just opened, and the keys have to scroll it anyway.
+    for (const key of ["PageDown", "Space", "ArrowDown", "End"]) {
+      await page.keyboard.press(key);
+      await until(async () => (await top()) > 0, `at ${size}, ${key} on a page with no focus does not scroll it`);
+      await rest();
+      await page.evaluate(() => {
+        document.activeElement.blur();
+        window.scroller().scrollTo(0, 0);
+      });
+    }
+
+    const before = await tops();
+    await page.evaluate(() => window.scroller().scrollBy(0, 120));
+    const after = await tops();
+    check(after[0] === before[0] && after[1] === before[1], `at ${size} the header or the menu moves with the page`);
+    check(before[2] - after[2] === 120, `at ${size} the prompt stays behind when the page scrolls`);
+
+    const { over, long } = await menu.evaluate((box) => {
+      const list = box.querySelector("ul");
+      const frame = box.parentElement.getBoundingClientRect();
+      return { over: box.getBoundingClientRect().bottom - frame.bottom, long: list.scrollHeight - list.clientHeight };
+    });
+    check(over < 1, `at ${size} the menu runs ${over}px out of the frame`);
+    check(long > 0, `at ${size} the menu has no list of its own to scroll`);
+
+    // The wheel scrolls what the pointer is over, and over the header that is nothing.
+    const from = await top();
+    await wheelOver(page.locator("header").first());
+    await wheelOver(menu);
+    const down = () => menu.evaluate((box) => box.querySelector("ul").scrollTop > 0);
+    await until(down, `at ${size} the wheel does not scroll the menu`);
+    check((await top()) === from, `at ${size} the wheel over the header or the menu scrolls the page`);
+    await wheelOver(page.locator("main"));
+    await until(async () => (await top()) > from, `at ${size} the wheel over the page does not scroll it`);
+  }
+
+  // A window that is too small for that scrolls as a whole, and still reaches the end of the page.
+  for (const [width, height] of [[900, 700], [1280, 440]]) {
+    const size = `${width} by ${height}`;
+    await page.setViewportSize({ width, height });
+    await open(page, "visual-hierarchy", "reduce");
+    const { whole, short } = await page.evaluate(() => {
+      const box = window.scroller();
+      box.scrollTo(0, box.scrollHeight);
+      const end = document.getElementById("specimen-detail").getBoundingClientRect().bottom;
+      return { whole: box === document.scrollingElement, short: end - window.innerHeight };
+    });
+    check(whole, `at ${size} the page still scrolls in a box of its own`);
+    check(short <= 0, `at ${size} the end of the page stays ${short}px below the window`);
+  }
+  return "window, keys, wheel, menu, small windows";
+}
+
 // What a phone does to a 3D picture: a finger on it, and graphics that go away in the background.
 // One page stands for all of them, because every 3D page draws on the same stage.
 async function workPhone(_, page) {
@@ -596,7 +666,7 @@ async function workPhone(_, page) {
     await touch("touchEnd");
   }
 
-  const top = () => page.evaluate(() => window.scrollY);
+  const top = () => page.evaluate(() => window.scroller().scrollTop);
   await swipe(0, 0);
   const from = await top();
   for (const [name, way] of [["up", -1], ["down", 1]]) {
@@ -685,16 +755,16 @@ async function workLostDemo(_, page) {
   const again = alert.getByRole("button", { name: "Try again" });
   const loading = stage.getByText("Loading the demo");
   const focus = () => page.evaluate(() => document.activeElement.textContent || document.activeElement.ariaLabel);
-  const top = () => page.evaluate(() => window.scrollY);
+  const top = () => page.evaluate(() => window.scroller().scrollTop);
 
-  // The prompt may float at the bottom of the window, which is where a button sits just before
-  // it scrolls out of view.
-  for (const height of [520, 640, 760, 900, 1040]) {
+  // A button that has just scrolled into sight sits on the lower edge, in a window of any height.
+  // The shortest one here scrolls as a whole.
+  for (const height of [440, 520, 640, 760, 900, 1040]) {
     await page.setViewportSize({ width: 1280, height });
     for (const name of ["Try again", "Reload the page"]) {
       const free = await alert.getByRole("button", { name }).evaluate((button) => {
         const { bottom } = button.getBoundingClientRect();
-        window.scrollBy(0, bottom - window.innerHeight + 4);
+        window.scroller().scrollBy(0, bottom - window.floor() + 4);
         const box = button.getBoundingClientRect();
         return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
       });
@@ -719,10 +789,10 @@ async function workLostDemo(_, page) {
   check((await search.inputValue()) === "glass", "a late failure takes the keyboard out of the search box");
   await search.fill("");
 
-  // The stage is taller than this window, and the focus waits in it during a try.
+  // The stage is taller than what this window shows of the page, and the focus waits in it during a try.
   await page.setViewportSize({ width: 1280, height: 500 });
   await again.evaluate((button) => {
-    window.scrollBy(0, button.getBoundingClientRect().bottom - window.innerHeight + 12);
+    window.scroller().scrollBy(0, button.getBoundingClientRect().bottom - window.floor() + 12);
   });
   const rest = await top();
   holdBack();
@@ -735,7 +805,7 @@ async function workLostDemo(_, page) {
 
   holdBack();
   await again.click();
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.evaluate(() => window.scroller().scrollTo(0, window.scroller().scrollHeight));
   const scrolled = await top();
   release();
   await loading.waitFor({ state: "detached" });
@@ -745,7 +815,7 @@ async function workLostDemo(_, page) {
   // A mouse click leaves no ring on what it focuses. A button that got such a focus from the
   // message would be pressed by Space, where the reader means to scroll on.
   await page.setViewportSize({ width: 1280, height: 760 });
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate(() => window.scroller().scrollTo(0, 0));
   holdBack();
   await again.click();
   await loading.click();
@@ -781,6 +851,17 @@ async function openWindow(browser, options = {}) {
   await context.route(({ origin }) => origin !== new URL(BASE).origin, (route) => route.abort());
   // Keeps the source of every shader, so a check can run the page's own math.
   await context.addInitScript(() => {
+    // A big window scrolls the page in a box of its own. Any other one scrolls as a whole.
+    window.scroller = () => {
+      const box = document.getElementById("specimen-detail");
+      return getComputedStyle(box).overflowY === "visible" ? document.scrollingElement : box;
+    };
+    // The lower edge of what that shows.
+    window.floor = () => {
+      const box = window.scroller();
+      if (box === document.scrollingElement) return window.innerHeight;
+      return box.getBoundingClientRect().top + box.clientTop + box.clientHeight;
+    };
     const { shaderSource } = WebGL2RenderingContext.prototype;
     window.shaders = [];
     WebGL2RenderingContext.prototype.shaderSource = function (shader, text) {
@@ -812,6 +893,7 @@ const windows = await Promise.all(Array.from({ length: WINDOWS }, () => openWind
 const started = Date.now();
 const jobs = [
   ["the app itself", workShell],
+  ["what stays put", workFrame],
   ["a 3D picture on a phone", workPhone, { viewport: PHONE, hasTouch: true }],
   ["a demo that does not load", workLostDemo],
   ["every page in one load", workWalk],

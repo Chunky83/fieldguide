@@ -14,6 +14,8 @@ import { filterSpecimens } from "@/lib/search";
 import { CATEGORY_LABELS, CATEGORY_ORDER, type TermCategory, type TermEntry } from "@/types/fieldguide";
 import { cn } from "cn";
 
+const SCROLL_KEYS = new Set([" ", "PageDown", "PageUp", "Home", "End", "ArrowDown", "ArrowUp"]);
+
 function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
   const specimens = useMemo(() => listSpecimens(), []);
   const { mode, toggle } = useThemeMode();
@@ -42,6 +44,20 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     node.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
   }, [selected, recovered]);
+
+  useEffect(() => {
+    // A browser gives these keys to the window while nothing has the focus, but here the page
+    // scrolls in a box of its own. That box takes the focus, and the browser scrolls it.
+    function hand(event: KeyboardEvent) {
+      const node = detail.current;
+      if (!node || document.activeElement !== document.body || !SCROLL_KEYS.has(event.key)) return;
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      const scrolls = getComputedStyle(node).overflowY !== "visible" && node.scrollHeight > node.clientHeight;
+      if (scrolls) node.focus({ preventScroll: true });
+    }
+    window.addEventListener("keydown", hand);
+    return () => window.removeEventListener("keydown", hand);
+  }, []);
 
   return (
     <div className="mx-auto flex min-h-svh max-w-[1280px] flex-col px-2 py-2 sm:px-4 sm:py-5 md:px-6 shell:h-dvh">
@@ -95,7 +111,7 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
         <div className="grid flex-1 gap-4 lg:grid-cols-[240px_minmax(0,1fr)] shell:min-h-0 shell:grid-rows-[minmax(0,1fr)]">
           <SpecimenMenu items={shown} selectedId={selected.id} />
           <div className="min-w-0 shell:@container shell:relative">
-            {/* The page scrolls from the header's rule to the frame's edge, and its bar lies in the frame's margin. */}
+            {/* The page scrolls from the header's rule to the frame's edge. Its bar lies in the frame's margin. */}
             <main
               ref={detail}
               id="specimen-detail"

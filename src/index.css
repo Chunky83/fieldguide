@@ -234,17 +234,6 @@
   }
 }
 
-.fg-dock {
-  container-type: scroll-state;
-}
-
-/* Only while the prompt covers part of the demo. Browsers without scroll-state skip it. */
-@container scroll-state(stuck: bottom) {
-  .fg-dock > div {
-    box-shadow: 0 -6px 20px -6px rgb(0 0 0 / 0.18);
-  }
-}
-
 .fg-stage {
   overflow: hidden;
   border: 1px solid var(--fg-border);

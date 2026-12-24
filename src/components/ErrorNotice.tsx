@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { StatusIcon } from "@/components/demo/Verdict";
 import { Button } from "@/components/ui/button";
+import { wholeInSight } from "@/lib/inSight";
 import { reloadPage } from "@/lib/reloadPage";
 import { cn } from "cn";
 
@@ -27,12 +28,11 @@ export function ErrorNotice({ title, detail, error, onRetry, home, className }: 
       const focused = document.activeElement;
       // Only a focus from in here is taken. Anywhere else, somebody is using the keyboard.
       if (focused !== holder && focused !== document.body) return;
-      const { top, bottom } = button.getBoundingClientRect();
-      if (top >= 0 && bottom <= window.innerHeight) {
+      if (wholeInSight(button)) {
         button.focus({ preventScroll: true });
         if (button.matches(":focus-visible")) return;
       }
-      // A button holds the focus only where that shows: whole in the window, and with the ring that a
+      // A button holds the focus only where that shows: whole in sight, and with the ring that a
       // browser leaves off after a mouse click. Elsewhere Space would press it instead of scrolling.
       holder.focus({ preventScroll: true });
     };

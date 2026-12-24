@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -95,5 +95,40 @@ describe("FieldGuide shell", () => {
     expect(await screen.findByRole("heading", { name: "Wireframe" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Switch to dark mode" }));
     expect(document.documentElement.dataset.mode).toBe("dark");
+  });
+
+  // jsdom lays nothing out, so the page is made to scroll in a box by hand.
+  function inItsOwnBox() {
+    const page = screen.getByRole("main");
+    page.style.overflowY = "auto";
+    Object.defineProperty(page, "scrollHeight", { value: 900 });
+    Object.defineProperty(page, "clientHeight", { value: 400 });
+    return page;
+  }
+
+  it("hands a scroll key to the page while nothing has the focus", () => {
+    renderAt("/t/wireframe");
+    const page = inItsOwnBox();
+    for (const key of ["PageDown", " ", "ArrowDown", "End"]) {
+      page.blur();
+      fireEvent.keyDown(document.body, { key });
+      expect(page).toHaveFocus();
+    }
+  });
+
+  it("leaves the key alone where it is not the page's to take", () => {
+    renderAt("/t/wireframe");
+    fireEvent.keyDown(document.body, { key: "PageDown" });
+    expect(document.body).toHaveFocus();
+
+    inItsOwnBox();
+    fireEvent.keyDown(document.body, { key: "a" });
+    fireEvent.keyDown(document.body, { key: "ArrowDown", altKey: true });
+    expect(document.body).toHaveFocus();
+
+    const search = screen.getByLabelText("Search specimens");
+    search.focus();
+    fireEvent.keyDown(search, { key: " " });
+    expect(search).toHaveFocus();
   });
 });
