@@ -48,6 +48,7 @@ describe("specimen registry", () => {
       shader: ["shader", "vertex", "fragment"],
       "fresnel-shader": ["fresnel"],
       dithering: ["dither"],
+      halftone: ["halftone"],
       "pbr-material": ["pbr"],
       "normal-mapping": ["normal map"],
       "fbm-terrain": ["fbm"],

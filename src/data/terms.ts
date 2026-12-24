@@ -18,6 +18,7 @@ export const specimenOrder = [
   "shader",
   "fresnel-shader",
   "dithering",
+  "halftone",
   "pbr-material",
   "normal-mapping",
   "fbm-terrain",
@@ -349,6 +350,27 @@ const terms: Record<SpecimenId, TermSource> = {
     },
     demo: { renderer: "glsl-shader", module: "dither" },
     status: "reviewed",
+  },
+  halftone: {
+    id: "halftone",
+    name: "Halftone",
+    aliases: ["halftone dots", "halftone screen"],
+    category: "art-styles",
+    tags: ["style", "print", "dots"],
+    meaning:
+      "Shades made from dots of one ink that grow and shrink on a fixed grid, the way newspapers and comics print pictures. From a distance the dots blend into tones.",
+    useWhen: ["A print, comic or pop-art look", "A picture must work in one or two flat colors"],
+    avoidWhen: [
+      "Small sizes, where a dot is as big as a detail",
+      "The picture gets scaled on screen: grids of dots turn into moire stripes",
+    ],
+    related: ["dithering", "toon-cel-shading", "isometric"],
+    prompt: {
+      phrase: "render it as a halftone",
+      pairsWith: ["dithering", "toon-cel-shading"],
+    },
+    demo: { renderer: "canvas-2d", module: "halftone" },
+    status: "draft",
   },
   "pbr-material": {
     id: "pbr-material",

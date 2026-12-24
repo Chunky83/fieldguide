@@ -437,6 +437,18 @@ const BY_HAND = {
     await until(async () => looksSame(await still(picture), home), moved);
   },
 
+  // The button lies on the picture, so this reads the canvas itself and not a screenshot of it.
+  async halftone({ stage, picture }) {
+    const swap = stage.getByRole("button", { name: "Show the original" });
+    const drawn = () => picture.evaluate((canvas) => canvas.toDataURL());
+    const print = await drawn();
+    await swap.click();
+    await until(async () => (await drawn()) !== print, "Show the original does not change the picture");
+    check((await swap.getAttribute("aria-pressed")) === "true", "Show the original does not stay down");
+    await swap.press("Enter");
+    await until(async () => (await drawn()) === print, "Enter does not bring the halftone back");
+  },
+
   "pbr-material": turnTheView,
 
   "normal-mapping": turnTheView,

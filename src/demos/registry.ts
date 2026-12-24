@@ -18,6 +18,7 @@ export const demoModules: Record<string, DemoFile> = {
   shader: () => import("@/demos/ShaderDemo"),
   fresnel: () => import("@/demos/FresnelDemo"),
   dither: () => import("@/demos/DitherDemo"),
+  halftone: () => import("@/demos/HalftoneDemo"),
   pbr: () => import("@/demos/PbrDemo"),
   normalmap: () => import("@/demos/NormalMapDemo"),
   fbm: () => import("@/demos/FbmDemo"),
