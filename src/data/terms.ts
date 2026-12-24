@@ -20,6 +20,7 @@ export const specimenOrder = [
   "dithering",
   "pbr-material",
   "fbm-terrain",
+  "ambient-occlusion",
   "toon-cel-shading",
   "phong-attenuation",
   "cubemap-skybox",
@@ -382,6 +383,27 @@ const terms: Record<SpecimenId, TermSource> = {
     },
     demo: { renderer: "glsl-shader", module: "fbm" },
     status: "reviewed",
+  },
+  "ambient-occlusion": {
+    id: "ambient-occlusion",
+    name: "Ambient Occlusion",
+    aliases: ["AO", "SSAO", "baked AO"],
+    category: "shaders",
+    tags: ["lighting", "3d", "depth"],
+    meaning:
+      "Darkens creases, corners and contact points, because nearby surfaces block part of the surrounding light there. It is what makes an object sit on the ground instead of floating above it.",
+    useWhen: ["Objects look like they float above the ground", "A scene lit by soft sky light needs depth"],
+    avoidWhen: [
+      "Direct light and its shadows already carry the scene",
+      "It is turned up until every edge has a dirty halo",
+    ],
+    related: ["pbr-material", "phong-attenuation", "low-poly"],
+    prompt: {
+      phrase: "add ambient occlusion",
+      pairsWith: ["pbr-material", "phong-attenuation"],
+    },
+    demo: { renderer: "r3f-3d", module: "ao" },
+    status: "draft",
   },
   "toon-cel-shading": {
     id: "toon-cel-shading",

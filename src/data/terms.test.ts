@@ -50,6 +50,7 @@ describe("specimen registry", () => {
       dithering: ["dither"],
       "pbr-material": ["pbr"],
       "fbm-terrain": ["fbm"],
+      "ambient-occlusion": ["ambient occlusion"],
       "toon-cel-shading": ["toon"],
       "phong-attenuation": ["phong", "attenuation"],
       "cubemap-skybox": ["cubemap", "skybox"],

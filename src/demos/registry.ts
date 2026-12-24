@@ -20,6 +20,7 @@ export const demoModules: Record<string, DemoFile> = {
   dither: () => import("@/demos/DitherDemo"),
   pbr: () => import("@/demos/PbrDemo"),
   fbm: () => import("@/demos/FbmDemo"),
+  ao: () => import("@/demos/AoDemo"),
   toon: () => import("@/demos/ToonDemo"),
   phong: () => import("@/demos/PhongDemo"),
   skybox: () => import("@/demos/SkyboxDemo"),

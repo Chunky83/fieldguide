@@ -463,6 +463,8 @@ const BY_HAND = {
     await turnTheView(visit);
   },
 
+  "ambient-occlusion": turnTheView,
+
   async "toon-cel-shading"(visit) {
     const { page, panel, picture } = visit;
     const slider = panel.locator("[data-param=layers]").getByRole("slider");
