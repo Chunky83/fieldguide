@@ -5,6 +5,7 @@ type DemoFile = () => Promise<{ default: ComponentType }>;
 export const demoModules: Record<string, DemoFile> = {
   wireframe: () => import("@/demos/WireframeDemo"),
   hierarchy: () => import("@/demos/HierarchyDemo"),
+  typescale: () => import("@/demos/TypeScaleDemo"),
   bento: () => import("@/demos/BentoDemo"),
   skeleton: () => import("@/demos/SkeletonDemo"),
   ninepatch: () => import("@/demos/NinePatchDemo"),

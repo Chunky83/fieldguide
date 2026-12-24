@@ -23,6 +23,7 @@ import { springFeel } from "@/lib/spring";
 import { bounceSeconds } from "@/lib/squash";
 import { columns, steps as staggerSteps, total as staggerTotal } from "@/lib/stagger";
 import { weakestColor } from "@/lib/terminal";
+import { RATIO_NAMES, RATIOS, scale } from "@/lib/typeScale";
 import { leadBlock } from "@/lib/wireframe";
 
 const list = new Intl.ListFormat("en-GB");
@@ -96,6 +97,26 @@ export const sandboxes = {
       }[v.support];
       const action = v.single ? "a single high-contrast primary action" : "two actions of equal weight";
       return live`Strengthen the visual hierarchy: make “${v.headline || "the headline"}” the one dominant headline at ${t.scale} the body size and weight ${t.weight}, with ${support} and ${action}. It should pass the squint test.`;
+    },
+  }),
+
+  "type-scale": sandbox({
+    params: {
+      base: range("Base size", { min: 14, max: 20, step: 1, initial: 16, unit: "px" }),
+      ratio: choice("Ratio", RATIOS, "1.25"),
+      steps: range("Steps above body", { min: 2, max: 5, step: 1, initial: 4 }),
+      round: toggle("Round to whole pixels", true),
+    },
+    presets: {
+      "App UI": { base: 16, ratio: "1.2", steps: 3, round: true },
+      Editorial: { base: 18, ratio: "1.333", steps: 4, round: true },
+      Poster: { base: 16, ratio: "1.618", steps: 3, round: true },
+      "Too flat": { base: 16, ratio: "1.125", steps: 4, round: true },
+    },
+    prompt: (v, t) => {
+      const sizes = scale(v.base, Number(v.ratio), v.steps, v.round).join(" / ");
+      const rounded = v.round ? live`, ${"rounded to whole pixels"}` : live``;
+      return live`Set the type on a modular scale: base ${t.base}, ratio ${v.ratio} (${RATIO_NAMES[v.ratio]}), ${t.steps} steps above body and one below: ${sizes} px${rounded}. Use only these sizes.`;
     },
   }),
 

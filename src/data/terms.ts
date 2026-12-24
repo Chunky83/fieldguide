@@ -5,6 +5,7 @@ import type { TermEntry } from "@/types/fieldguide";
 export const specimenOrder = [
   "wireframe",
   "visual-hierarchy",
+  "type-scale",
   "bento-grid",
   "skeleton-screen",
   "nine-patch",
@@ -86,6 +87,30 @@ const terms: Record<SpecimenId, TermSource> = {
     },
     demo: { renderer: "css-svg", module: "hierarchy" },
     status: "reviewed",
+  },
+  "type-scale": {
+    id: "type-scale",
+    name: "Type Scale",
+    aliases: ["modular scale", "typographic scale", "font size scale"],
+    category: "ui",
+    tags: ["type", "system", "consistency"],
+    meaning:
+      "A short list of font sizes that grow from one base size by one ratio. Every heading and label takes a step from the list, so the sizes look related instead of picked one by one.",
+    useWhen: [
+      "Starting a design system or a new product",
+      "A screen has collected too many font sizes that are almost the same",
+    ],
+    avoidWhen: [
+      "A single poster or hero, where each size is tuned by eye",
+      "A big ratio in a narrow column: the top steps get too large to fit",
+    ],
+    related: ["visual-hierarchy", "wireframe", "rice-the-design"],
+    prompt: {
+      phrase: "set the type on a modular scale",
+      pairsWith: ["visual-hierarchy"],
+    },
+    demo: { renderer: "css-svg", module: "typescale" },
+    status: "draft",
   },
   "bento-grid": {
     id: "bento-grid",

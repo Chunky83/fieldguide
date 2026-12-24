@@ -35,6 +35,7 @@ describe("specimen registry", () => {
     const required: Record<string, string[]> = {
       wireframe: ["wireframe"],
       "visual-hierarchy": ["visual hierarchy"],
+      "type-scale": ["modular scale"],
       "bento-grid": ["bento"],
       "skeleton-screen": ["skeleton"],
       "nine-patch": ["nine-patch"],

@@ -264,6 +264,15 @@ const BY_HAND = {
     check((await page.getByTestId("verdict").getAttribute("data-ok")) === "false", "shouting passes");
   },
 
+  async "type-scale"({ page, stage, panel }) {
+    await stage.getByRole("button", { name: "Copy as CSS" }).press("Enter");
+    await stage.getByRole("button", { name: "Copied" }).waitFor();
+    const css = await page.evaluate(() => navigator.clipboard.readText());
+    check(css.includes("--text-body: 1rem;"), `it copied "${css}"`);
+    for (const name of ["Editorial", "Too flat"]) await panel.getByRole("radio", { name }).click();
+    await page.getByText("H3 and Body are only 2 px apart").waitFor();
+  },
+
   async "bento-grid"({ page, stage, rewrites }) {
     // The page works out the holes itself, so compare that with where the browser puts the tiles.
     for (const name of ["Steps", "Water", "Steps", "Heart", "Water", "Workouts"]) {
