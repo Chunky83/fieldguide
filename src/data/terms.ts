@@ -59,9 +59,9 @@ const terms: Record<SpecimenId, TermSource> = {
   wireframe: {
     id: "wireframe",
     name: "Wireframe",
-    aliases: ["lo-fi mockup", "layout sketch"],
+    aliases: ["page schematic", "screen blueprint"],
     category: "ui",
-    tags: ["layout", "fidelity", "planning"],
+    tags: ["layout", "fidelity", "planning", "lo-fi mockup", "layout sketch"],
     meaning:
       "A rough sketch of a screen that shows layout, content blocks and flow before any visual design. It runs from lo-fi boxes to grayscale with real labels. Add the final color and type, and it is a mockup.",
     useWhen: ["Aligning on layout before styling", "Testing a flow cheaply"],
@@ -80,9 +80,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "visual-hierarchy": {
     id: "visual-hierarchy",
     name: "Visual Hierarchy",
-    aliases: ["hierarchy", "squint test"],
+    aliases: ["hierarchy"],
     category: "ui",
-    tags: ["type", "contrast", "layout"],
+    tags: ["type", "contrast", "layout", "squint test"],
     meaning:
       "The order the eye reads a screen, set by size, weight, contrast, color and spacing.",
     useWhen: ["Any screen with competing elements"],
@@ -98,9 +98,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "type-scale": {
     id: "type-scale",
     name: "Type Scale",
-    aliases: ["modular scale", "typographic scale", "font size scale"],
+    aliases: ["modular scale", "typographic scale"],
     category: "ui",
-    tags: ["type", "system", "consistency"],
+    tags: ["type", "system", "consistency", "font size scale"],
     meaning:
       "A short list of font sizes that grow from one base size by one ratio. Every heading and label takes a step from the list, so the sizes look related instead of picked one by one.",
     useWhen: [
@@ -122,9 +122,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "bento-grid": {
     id: "bento-grid",
     name: "Bento Grid",
-    aliases: ["bento", "modular tiles"],
+    aliases: ["bento"],
     category: "ui",
-    tags: ["layout", "dashboard", "tiles"],
+    tags: ["layout", "dashboard", "tiles", "modular tiles"],
     meaning:
       "A modular layout of rounded tiles in mixed sizes, each holding one idea, packed tightly like a bento box.",
     useWhen: ["Feature overviews and dashboards"],
@@ -140,9 +140,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "skeleton-screen": {
     id: "skeleton-screen",
     name: "Skeleton Screen",
-    aliases: ["skeleton loader", "content placeholder"],
+    aliases: ["skeleton loader"],
     category: "ui",
-    tags: ["loading", "layout", "perceived speed", "shimmer"],
+    tags: ["loading", "layout", "perceived speed", "shimmer", "content placeholder"],
     meaning:
       "Gray shapes in the layout of the content, shown while it loads. The page keeps its shape, so nothing jumps when the real content arrives.",
     useWhen: [
@@ -164,9 +164,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "nine-patch": {
     id: "nine-patch",
     name: "Nine-patch",
-    aliases: ["9-slice", "nine slice", "border image"],
+    aliases: ["9-slice", "nine slice"],
     category: "ui",
-    tags: ["resize", "panel", "corners"],
+    tags: ["resize", "panel", "corners", "border image"],
     meaning:
       "Slice an image into nine regions so the corners stay fixed while the edges and center stretch. It resizes without distorting corners.",
     useWhen: ["Resizable panels, chat bubbles, buttons"],
@@ -201,9 +201,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "empty-state": {
     id: "empty-state",
     name: "Empty State",
-    aliases: ["blank slate", "zero state", "no-data state"],
+    aliases: ["blank slate", "zero state"],
     category: "ui",
-    tags: ["content", "onboarding", "feedback"],
+    tags: ["content", "onboarding", "feedback", "no-data state"],
     meaning:
       "What a screen shows when it has nothing to list. A good one says why it is empty, what will appear here, and the next step, if there is one.",
     useWhen: [
@@ -243,9 +243,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "progressive-disclosure": {
     id: "progressive-disclosure",
     name: "Progressive Disclosure",
-    aliases: ["show more", "advanced options"],
+    aliases: [],
     category: "ux-flow",
-    tags: ["complexity", "forms", "focus", "staged disclosure"],
+    tags: ["complexity", "forms", "focus", "staged disclosure", "show more", "advanced options"],
     meaning:
       "Show the few options most people need first, and keep the rest one step away. The screen stays simple without taking any power away.",
     useWhen: [
@@ -267,9 +267,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "coyote-time": {
     id: "coyote-time",
     name: "Coyote Time",
-    aliases: ["grace period", "input forgiveness", "late jump"],
+    aliases: ["grace period"],
     category: "ux-flow",
-    tags: ["timing", "games", "forgiveness"],
+    tags: ["timing", "games", "forgiveness", "input forgiveness", "late jump"],
     meaning:
       "Coyote time is a short grace window after a jump input stops being valid, so a late press still counts. Named for the cartoon coyote who hangs in the air after running off a cliff. It is not jump buffering, which stores a press made before landing.",
     useWhen: ["Drag and drop, hover menus, jump inputs"],
@@ -285,9 +285,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "input-buffering": {
     id: "input-buffering",
     name: "Input Buffering",
-    aliases: ["jump buffering", "input queue", "buffer window"],
+    aliases: ["input queue", "buffer window"],
     category: "ux-flow",
-    tags: ["game feel", "timing", "forgiveness"],
+    tags: ["game feel", "timing", "forgiveness", "jump buffering"],
     meaning:
       "A press that comes a moment too early still counts. The game remembers it for a short time and acts on it as soon as it can, such as a jump pressed just before landing.",
     useWhen: [
@@ -309,9 +309,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "spatial-flow": {
     id: "spatial-flow",
     name: "Spatial Flow",
-    aliases: ["depth navigation"],
+    aliases: [],
     category: "ux-flow",
-    tags: ["navigation", "depth", "mobile", "spatial navigation"],
+    tags: ["navigation", "depth", "mobile", "spatial navigation", "depth navigation"],
     meaning:
       "Navigation that keeps people oriented by moving screens through consistent space. Forward pushes the current layer back, going back reverses it.",
     useWhen: ["Drill-down flows, mobile and spatial computing apps"],
@@ -327,9 +327,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "optimistic-ui": {
     id: "optimistic-ui",
     name: "Optimistic UI",
-    aliases: ["optimistic update", "instant feedback"],
+    aliases: ["optimistic update"],
     category: "ux-flow",
-    tags: ["feedback", "latency", "state"],
+    tags: ["feedback", "latency", "state", "instant feedback"],
     meaning:
       "The interface shows the result of an action at once, before the server has answered. If the server says no, it takes the change back and says why.",
     useWhen: [
@@ -351,9 +351,9 @@ const terms: Record<SpecimenId, TermSource> = {
   sandbox: {
     id: "sandbox",
     name: "Sandbox",
-    aliases: ["playground", "test mode", "staging copy"],
+    aliases: ["playground"],
     category: "ux-flow",
-    tags: ["preview", "safety", "undo"],
+    tags: ["preview", "safety", "undo", "test mode"],
     meaning:
       "A contained copy of the real thing. You can change any setting and see the result at once, and nothing reaches the live version until you say so. Every page in this guide is a small sandbox.",
     useWhen: [
@@ -372,9 +372,9 @@ const terms: Record<SpecimenId, TermSource> = {
   parallax: {
     id: "parallax",
     name: "Parallax",
-    aliases: ["parallax scrolling", "depth layers", "multiplane"],
+    aliases: ["parallax scrolling"],
     category: "motion",
-    tags: ["motion", "depth", "layers"],
+    tags: ["motion", "depth", "layers", "depth layers", "multiplane"],
     meaning:
       "Layers that are meant to be near move farther than layers that are far when the view moves. The difference in speed is what the eye reads as depth.",
     useWhen: [
@@ -393,9 +393,9 @@ const terms: Record<SpecimenId, TermSource> = {
   shader: {
     id: "shader",
     name: "Shader",
-    aliases: ["shader program", "GPU program"],
+    aliases: ["shader program"],
     category: "shaders",
-    tags: ["glsl", "hlsl", "vertex shader", "fragment shader", "opengl", "3d"],
+    tags: ["glsl", "hlsl", "vertex shader", "fragment shader", "opengl", "3d", "GPU program"],
     meaning:
       "A small program that runs on the graphics card and decides how a shape looks. The vertex shader puts every corner of the shape in its place, then the fragment shader gives every pixel its color. With another shader, the same model turns from real to cartoon.",
     useWhen: [
@@ -418,7 +418,7 @@ const terms: Record<SpecimenId, TermSource> = {
   "fresnel-shader": {
     id: "fresnel-shader",
     name: "Fresnel Shader",
-    aliases: ["fresnel"],
+    aliases: ["Fresnel effect"],
     category: "shaders",
     tags: ["glsl", "rim", "glass", "rim light"],
     meaning:
@@ -437,9 +437,9 @@ const terms: Record<SpecimenId, TermSource> = {
   dithering: {
     id: "dithering",
     name: "Dithering",
-    aliases: ["Bayer dither", "ordered dither"],
+    aliases: ["dither"],
     category: "shaders",
-    tags: ["palette", "retro", "banding"],
+    tags: ["palette", "retro", "banding", "Bayer dither", "ordered dithering"],
     meaning:
       "Trade color depth for a pattern of dots so a small palette reads as a smooth gradient. Ordered Bayer dithering gives the retro look.",
     useWhen: ["Retro looks, fixing banding, e-ink style"],
@@ -455,9 +455,9 @@ const terms: Record<SpecimenId, TermSource> = {
   halftone: {
     id: "halftone",
     name: "Halftone",
-    aliases: ["halftone dots", "halftone screen"],
+    aliases: [],
     category: "art-styles",
-    tags: ["style", "print", "dots"],
+    tags: ["style", "print", "dots", "halftone dots", "halftone screen"],
     meaning:
       "Shades made from dots of one ink that grow and shrink on a fixed grid, the way newspapers print photographs. From a distance the dots blend into tones.",
     useWhen: ["A print, comic or pop-art look", "A picture must work in one or two flat colors"],
@@ -476,9 +476,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "pbr-material": {
     id: "pbr-material",
     name: "PBR Material",
-    aliases: ["physically based rendering", "metalness roughness"],
+    aliases: ["physically based rendering"],
     category: "shaders",
-    tags: ["3d", "material", "lighting"],
+    tags: ["3d", "material", "lighting", "metallic-roughness", "metalness"],
     meaning:
       "Physically based rendering describes a surface by a few properties modeled on real materials, like base color, roughness and metalness, so it looks right under any light.",
     useWhen: ["Product views and realistic assets"],
@@ -494,9 +494,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "normal-mapping": {
     id: "normal-mapping",
     name: "Normal Mapping",
-    aliases: ["normal map", "tangent-space normals"],
+    aliases: ["Dot3 bump mapping"],
     category: "shaders",
-    tags: ["lighting", "texture", "detail", "bump mapping"],
+    tags: ["lighting", "texture", "detail", "bump mapping", "normal map", "tangent-space normals"],
     meaning:
       "A texture that stores a direction for every pixel, so light reacts as if the surface had dents and ridges. The shape itself stays flat, which shows at its outline.",
     useWhen: [
@@ -518,9 +518,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "fbm-terrain": {
     id: "fbm-terrain",
     name: "fBm Terrain (Fractal Brownian Motion)",
-    aliases: ["fbm", "fractal noise", "value noise terrain"],
+    aliases: ["fBm", "fractional Brownian motion", "fractal noise"],
     category: "shaders",
-    tags: ["glsl", "noise", "terrain", "fractional brownian motion"],
+    tags: ["glsl", "noise", "terrain", "value noise terrain"],
     meaning:
       "Layer several octaves of smooth value noise, each at a higher frequency and lower amplitude, to build natural looking height. The shader displaces vertices by it, gets normals from the height gradient with finite differences, and colors six biome bands: deep water, shallow water, sand, grass, rock and snow.",
     useWhen: ["Procedural terrain, clouds, rough natural surfaces"],
@@ -607,9 +607,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "phong-attenuation": {
     id: "phong-attenuation",
     name: "Phong + Attenuation",
-    aliases: ["phong", "distance falloff"],
+    aliases: ["Phong lighting"],
     category: "shaders",
-    tags: ["glsl", "lighting", "point light"],
+    tags: ["glsl", "lighting", "point light", "distance falloff"],
     meaning:
       "Classic ambient plus diffuse plus specular lighting, all multiplied by a distance falloff. Attenuation is 1 / (constant + linear * d + quadratic * d^2), so a light gets dimmer the farther it is from the surface.",
     useWhen: [
@@ -631,9 +631,9 @@ const terms: Record<SpecimenId, TermSource> = {
   bloom: {
     id: "bloom",
     name: "Bloom",
-    aliases: ["glow", "light bloom", "HDR bloom"],
+    aliases: ["glow", "light bloom"],
     category: "shaders",
-    tags: ["post-processing", "light", "glow"],
+    tags: ["post-processing", "light", "HDR bloom"],
     meaning:
       "Bright parts of the picture spill a soft glow over what is around them, the way a camera lens or the eye does with strong light. It is added after the scene is drawn: keep the bright pixels, blur them, add them back.",
     useWhen: [
@@ -655,9 +655,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "cubemap-skybox": {
     id: "cubemap-skybox",
     name: "Cubemap Skybox",
-    aliases: ["skybox", "samplerCube"],
+    aliases: ["skybox"],
     category: "shaders",
-    tags: ["glsl", "environment", "cubemap"],
+    tags: ["glsl", "environment", "cubemap", "samplerCube"],
     meaning:
       "An environment backdrop stored as six square faces in a samplerCube. The shader samples it with the view direction, so wherever the camera looks it finds the matching face and spot.",
     useWhen: ["Environment backdrops and reflection sources"],
@@ -698,9 +698,9 @@ const terms: Record<SpecimenId, TermSource> = {
   glassmorphism: {
     id: "glassmorphism",
     name: "Glassmorphism",
-    aliases: ["frosted glass", "backdrop blur"],
+    aliases: [],
     category: "visual-styles",
-    tags: ["blur", "overlay", "translucent"],
+    tags: ["blur", "overlay", "translucent", "frosted glass", "backdrop blur"],
     meaning:
       "Frosted translucent panels that blur what sits behind them, with a thin light border. Depth comes from blur, not heavy shadow.",
     useWhen: ["Overlays and cards over rich imagery"],
@@ -740,9 +740,9 @@ const terms: Record<SpecimenId, TermSource> = {
   skeuomorphism: {
     id: "skeuomorphism",
     name: "Skeuomorphism",
-    aliases: ["skeuo", "physical controls"],
+    aliases: [],
     category: "visual-styles",
-    tags: ["texture", "knobs", "tactile"],
+    tags: ["texture", "knobs", "tactile", "skeuo"],
     meaning:
       "Digital controls that imitate real objects with texture, highlights and shadows.",
     useWhen: ["Audio tools, knobs, switches, moments of delight"],
@@ -779,9 +779,9 @@ const terms: Record<SpecimenId, TermSource> = {
   isometric: {
     id: "isometric",
     name: "Isometric",
-    aliases: ["iso"],
+    aliases: ["isometric projection"],
     category: "art-styles",
-    tags: ["projection", "games", "diagrams", "axonometric"],
+    tags: ["projection", "games", "diagrams", "axonometric", "iso"],
     meaning:
       "Isometric projection shows 3D objects with an orthographic camera and 30 degree axes, so parallel lines stay parallel and size does not change with distance. Common in diagrams and games, though most games draw a close 2:1 version of it.",
     useWhen: ["Diagrams, game scenes, feature illustrations"],
@@ -797,9 +797,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "pixel-art": {
     id: "pixel-art",
     name: "Pixel Art",
-    aliases: ["8-bit", "16-bit", "sprite art"],
+    aliases: ["dot art"],
     category: "art-styles",
-    tags: ["style", "retro", "palette"],
+    tags: ["style", "retro", "palette", "8-bit", "16-bit", "sprite art"],
     meaning:
       "Pictures built from few, visible pixels and a short list of colors. Every pixel is placed on purpose, and the picture is scaled up with hard edges, never blurred.",
     useWhen: ["A retro or handheld-game look", "Small sprites and icons that must stay readable at tiny sizes"],
@@ -818,9 +818,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "low-poly": {
     id: "low-poly",
     name: "Low Poly",
-    aliases: ["lowpoly", "faceted"],
+    aliases: ["lowpoly"],
     category: "art-styles",
-    tags: ["triangles", "flat shading", "stylized"],
+    tags: ["triangles", "flat shading", "stylized", "faceted"],
     meaning:
       "Illustration or 3D built from a small number of flat shaded triangles.",
     useWhen: ["Stylized scenes and hero backgrounds"],
@@ -836,9 +836,9 @@ const terms: Record<SpecimenId, TermSource> = {
   voxel: {
     id: "voxel",
     name: "Voxel",
-    aliases: ["voxel art", "3D pixels", "blocky"],
+    aliases: ["3D pixel"],
     category: "art-styles",
-    tags: ["style", "3d", "grid"],
+    tags: ["style", "3d", "grid", "voxel art", "blocky"],
     meaning:
       "One small cube on a 3D grid, the 3D version of a pixel. A voxel model is built from them, the way pixel art is built from squares, and the size of the grid decides how blocky it looks.",
     useWhen: ["A playful, toy-like or retro 3D look", "Worlds that people dig, build or break block by block"],
@@ -857,9 +857,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "spring-physics": {
     id: "spring-physics",
     name: "Spring Physics",
-    aliases: ["spring", "stiffness damping"],
+    aliases: ["spring animation"],
     category: "motion",
-    tags: ["animation", "gesture", "interruptible"],
+    tags: ["animation", "gesture", "interruptible", "stiffness", "damping"],
     meaning:
       "Animation driven by a simulated spring, set by stiffness and damping instead of a fixed duration. It stays interruptible and feels natural.",
     useWhen: ["Gestures, drag release, layout changes"],
@@ -875,9 +875,9 @@ const terms: Record<SpecimenId, TermSource> = {
   stagger: {
     id: "stagger",
     name: "Stagger",
-    aliases: ["staggered animation", "cascade", "sequenced entrance"],
+    aliases: ["staggered animation"],
     category: "motion",
-    tags: ["motion", "timing", "lists"],
+    tags: ["motion", "timing", "lists", "cascade", "sequenced entrance"],
     meaning:
       "Items animate one after another, or in waves, instead of all at once. A small fixed delay between them leads the eye through the group.",
     useWhen: ["A list or grid enters and its order matters", "You want to show that the items belong together"],
@@ -896,9 +896,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "easing-curve": {
     id: "easing-curve",
     name: "Easing Curve",
-    aliases: ["easing", "cubic-bezier"],
+    aliases: ["easing"],
     category: "motion",
-    tags: ["animation", "timing", "bezier"],
+    tags: ["animation", "timing", "bezier", "cubic-bezier"],
     meaning:
       "A curve that describes how an animation's speed changes over time. Ease-out starts fast and settles, which suits things entering.",
     useWhen: ["Fixed duration transitions"],
@@ -914,9 +914,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "squash-and-stretch": {
     id: "squash-and-stretch",
     name: "Squash and Stretch",
-    aliases: ["squash & stretch", "elastic deformation"],
+    aliases: [],
     category: "motion",
-    tags: ["motion", "animation principle", "weight"],
+    tags: ["motion", "animation principle", "weight", "elastic deformation"],
     meaning:
       "A moving shape stretches along its path when it is fast and squashes flat when it hits something, which makes it feel soft and alive instead of stiff. Its volume stays the same, so it still reads as one object.",
     useWhen: ["Characters, mascots and playful UI that should feel alive", "A bounce or an impact needs weight"],
