@@ -11,6 +11,8 @@ const SHOTS = process.env.FIELDGUIDE_SHOTS ?? path.join(tmpdir(), "fieldguide-sh
 const ONLY = process.env.FIELDGUIDE_ONLY?.split(",");
 const WINDOWS = 4;
 const DESKTOP = { width: 1280, height: 1500 };
+// The narrowest window that still has the menu on the left, which leaves the least room for a demo.
+const LAPTOP = { width: 1024, height: 900 };
 const PHONE = { width: 390, height: 844 };
 // An A4 sheet on its side, less the margins that Chrome gives it.
 const SHEET = { width: 1046, height: 717 };
@@ -159,6 +161,9 @@ const WORK = {
 
 async function workControls(id, page) {
   const { panel, picture, prompt } = await open(page, id, "reduce");
+  await page.setViewportSize(LAPTOP);
+  await checkText(page, "on a small laptop");
+  await page.setViewportSize(DESKTOP);
   const start = await prompt();
   const rest = await still(picture);
   const atRest = async () => looksSame(await picture.screenshot(), rest);
@@ -206,6 +211,52 @@ async function checkLayout(page, when) {
     }
     return found;
   });
+  check(problems.length === 0, `${when}: ${problems.join(", ")}`);
+}
+
+// Runs in the page. Finds text that its box cuts off, and text that lies on other text.
+function crowdedText() {
+  const main = document.querySelector("main");
+  const nodes = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+  const lines = [];
+  const found = new Set();
+  while (nodes.nextNode()) {
+    const node = nodes.currentNode;
+    const text = node.data.trim();
+    const shows = node.parentElement.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    if (!text || !shows || node.parentElement.closest("svg, pre")) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    for (const { left, right, top, bottom } of range.getClientRects()) {
+      const line = { node, text, left, right, top, bottom };
+      for (let box = node.parentElement; box !== main; box = box.parentElement) {
+        if (getComputedStyle(box).overflowX === "visible") continue;
+        const edge = box.getBoundingClientRect();
+        const inside = Math.min(right, edge.right) - Math.max(left, edge.left);
+        if (edge.width > 2 && inside < right - left - 1) found.add(`"${text}" is cut off`);
+        for (const side of ["left", "top"]) line[side] = Math.max(line[side], edge[side]);
+        for (const side of ["right", "bottom"]) line[side] = Math.min(line[side], edge[side]);
+      }
+      if (line.right - line.left > 2 && line.bottom - line.top > 2) lines.push(line);
+    }
+  }
+  for (const [i, one] of lines.entries()) {
+    for (const other of lines.slice(i + 1)) {
+      const wide = Math.min(one.right, other.right) - Math.max(one.left, other.left);
+      const high = Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top);
+      if (one.node !== other.node && wide > 2 && high > 4) found.add(`"${one.text}" lies on "${other.text}"`);
+    }
+  }
+  return [...found];
+}
+
+async function checkText(page, when) {
+  let problems = await page.evaluate(crowdedText);
+  // A demo that measures its own width needs a moment after the window has changed.
+  for (let tries = 0; tries < 10 && problems.length > 0; tries++) {
+    await page.waitForTimeout(50);
+    problems = await page.evaluate(crowdedText);
+  }
   check(problems.length === 0, `${when}: ${problems.join(", ")}`);
 }
 
