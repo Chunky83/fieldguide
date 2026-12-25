@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { homepage } from "../../package.json";
+import rawGuide from "../../CONTRIBUTING.md?raw";
 import raw from "../../README.md?raw";
 import { sandboxes, type SandboxId } from "@/data/sandboxes";
 import { registry, specimenOrder } from "@/data/terms";
@@ -8,6 +9,7 @@ import { CATEGORY_LABELS } from "@/types/fieldguide";
 
 // Git may have given the file Windows line endings.
 const readme = raw.replaceAll("\r\n", "\n");
+const guide = rawGuide.replaceAll("\r\n", "\n");
 const pictures = Object.keys(import.meta.glob("../../docs/readme/**/*.webp")).map((file) =>
   file.replace("../../", ""),
 );
@@ -62,6 +64,15 @@ describe("README", () => {
     const links = found(/["(](https?:[^\s")]*\/t\/[^\s")]*)[")]/g);
     const pages = specimenOrder.map((id) => `${homepage}/t/${id}`);
     expect(links.filter((link) => !pages.includes(link))).toEqual([]);
+  });
+
+  it("keeps no term on the waiting list once it has a page", () => {
+    const [, list = ""] = guide.split("\n## Terms that wait for a page\n");
+    const waiting = [...list.split("\n## ")[0].matchAll(/^- \*\*(.+?)\*\*:/gm)].map(([, name]) => name.toLowerCase());
+    expect(waiting.length).toBeGreaterThan(0);
+    const here = specimenOrder.flatMap((id) => [registry[id].name, ...registry[id].aliases]);
+    const hint = "Take the term off the list in CONTRIBUTING.md.";
+    expect(waiting.filter((name) => here.some((word) => word.toLowerCase() === name)), hint).toEqual([]);
   });
 
   it("shows pictures that exist, and every picture there is", () => {

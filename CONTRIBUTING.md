@@ -74,12 +74,12 @@ These terms have no page yet. Take one, or bring your own.
 
 A specimen is one term with its page, and it takes six steps:
 
-1. In `src/data/terms.ts`, add the id to `specimenOrder`, at the end of its category, and an entry to `terms`: name, meaning, when to use it, related terms. In `src/data/terms.test.ts`, add the id to the `required` list, with a word that its text has to hold. In `src/lib/search.test.ts`, add what someone would type who has seen it and does not know the word.
+1. In `src/data/terms.ts`, add the id to `specimenOrder`, at the end of its category, and an entry to `terms`. Copy the entry of a neighbor and change every field. If the term is on the list above, take it off. Two tests need a line for it: in `src/data/terms.test.ts` a word that the text has to hold, and in `src/lib/search.test.ts` what someone would type who has seen it and does not know the word.
 2. In `src/data/sources.ts`, add one to three sources for it, at the same place as in `specimenOrder`. [Give sources](#give-sources) says which.
 3. In `src/data/sandboxes.ts`, add its settings and its prompt.
-4. Build the demo in `src/demos/`, read the settings with `useSandbox("<id>")`, and list the file in `src/demos/registry.ts`. Start the demo with its picture, so that it shows before anyone scrolls.
-5. In `e2e/all-specimens.mjs`, add a step to `BY_HAND` for whatever you can do on the stage itself.
-6. With the app running, run `npm run readme <id>`. It takes the picture for the README and adds the term to the lists there.
+4. Build the demo in `src/demos/`, read the settings with `useSandbox("<id>")`, and list the file in `src/demos/registry.ts`, under the name you gave in `demo.module`. Start the demo with its picture, so that it shows before anyone scrolls. When someone asks for less motion, it has to stand still.
+5. In `e2e/all-specimens.mjs`, add a step to `BY_HAND` for what you can do on the stage, the box that holds the demo. Every term needs one. A setting that only shows in motion goes in `NOT_AT_REST`.
+6. With the app running, run `npm run readme <id>`. It takes the picture for the README and adds the term to the lists there. Look at the picture. If it misses the point, give the term a line in `CARDS` in `scripts/readme-pictures.mjs`.
 
 Step 3 is the heart of a page. One definition draws the control panel, drives the demo, and writes the prompt, so the three cannot drift apart:
 
@@ -91,7 +91,7 @@ blob: sandbox({
   },
   presets: { Small: { size: 60 } },
   prompt: (v, t) =>
-    live`Draw a ${t.size} blob ${v.outline ? "with an outline" : "without an outline"}.`,
+    live`Draw a blob ${t.size} wide, ${v.outline ? "with an outline" : "without an outline"}.`,
 }),
 ```
 
@@ -99,7 +99,7 @@ Everything inside `${...}` is highlighted in the prompt. Give a setting `view: t
 
 Does your demo have its own shader? Put `<ShaderCode parts={{ Shape: yourShader }} />` below the stage, and people can read and copy the code that runs.
 
-Search, categories, and related links all read from `terms`. The page shows `aliases` as "also called", so list only other names that people really use for the same thing, and that a source shows. A part of it, a tool for it, one kind of it or a looser word goes in `tags`, which only the search reads.
+Search, categories, and related links all read from `terms`. The page shows `aliases` as "also called", so list only other names that people really use for the same thing, and that you have read on a page you trust. A part of it, a tool for it, one kind of it or a looser word goes in `tags`, which only the search reads.
 
 ## Write for someone who does not know the word
 
@@ -120,7 +120,7 @@ Every page ends with one to three sources, so that a reader can go deeper. Each 
 - Open the page and read it before you list it. If it says something else than our page does, find out which is right and fix ours.
 - Write the title and the names the way the page shows them. End the names without a full stop or a comma, so `Adobe` and not `Adobe Inc.`: the page writes those itself. Leave the year out when the page gives none, and for a manual or a specification that keeps changing.
 - Use the page's own `https` address, copied from the address bar: no link shortener, and none of the tracking parts some sites add after a `?`.
-- Write the note yourself: one sentence of at most 110 characters, that starts with a capital letter or a digit and ends with a full stop. Say what the reader finds there, and do not quote the page. Name no section or page number of a page that keeps changing.
+- Write the note yourself: one sentence of at most 110 characters, that starts with a capital letter or a digit and ends with a full stop. Say what the reader finds there, and do not quote the page. Give no section or page number of a page that keeps changing. Name the part instead.
 - Say that a work was the first, or that it named something, only when another source says so too. A page cannot prove that about itself.
 
 `npm test` checks the form of every entry. `npm run sources` opens every address and lists the pages that are gone, that have moved to another site, or that no longer show the title we give them. It reads titles only, so whether a note or a year still holds is for you to read. It needs the internet, and says so when no address answers. Some sites turn a script away, and it lists those as shut: open them by hand.
@@ -142,6 +142,8 @@ npm run build
 ```
 
 `npm test` checks that every setting changes the prompt, and works every control on every page the way an agent would. With the app running, `npm run test:e2e` does it again in a real Chrome, by keyboard and mouse, and checks that the picture changes too.
+
+To check one term only, set `FIELDGUIDE_ONLY` to its id for `npm run test:e2e`, and run `npm run sources <id>`. `FIELDGUIDE_URL` says where the app runs, if it is not on port 4173.
 
 `npm test` also keeps hot reload working. A component file outside `src/components/ui` may export components and types, and nothing else. The check knows a component as `export function Name`, with or without `default`, or as a class that extends `Component`. Put hooks, contexts and constants in a `.ts` file of their own, and keep a context in `import.meta.hot.data`, the way `useSandbox.ts` does. A file that holds a class component may import `react` and nothing else. If the class is built on a class from another component file, it may import that file too, unless it is in `src/components/ui`. Hot reload cannot update a mixed file in place, and it mounts a class component again whenever its file runs again. Either one can leave the pages you have open on an error message when several files are saved at once.
 
@@ -165,7 +167,7 @@ The pictures come from the app too. With the app running, `npm run readme <id>` 
 
 ## Aesthetic
 
-The shell is a clean light-first reference: Inter type, hairline borders, underline category tabs, and sky-blue controls. A dark toggle keeps the same restrained layout. Specimens keep their own color so the live explainers stay readable.
+The app stays quiet, so that the demos stand out: the Inter typeface, thin borders, underlined tabs and blue controls. It starts light, and a button turns it dark. Demos keep their own colors in both.
 
 Theme the shell by editing the CSS custom properties in `src/index.css` (`--fg-canvas`, `--fg-surface`, `--fg-accent`, and the light/dark overrides).
 

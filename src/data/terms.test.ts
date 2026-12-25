@@ -15,7 +15,8 @@ describe("specimen registry", () => {
 
   it("lists the menu category by category, in the order of the tabs", () => {
     const categories = listSpecimens().map((item) => item.category);
-    expect(categories.filter((category, i) => category !== categories[i - 1])).toEqual(CATEGORY_ORDER);
+    const hint = "In specimenOrder, put a new id beside the others of its category.";
+    expect(categories.filter((category, i) => category !== categories[i - 1]), hint).toEqual(CATEGORY_ORDER);
   });
 
   it("includes the required named specimens", () => {
@@ -29,7 +30,8 @@ describe("specimen registry", () => {
   it("keeps related ids valid and prompt recipes populated", () => {
     for (const entry of listSpecimens()) {
       expect(entry.prompt.fullPrompt.length).toBeGreaterThan(20);
-      expect(demoModules[entry.demo.module], entry.demo.module).toBeDefined();
+      const { module } = entry.demo;
+      expect(demoModules[module], `List the demo of ${entry.id} as "${module}" in src/demos/registry.ts`).toBeDefined();
       for (const related of entry.related) {
         expect(registry[related]).toBeDefined();
       }
@@ -104,7 +106,7 @@ describe("specimen registry", () => {
       const missing = `Add ${entry.id} to the list above, with a word that its text must hold.`;
       expect(tokens, missing).toBeDefined();
       for (const token of tokens ?? []) {
-        expect(haystack).toContain(token);
+        expect(haystack, entry.id).toContain(token.toLowerCase());
       }
     }
 
