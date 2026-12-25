@@ -9,18 +9,28 @@ export function usePopupInSight() {
 
   useEffect(() => {
     const node = button.current;
-    // Where the whole window scrolls, the header goes with it, and a popup has nothing to cover.
-    if (!open || !node || !ownScroller(node)) return;
+    if (!open || !node) return;
     let seen = false;
     const observer = new IntersectionObserver((entries) => {
       const inSight = entries[entries.length - 1].isIntersecting;
       if (inSight) seen = true;
+      // Where the whole window scrolls, the header goes with it, and a popup has nothing to cover.
+      else if (!ownScroller(node)) return;
       else if (seen) setOpen(false);
       // Opened by a key while its button was out of sight.
       else node.scrollIntoView({ block: "nearest" });
     });
     observer.observe(node);
-    return () => observer.disconnect();
+    // A window that changes its size may give the page its own box, or take it away. Look again.
+    const again = () => {
+      observer.unobserve(node);
+      observer.observe(node);
+    };
+    window.addEventListener("resize", again);
+    return () => {
+      window.removeEventListener("resize", again);
+      observer.disconnect();
+    };
   }, [open]);
 
   return { open, setOpen, button };

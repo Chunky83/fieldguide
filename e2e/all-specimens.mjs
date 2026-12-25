@@ -259,6 +259,19 @@ async function closesOutOfSight(page, button, name) {
   await page.keyboard.press("Escape");
   await until(async () => (await popups()) === 0, `Escape does not close ${name}`);
   await page.evaluate(() => window.scroller().scrollTo(0, 0));
+
+  // A low window scrolls as a whole. Made bigger with the popup open, it gets the box only then.
+  await page.setViewportSize({ width: 1280, height: 460 });
+  await button.scrollIntoViewIfNeeded();
+  await button.click();
+  await until(async () => (await popups()) === 1, `${name} does not open in a low window`);
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await until(async () => (await bottom()) > edge, `${name} has its button out of sight in the bigger window`);
+  check((await popups()) === 1, `${name} closes when the window is made bigger`);
+  await page.locator("main").hover({ position: { x: 200, y: 200 } });
+  await turn((await bottom()) + 4);
+  check((await popups()) === 0, `${name} stays open after its button left a window that was made bigger`);
+  await page.evaluate(() => window.scroller().scrollTo(0, 0));
   await page.setViewportSize(DESKTOP);
 }
 

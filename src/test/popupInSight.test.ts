@@ -4,6 +4,7 @@ import { usePopupInSight } from "@/hooks/usePopupInSight";
 
 // jsdom has no IntersectionObserver, so this one says what the test tells it to.
 let watched: { node: Element; tell: (inSight: boolean) => void }[] = [];
+let looks = 0;
 
 class ObserverStub {
   tell: (inSight: boolean) => void;
@@ -12,6 +13,10 @@ class ObserverStub {
   }
   observe(node: Element) {
     watched.push({ node, tell: this.tell });
+    looks += 1;
+  }
+  unobserve(node: Element) {
+    watched = watched.filter((one) => one.node !== node || one.tell !== this.tell);
   }
   disconnect() {
     watched = watched.filter(({ tell }) => tell !== this.tell);
@@ -22,7 +27,8 @@ class ObserverStub {
 function openPopup({ scrolls }: { scrolls: boolean }) {
   const box = document.createElement("div");
   box.style.overflowY = "auto";
-  Object.defineProperty(box, "scrollHeight", { value: scrolls ? 900 : 300 });
+  const inside = { height: scrolls ? 900 : 300 };
+  Object.defineProperty(box, "scrollHeight", { get: () => inside.height });
   Object.defineProperty(box, "clientHeight", { value: 300 });
   const button = document.createElement("button");
   button.scrollIntoView = vi.fn();
@@ -31,7 +37,12 @@ function openPopup({ scrolls }: { scrolls: boolean }) {
   const popup = renderHook(() => usePopupInSight());
   popup.result.current.button.current = button;
   act(() => popup.result.current.setOpen(true));
-  return { ...popup, node: button };
+  // A window of another size: the page gets a box of its own, or loses it.
+  const resize = (boxScrolls: boolean) => {
+    inside.height = boxScrolls ? 900 : 300;
+    act(() => void window.dispatchEvent(new Event("resize")));
+  };
+  return { ...popup, node: button, resize };
 }
 
 const tell = (inSight: boolean) => act(() => watched[0].tell(inSight));
@@ -39,6 +50,7 @@ const tell = (inSight: boolean) => act(() => watched[0].tell(inSight));
 describe("a popup and its button", () => {
   beforeEach(() => {
     watched = [];
+    looks = 0;
     vi.stubGlobal("IntersectionObserver", ObserverStub);
   });
   afterEach(() => {
@@ -82,8 +94,37 @@ describe("a popup and its button", () => {
   });
 
   it("is left alone where the whole window scrolls", () => {
-    const { result } = openPopup({ scrolls: false });
-    expect(watched).toHaveLength(0);
+    const { result, node } = openPopup({ scrolls: false });
+    tell(true);
+    tell(false);
     expect(result.current.open).toBe(true);
+    expect(node.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it("closes in a window that was made bigger while it was open", () => {
+    const { result, resize } = openPopup({ scrolls: false });
+    tell(true);
+    resize(true);
+    tell(false);
+    expect(result.current.open).toBe(false);
+  });
+
+  it("stays open in a window that was made smaller while it was open", () => {
+    const { result, resize } = openPopup({ scrolls: true });
+    tell(true);
+    resize(false);
+    tell(false);
+    expect(result.current.open).toBe(true);
+  });
+
+  it("looks again when the window changes its size, and not after the popup has closed", () => {
+    const { result } = openPopup({ scrolls: true });
+    expect(looks).toBe(1);
+    act(() => void window.dispatchEvent(new Event("resize")));
+    expect(looks).toBe(2);
+    expect(watched).toHaveLength(1);
+    act(() => result.current.setOpen(false));
+    act(() => void window.dispatchEvent(new Event("resize")));
+    expect(looks).toBe(2);
   });
 });
