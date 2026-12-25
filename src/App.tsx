@@ -19,7 +19,7 @@ import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmente
 import { listSpecimens } from "@/data/catalog";
 import { useThemeMode } from "@/hooks/useThemeMode";
 import { keepsKey, keyDistance, ownScroller } from "@/lib/pageScroll";
-import { filterSpecimens } from "@/lib/search";
+import { createSearch } from "@/lib/search";
 import { CATEGORY_LABELS, CATEGORY_ORDER, type TermCategory, type TermEntry } from "@/types/fieldguide";
 import { cn } from "cn";
 
@@ -29,6 +29,7 @@ const wantsCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").ma
 
 function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
   const specimens = useMemo(() => listSpecimens(), []);
+  const search = useMemo(() => createSearch(specimens), [specimens]);
   const { mode, toggle } = useThemeMode();
   const { id: requestedId } = useParams();
   const { key: visit } = useLocation();
@@ -42,7 +43,7 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
   const places = useRef(new Map<string, number>());
   // Where the scroll of a passed-on key is headed, for as long as it runs.
   const goal = useRef<number | null>(null);
-  const shown = filterSpecimens(specimens, { query, category });
+  const shown = search({ query, category });
   const otherMode = mode === "dark" ? "light" : "dark";
 
   // Before the browser paints: a new page opens at its top, and Back or Forward opens one where
@@ -149,7 +150,7 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
             <Input
               value={query}
               onValueChange={setQuery}
-              placeholder="Search terms, meanings, prompts"
+              placeholder="Describe it, or type its name"
               aria-label="Search specimens"
               className="order-last h-9 sm:order-none sm:w-[280px]"
             />

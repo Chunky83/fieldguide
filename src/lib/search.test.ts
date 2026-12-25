@@ -1,45 +1,127 @@
 import { describe, expect, it } from "vitest";
 import { listSpecimens } from "@/data/catalog";
-import { filterSpecimens } from "@/lib/search";
+import type { SpecimenId } from "@/data/terms";
+import { createSearch } from "@/lib/search";
+
+// What someone types who has seen it and does not know the word.
+const described: Record<SpecimenId, string> = {
+  wireframe: "rough sketch of a page",
+  "visual-hierarchy": "make the title stand out",
+  "type-scale": "too many font sizes",
+  "bento-grid": "boxes of different sizes",
+  "skeleton-screen": "gray boxes while loading",
+  "nine-patch": "stretch a button without squishing the corners",
+  "rice-the-design": "make my terminal pretty",
+  "empty-state": "what to show when a list is empty",
+  affordance: "can't tell what is clickable",
+  "progressive-disclosure": "hide advanced settings until needed",
+  "coyote-time": "jump too late and it still works",
+  "input-buffering": "pressed jump too early",
+  "spatial-flow": "screens slide in and out",
+  "optimistic-ui": "like shows instantly",
+  sandbox: "try something without breaking it",
+  parallax: "background moves slower",
+  shader: "wavy water effect in a game",
+  "fresnel-shader": "glowing edge like a force field",
+  dithering: "few colors look like many",
+  halftone: "newspaper dots",
+  "pbr-material": "looks like real gold",
+  "normal-mapping": "fake bumps on a flat wall",
+  "fbm-terrain": "random mountains",
+  "ambient-occlusion": "darker where two walls meet",
+  "specular-occlusion": "cracks glow that should be dark",
+  "toon-cel-shading": "3d that looks like a cartoon",
+  "phong-attenuation": "lamp gets weaker far away",
+  bloom: "neon lights glow",
+  "cubemap-skybox": "sky all around a game",
+  "mesh-gradient": "blurry color blobs",
+  glassmorphism: "blurry see through panel",
+  neumorphism: "soft buttons pushed out of the background",
+  skeuomorphism: "looks like real leather",
+  "neo-brutalism": "thick black borders and loud colors",
+  isometric: "seen from above at an angle",
+  "pixel-art": "old game graphics",
+  "low-poly": "simple 3d shapes made of triangles",
+  voxel: "minecraft blocks",
+  "spring-physics": "bouncy menu",
+  stagger: "list appears one by one",
+  "easing-curve": "slows down at the end",
+  "squash-and-stretch": "ball gets flat when it lands",
+};
 
 describe("search and filter", () => {
   const specimens = listSpecimens();
+  const search = createSearch(specimens);
+  const find = (query: string) => search({ query, category: "all" }).map((item) => item.id);
 
   it("filters by category", () => {
-    const shaders = filterSpecimens(specimens, { query: "", category: "shaders" });
+    const shaders = search({ query: "", category: "shaders" });
     expect(shaders.length).toBeGreaterThan(0);
     expect(shaders).toEqual(specimens.filter((item) => item.category === "shaders"));
   });
 
-  it("finds coyote time by alias and meaning", () => {
-    const hits = filterSpecimens(specimens, { query: "coyote", category: "all" });
-    expect(hits.some((item) => item.id === "coyote-time")).toBe(true);
+  it("searches inside the category that is picked", () => {
+    expect(find("glow")[0]).toBe("bloom");
+    const motion = search({ query: "bouncy ball", category: "motion" });
+    expect(motion.length).toBeGreaterThan(0);
+    expect(motion.every((item) => item.category === "motion")).toBe(true);
   });
 
-  const first = (query: string) => filterSpecimens(specimens, { query, category: "all" })[0]?.id;
-  const named = specimens.flatMap((item) => item.aliases.map((alias) => [alias, item.id]));
+  const named = specimens.flatMap(({ id, name, aliases }) => [name, ...aliases].map((word) => [word, id]));
 
-  it.each(named)("puts the term first that is also called %s", (alias, id) => {
-    expect(first(alias)).toBe(id);
+  it.each(named)("puts the term first that is called %s", (word, id) => {
+    expect(find(word)[0]).toBe(id);
   });
 
   // These name a part, a tool or one kind of the thing, so no page calls them another name for it.
   it.each([
     ["squint test", "visual-hierarchy"],
+    ["modular scale", "type-scale"],
     ["8-bit", "pixel-art"],
     ["frosted glass", "glassmorphism"],
     ["cubic-bezier", "easing-curve"],
     ["normal map", "normal-mapping"],
     ["jump buffering", "input-buffering"],
+    ["buffer window", "input-buffering"],
   ])("still finds %s, a looser word that is only a tag", (word, id) => {
-    expect(first(word)).toBe(id);
+    expect(find(word)[0]).toBe(id);
+  });
+
+  it.each(Object.entries(described).map(([id, words]) => [words, id]))(
+    "finds “%s” among the first three",
+    (words, id) => {
+      const found = find(words);
+      expect(found.slice(0, 3)).toContain(id);
+      expect(found.length).toBeLessThan(specimens.length / 3);
+    },
+  );
+
+  it.each([
+    ["glasmorphism", "glassmorphism"],
+    ["parralax", "parallax"],
+    ["skeumorphic", "skeuomorphism"],
+    ["blury panle", "glassmorphism"],
+    ["bouncey anmation", "spring-physics"],
+    ["pixelart", "pixel-art"],
+    ["ninepatch", "nine-patch"],
+    ["cellshading", "toon-cel-shading"],
+  ])("forgives a slip like %s", (typed, id) => {
+    expect(find(typed)[0]).toBe(id);
+  });
+
+  it("finds a word that is still being typed", () => {
+    for (const typed of ["fro", "fros", "froste", "frosted g", "frosted gla"]) {
+      expect(find(typed), typed).toContain("glassmorphism");
+    }
+  });
+
+  it("lists a category for its name, and takes a shade for no shader", () => {
+    const shaders = specimens.filter((item) => item.category === "shaders").map((item) => item.id);
+    expect(find("shaders")).toEqual(expect.arrayContaining(shaders));
+    expect(find("flat shades")).not.toContain("shader");
   });
 
   it("returns an empty list when nothing matches", () => {
-    const hits = filterSpecimens(specimens, {
-      query: "zzzz-not-a-specimen",
-      category: "all",
-    });
-    expect(hits).toHaveLength(0);
+    expect(find("zzzz-not-a-specimen")).toHaveLength(0);
   });
 });

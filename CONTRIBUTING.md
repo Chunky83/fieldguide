@@ -74,7 +74,7 @@ These terms have no page yet. Take one, or bring your own.
 
 A specimen is one term with its page, and it takes six steps:
 
-1. In `src/data/terms.ts`, add the id to `specimenOrder`, at the end of its category, and an entry to `terms`: name, meaning, when to use it, related terms. In `src/data/terms.test.ts`, add the id to the `required` list, with a word that its text has to hold.
+1. In `src/data/terms.ts`, add the id to `specimenOrder`, at the end of its category, and an entry to `terms`: name, meaning, when to use it, related terms. In `src/data/terms.test.ts`, add the id to the `required` list, with a word that its text has to hold. In `src/lib/search.test.ts`, add what someone would type who has seen it and does not know the word.
 2. In `src/data/sources.ts`, add one to three sources for it, at the same place as in `specimenOrder`. [Give sources](#give-sources) says which.
 3. In `src/data/sandboxes.ts`, add its settings and its prompt.
 4. Build the demo in `src/demos/`, read the settings with `useSandbox("<id>")`, and list the file in `src/demos/registry.ts`. Start the demo with its picture, so that it shows before anyone scrolls.
@@ -108,6 +108,7 @@ People come here with a look or a feel in mind, and no name for it. Write every 
 - Start the meaning with what you see or feel. Then say how it comes about.
 - Keep it to three short sentences, 260 characters in all. The first has to make sense alone: the README shows it when the pointer rests on the picture.
 - Use a word of the trade only when the same sentence explains it. Formulas, code and the names of tools belong in the prompt.
+- Put the everyday words for it in `tags`, like "gray boxes while loading" for a skeleton screen. The search counts every word someone types, so a description finds the page too.
 
 The same goes for captions, hints and the notes on sources.
 
