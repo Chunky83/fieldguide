@@ -840,7 +840,7 @@ const terms: Record<SpecimenId, TermSource> = {
     category: "art-styles",
     tags: ["style", "3d", "grid", "voxel art", "blocky"],
     meaning:
-      "One small cube on a 3D grid, the 3D version of a pixel. A voxel model is built from them, the way pixel art is built from squares, and the size of the grid decides how blocky it looks.",
+      "One value on a 3D grid, the 3D version of a pixel. Voxel art draws each one as a small cube, the way pixel art draws squares, and the size of the grid decides how blocky it looks.",
     useWhen: ["A playful, toy-like or retro 3D look", "Worlds that people dig, build or break block by block"],
     avoidWhen: [
       "Smooth curves or thin details matter",

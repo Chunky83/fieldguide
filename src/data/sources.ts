@@ -36,7 +36,7 @@ export const sources: Record<SpecimenId, Source[]> = {
   "bento-grid": [
     {
       title: "What is the Bento UI Trend, and How Can You Get Started?",
-      by: "Louise North, WebdesignerDepot",
+      by: "Louise North, Web Designer Depot",
       year: 2023,
       href: "https://webdesignerdepot.com/what-is-the-bento-ui-trend-and-how-can-you-get-started/",
       note: "Where the lunch-box name comes from, and why the tiles have rounded corners and mixed sizes.",
@@ -46,7 +46,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       by: "Steve McKinney",
       year: 2024,
       href: "https://iamsteve.me/blog/bento-layout-css-grid",
-      note: "Builds a bento layout with three tile sizes in CSS grid, and lets it adapt to its container.",
+      note: "Builds a bento grid with three tile sizes, where each tile fits its title and image to its own width.",
     },
   ],
   "nine-patch": [
@@ -54,7 +54,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       title: "Controlling distortion when scaling",
       by: "Adobe",
       href: "https://help.adobe.com/en_US/as3/dev/WS5b3ccc516d4fbf351e63e3d118a9b8e309-7fdd.html",
-      note: "9-slice scaling part by part: fixed corners, edges that stretch one way, a center that stretches both.",
+      note: "9-slice scaling in Flash, part by part: fixed corners, edges that stretch one way, a center for both.",
     },
     {
       title: "border-image-slice",
@@ -77,6 +77,12 @@ export const sources: Record<SpecimenId, Source[]> = {
       href: "https://jasoneckert.github.io/myblog/how-ricing-shifted-from-cars-to-computers/",
       note: "How a word for dressing up small cars came to mean customizing a Linux desktop.",
     },
+    {
+      title: "Rice burner",
+      by: "Wikipedia",
+      href: "https://en.wikipedia.org/wiki/Rice_burner",
+      note: "Covers the pejorative rice burner, the related ricer and riced out, and the view that the term is racist.",
+    },
   ],
   "type-scale": [
     {
@@ -84,7 +90,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       by: "Tim Brown, A List Apart",
       year: 2011,
       href: "https://alistapart.com/article/more-meaningful-typography/",
-      note: "Builds a modular scale from a text size and a ratio, then sets a web page with it.",
+      note: "Builds a modular scale from a text size, a headline size and one ratio, then sets a web page with it.",
     },
     {
       title: "Modular Scale",
@@ -98,7 +104,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       by: "Spencer Mortensen",
       year: 2011,
       href: "https://spencermortensen.com/articles/typographic-scale/",
-      note: "The math behind the classic printers' list of font sizes.",
+      note: "Fits a formula to the classic printers' list of font sizes, and shows where the list strays from it.",
     },
   ],
   "skeleton-screen": [
@@ -134,7 +140,7 @@ export const sources: Record<SpecimenId, Source[]> = {
     },
     {
       title: 'The Challenge of Designing the "Blank Slate"',
-      by: "Jason Fried",
+      by: "Jason Fried, Signal vs. Noise",
       year: 2003,
       href: "https://signalvnoise.com/archives/000375",
       note: "An early case for designing the screen people see before there is any data.",
@@ -176,7 +182,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       by: "Apple",
       year: 2018,
       href: "https://developer.apple.com/videos/play/wwdc2018/803/",
-      note: "A design talk with a transcript. One part covers why a screen should leave the way it came in.",
+      note: "A design talk with a transcript, where one part covers why a screen should leave the way it came in.",
     },
     {
       title: "Directionality and gravity",
@@ -239,7 +245,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       by: "Guillermo Rauch",
       year: 2014,
       href: "https://rauchg.com/2014/7-principles-of-rich-web-applications",
-      note: "An early essay on answering a click at once, before the server replies, and when not to.",
+      note: "Principle two of seven: react to a click before the server replies, but not for a payment or a logout.",
     },
   ],
   "progressive-disclosure": [
@@ -263,7 +269,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       by: "Robert L. Cook",
       year: 1984,
       href: "https://dl.acm.org/doi/10.1145/800031.808602",
-      note: "The paper that gave each surface its own shading recipe instead of one fixed formula.",
+      note: "Builds each surface's shading from a tree of small steps instead of one fixed formula for all surfaces.",
     },
     {
       title: "Shader",
@@ -281,7 +287,7 @@ export const sources: Record<SpecimenId, Source[]> = {
     },
     {
       title: "Chapter 7. Environment Mapping Techniques",
-      by: "NVIDIA, The Cg Tutorial",
+      by: "Randima Fernando and Mark J. Kilgard, The Cg Tutorial",
       year: 2003,
       href: "https://developer.nvidia.com/w/CgTutorial/cg_tutorial_chapter07.html",
       note: "Section 7.4 explains the Fresnel effect and a simple shader version of it.",
@@ -300,7 +306,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       by: "Joel Yliluoma",
       year: 2011,
       href: "https://bisqwit.iki.fi/story/howto/dither/jy/",
-      note: "Ordered dithering with a Bayer matrix, then a version for small, uneven color palettes.",
+      note: "Ordered dithering with a Bayer matrix, then three algorithms that adapt it to small, uneven palettes.",
     },
     {
       title: "PCM television bandwidth reduction using pseudo-random noise",
@@ -322,7 +328,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       by: "Stephen Hill and Stephen McAuley, organizers",
       year: 2012,
       href: "https://blog.selfshadow.com/publications/s2012-shading-course/",
-      note: "Free course notes. Brent Burley's Disney talk introduces base color, metallic and roughness.",
+      note: "Free course notes: Brent Burley's Disney talk lays out a model with base color, metallic and roughness.",
     },
     {
       title: "Physically Based Rendering in glTF",
@@ -371,16 +377,15 @@ export const sources: Record<SpecimenId, Source[]> = {
     {
       title: "Physically Based Rendering in Filament",
       by: "Romain Guy and Mathias Agopian",
-      year: 2018,
       href: "https://google.github.io/filament/main/filament.html",
-      note: "Section 5.6.2 explains why reflections leak light into creases, and gives the formula as code.",
+      note: "Its part on specular occlusion ties light leaks in reflections to missing occlusion data, with a formula.",
     },
     {
       title: "Siggraph 2014 : Moving Frostbite to Physically based rendering V3",
       by: "Sébastien Lagarde and Charles de Rousiers",
       year: 2015,
       href: "https://seblagarde.wordpress.com/2015/07/14/siggraph-2014-moving-frostbite-to-physically-based-rendering/",
-      note: "Links the Frostbite course notes. Section 4.10.2 has the formula that this page's demo uses.",
+      note: "Links the Frostbite course notes, whose section 4.10 gives a short formula for specular occlusion.",
     },
   ],
   bloom: [
@@ -402,7 +407,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       by: "Greg Spencer, Peter Shirley, Kurt Zimmerman and Donald P. Greenberg",
       year: 1995,
       href: "https://history.siggraph.org/learning/physically-based-glare-effects-for-digital-images-by-spencer-shirley-zimmerman-and-greenberg/",
-      note: "The abstract of an early paper on why the eye sees bloom around bright lights.",
+      note: "The abstract of a paper on why the eye sees bloom around bright lights and how to add it to images.",
     },
   ],
   "fbm-terrain": [
@@ -425,7 +430,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       by: "Inigo Quilez",
       year: 2019,
       href: "https://iquilezles.org/articles/fbm/",
-      note: "Where the name comes from, how octaves add up, and why halving each one suits mountains.",
+      note: "Where the name comes from, how octaves add up, and why halving their height each time suits mountains.",
     },
   ],
   "toon-cel-shading": [
@@ -438,6 +443,7 @@ export const sources: Record<SpecimenId, Source[]> = {
     {
       title: "Stylized Rendering Techniques For Scalable Real-Time 3D Animation",
       by: "Adam Lake, Carl Marshall, Mark Harris and Marc Blackstein",
+      year: 2000,
       href: "https://markmark.net/npar/",
       note: "A co-author's page for an early paper on real-time cartoon shading, with pictures and the PDF.",
     },
@@ -506,7 +512,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       by: "H. Colley March",
       year: 1890,
       href: "https://archive.org/details/transactionslan06socigoog/page/n180/mode/2up",
-      note: "Page 166 of the scan, where the word skeuomorph is coined for ornament that comes from how a thing is built.",
+      note: "Printed page 166, where the word skeuomorph is coined for ornament that comes from how a thing is built.",
     },
   ],
   neumorphism: [
@@ -514,7 +520,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       title: "Neumorphism in user interfaces",
       by: "Michał Malewicz",
       href: "https://hype4.academy/articles/design/neumorphism-in-user-interfaces",
-      note: "The article that spread the name, with the two-shadow recipe and its contrast problems.",
+      note: "Tells how the style got its name, then gives the two-shadow recipe and its contrast problems.",
     },
     {
       title: "Neumorphism and CSS",
@@ -566,7 +572,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       by: "William Farish",
       year: 1822,
       href: "https://archive.org/details/transactions01camb/page/n36/mode/2up",
-      note: "The scanned paper that named the method, written so that assistants could build machines from a drawing.",
+      note: "The scanned paper that named the method, which let his assistants build lecture models from drawings.",
     },
   ],
   "low-poly": [
@@ -579,7 +585,7 @@ export const sources: Record<SpecimenId, Source[]> = {
     },
     {
       title: "A comprehensive history of low-poly art, Pt. 1",
-      by: "Tim Schneider, Kill Screen",
+      by: "Tim Schneider, Killscreen",
       year: 2014,
       href: "https://www.killscreen.com/poly-generational/",
       note: "From the hardware limits of the 1990s to a style that artists now choose on purpose.",
@@ -625,7 +631,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       by: "Adele Goldberg and Robert Flegal",
       year: 1982,
       href: "https://dl.acm.org/doi/10.1145/358728.358731",
-      note: "The letter from Xerox that gave the name pixel art to pictures made with its drawing tools.",
+      note: "The letter that named pixel art, for scanned photos combined with freehand drawing at Xerox.",
     },
   ],
   halftone: [
@@ -669,7 +675,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       title: "CSS Easing Functions Level 1",
       by: "Brian Birtles, Dean Jackson and Matt Rakow, W3C",
       href: "https://www.w3.org/TR/css-easing-1/",
-      note: "The web standard that defines easing functions, with cubic-bezier() and the ease-out keyword.",
+      note: "The W3C specification that defines easing functions, with cubic-bezier() and the ease-out keyword.",
     },
     {
       title: "Robert Penner's Easing Functions",
@@ -705,7 +711,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       by: "John Lasseter",
       year: 1987,
       href: "https://dl.acm.org/doi/10.1145/37401.37407",
-      note: "The classic paper that brought squash and stretch from hand-drawn film to 3D animation.",
+      note: "Explains the principles of hand-drawn animation, squash and stretch first, and how to use them in 3D.",
     },
   ],
   parallax: [

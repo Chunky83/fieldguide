@@ -2,7 +2,7 @@
 
 **Name the look, see the math, prompt the build.**
 
-FieldGuide is a visual dictionary for UI, motion, shaders and 3D. Every term has its own small sandbox. Change a setting, and the demo and the prompt change together, so the prompt you copy describes what you see.
+FieldGuide is a visual dictionary for UI, motion, shaders and 3D. Every term has its own small sandbox. Change a setting, and the demo and the prompt change together, so the prompt you copy describes what you see. Every page ends with its sources, for when you want to read further.
 
 Here is one slider at work:
 
@@ -299,7 +299,7 @@ Ways to draw a world.
 
 <a href="http://127.0.0.1:4173/t/isometric" title="Isometric projection shows 3D objects with an orthographic camera and 30 degree axes, so parallel lines stay parallel and size does not change with distance."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/isometric-dark.webp"><img src="docs/readme/index/isometric-light.webp" width="144" alt="Isometric"></picture></a>
 <a href="http://127.0.0.1:4173/t/low-poly" title="Illustration or 3D built from a small number of flat shaded triangles."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/low-poly-dark.webp"><img src="docs/readme/index/low-poly-light.webp" width="144" alt="Low Poly"></picture></a>
-<a href="http://127.0.0.1:4173/t/voxel" title="One small cube on a 3D grid, the 3D version of a pixel."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/voxel-dark.webp"><img src="docs/readme/index/voxel-light.webp" width="144" alt="Voxel"></picture></a>
+<a href="http://127.0.0.1:4173/t/voxel" title="One value on a 3D grid, the 3D version of a pixel."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/voxel-dark.webp"><img src="docs/readme/index/voxel-light.webp" width="144" alt="Voxel"></picture></a>
 <a href="http://127.0.0.1:4173/t/pixel-art" title="Pictures built from few, visible pixels and a short list of colors."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/pixel-art-dark.webp"><img src="docs/readme/index/pixel-art-light.webp" width="144" alt="Pixel Art"></picture></a>
 <a href="http://127.0.0.1:4173/t/halftone" title="Shades made from dots of one ink that grow and shrink on a fixed grid, the way newspapers print photographs."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/halftone-dark.webp"><img src="docs/readme/index/halftone-light.webp" width="144" alt="Halftone"></picture></a>
 
@@ -817,7 +817,7 @@ around by 12%, a limited gradient palette built from #3b82f6 and no textures.
 <summary>Voxel</summary>
 <br>
 
-One small cube on a 3D grid, the 3D version of a pixel. A voxel model is built from them, the way pixel art is built from squares, and the size of the grid decides how blocky it looks.
+One value on a 3D grid, the 3D version of a pixel. Voxel art draws each one as a small cube, the way pixel art draws squares, and the size of the grid decides how blocky it looks.
 
 ```text
 Build the model from voxels: cubes on a grid of 16 by 16 by 16 cells, each in one flat
