@@ -33,6 +33,23 @@ it("ties the arrow to the last word of the title, so that it never starts a line
   for (const word of held) expect(word).toHaveClass("whitespace-nowrap");
 });
 
+it("ties the arrow to the end of a last word too long to keep whole", () => {
+  render(<SourceList sources={[{ ...manual, title: "Donaudampfschifffahrtsgesellschaft" }]} />);
+  const link = screen.getByRole("link");
+  expect(link.querySelector("svg")?.parentElement).toHaveTextContent(/^gesellschaft$/);
+  expect(link).toHaveAccessibleName(/^Donaudampfschifffahrtsgesellschaft\W+opens in a new tab$/);
+});
+
+it("lets a long word wrap, and keeps an entry on one sheet of paper", () => {
+  render(<SourceList sources={[paper]} />);
+  expect(screen.getByRole("listitem")).toHaveClass("wrap-anywhere", "break-inside-avoid");
+});
+
+it("keeps the words for a screen reader out of what a reader copies", () => {
+  render(<SourceList sources={[paper]} />);
+  expect(screen.getByText(", opens in a new tab")).toHaveClass("sr-only", "select-none");
+});
+
 it("opens a source apart from the app, and keeps from its site where the reader came from", () => {
   render(<SourceList sources={[paper, manual]} />);
   for (const link of screen.getAllByRole<HTMLAnchorElement>("link")) {

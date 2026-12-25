@@ -176,6 +176,8 @@
     color-scheme: light;
     accent-color: var(--fg-accent-fill);
     caret-color: var(--fg-accent);
+    /* Tab can bring a control in at the window's very edge. This keeps its focus mark whole there. */
+    scroll-padding-block: 0.5rem;
   }
 
   @media screen {
