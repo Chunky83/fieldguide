@@ -22,6 +22,14 @@ export interface PromptRecipe {
   pairsWith: SpecimenId[];
 }
 
+export interface Source {
+  title: string;
+  by: string;
+  year?: number;
+  href: string;
+  note: string;
+}
+
 export interface TermEntry {
   id: SpecimenId;
   name: string;
@@ -32,6 +40,7 @@ export interface TermEntry {
   useWhen: string[];
   avoidWhen: string[];
   related: SpecimenId[];
+  sources: Source[];
   prompt: PromptRecipe;
   demo: {
     renderer: DemoRendererKind;

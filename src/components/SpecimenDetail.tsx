@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { PromptRecipeCard } from "@/components/PromptRecipeCard";
+import { SourceList } from "@/components/SourceList";
 import { StatusIcon } from "@/components/demo/Verdict";
 import { SandboxPanel } from "@/components/sandbox/SandboxPanel";
 import { SandboxProvider } from "@/components/sandbox/SandboxProvider";
@@ -79,6 +80,8 @@ export function SpecimenDetail({ entry, onNavigate }: SpecimenDetailProps) {
           ))}
         </ul>
       </section>
+
+      <SourceList sources={entry.sources} />
 
       <p className="fg-note">This demo is drawn with {DRAWN_WITH[entry.demo.renderer]}.</p>
     </article>

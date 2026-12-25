@@ -39,6 +39,15 @@ describe("FieldGuide shell", () => {
     expect(said).toEqual(meant);
   });
 
+  it("lists a term's sources under its page, as links that open apart from the app", async () => {
+    renderAt("/t/specular-occlusion");
+    const block = (await screen.findByRole("heading", { name: "Sources" })).parentElement as HTMLElement;
+    const links = within(block).getAllByRole("link");
+    const meant = registry["specular-occlusion"].sources.map((source) => source.href);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(meant);
+    for (const link of links) expect(link).toHaveAttribute("target", "_blank");
+  });
+
   it("filters the specimen list by search", async () => {
     const user = userEvent.setup();
     const { menu } = renderAt("/t/wireframe");

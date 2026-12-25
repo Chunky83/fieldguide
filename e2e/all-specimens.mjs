@@ -205,6 +205,37 @@ async function checkLayout(page, when) {
   check(problems.length === 0, `${when}: ${problems.join(", ")}`);
 }
 
+const sourcesOf = (page) =>
+  page.locator("main section").filter({ has: page.getByRole("heading", { name: "Sources", exact: true }) });
+
+async function checkSources(page, when) {
+  const links = await sourcesOf(page)
+    .getByRole("link")
+    .evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const arrow = node.querySelector("svg");
+        const word = arrow.previousSibling;
+        const end = document.createRange();
+        end.setStart(word, word.length - 1);
+        end.setEnd(word, word.length);
+        return {
+          name: node.firstChild.textContent + word.textContent,
+          href: node.getAttribute("href"),
+          apart: node.target === "_blank" && ["noopener", "noreferrer"].every((rel) => node.relList.contains(rel)),
+          alone: arrow.getBoundingClientRect().top >= end.getBoundingClientRect().bottom,
+        };
+      }),
+    );
+  check(links.length >= 1 && links.length <= 3, `${when} it lists ${links.length} sources`);
+  for (const { name, href, apart, alone } of links) {
+    check(/^https:\/\/[^/]+\//.test(href), `${when} the source "${name}" leads to ${href}`);
+    check(apart, `${when} the source "${name}" does not open apart from the app`);
+    check(!alone, `${when} the arrow of the source "${name}" stands on a line of its own`);
+  }
+  const address = sourcesOf(page).getByText(links[0].href, { exact: true });
+  check(!(await address.isVisible()), `${when} a source shows its address, which is for paper`);
+}
+
 async function drag(page, target, right, down) {
   const box = await target.boundingBox();
   check(box, "nothing to drag");
@@ -932,12 +963,14 @@ async function workTerm(id, page) {
   check((await page.locator("h2").textContent()) === name, "the heading is not the term");
   check((await page.title()) === `${name} · FieldGuide`, `the tab says "${await page.title()}"`);
   await checkLayout(page, "on a desktop");
+  await checkSources(page, "on a desktop");
   check(BY_HAND[id], "it has no step in BY_HAND yet");
   await BY_HAND[id](visit);
   await page.screenshot({ path: path.join(SHOTS, `${id}.png`) });
 
   await page.setViewportSize(PHONE);
   await checkLayout(page, "on a phone");
+  await checkSources(page, "on a phone");
   return `${controls} controls`;
 }
 
@@ -1032,6 +1065,25 @@ async function workShell(_, page) {
   check(light === 0, `with dark saved, a page that loads is light for ${light} frames`);
   check(pale === 0, `with dark saved, a page that loads has no dark background yet for ${pale} frames`);
 
+  // The page box cuts off whatever reaches past its margin, so the focus mark of a link has to fit in there.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, "wireframe", "no-preference");
+  const source = sourcesOf(page).getByRole("link").first();
+  await page.keyboard.press("Tab");
+  await source.focus();
+  const mark = await source.evaluate((link) => {
+    const style = getComputedStyle(link);
+    const frame = document.querySelector("main");
+    return {
+      shown: link.matches(":focus-visible") && style.outlineStyle !== "none",
+      reach: parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset),
+      room: link.getBoundingClientRect().left - frame.getBoundingClientRect().left - frame.clientLeft,
+    };
+  });
+  check(mark.shown, "a source that the keyboard reaches shows no focus mark");
+  const fits = `reaches ${mark.reach}px out, and the page box cuts it at ${mark.room}px`;
+  check(mark.reach <= mark.room, `the focus mark of a source ${fits}`);
+
   // Paper is white, so a page prints in the light theme whatever is saved, and without the menu.
   await page.setViewportSize(SHEET);
   await open(page, "stagger", "reduce");
@@ -1039,6 +1091,10 @@ async function workShell(_, page) {
   const printed = await look();
   check(printed === daylight, `with dark saved, a page prints ${printed}, and not ${daylight}`);
   check(!(await menu.isVisible()), "the menu is printed");
+  // Nobody can click on paper, so there a source says where it is.
+  const [address] = await sourcesOf(page).getByRole("link").evaluateAll((links) => links.map((link) => link.href));
+  check(await sourcesOf(page).getByText(address, { exact: true }).isVisible(), "on paper a source has no address");
+  check(!(await sourcesOf(page).locator("a svg").first().isVisible()), "on paper a source keeps its arrow");
   const narrow = await page.evaluate(() => {
     const width = (name) => document.querySelector(name).getBoundingClientRect().width;
     return width("header") - width("main");

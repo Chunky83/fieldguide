@@ -1,4 +1,5 @@
 import { sandboxes } from "@/data/sandboxes";
+import { sources } from "@/data/sources";
 import { initialValues, promptText, renderPrompt, type Sandbox } from "@/lib/params";
 import type { TermEntry } from "@/types/fieldguide";
 
@@ -50,7 +51,9 @@ export const specimenOrder = [
 export type SpecimenId = (typeof specimenOrder)[number];
 
 // The full prompt is missing here, because the term's sandbox settings write it.
-type TermSource = Omit<TermEntry, "prompt"> & { prompt: Omit<TermEntry["prompt"], "fullPrompt"> };
+type TermSource = Omit<TermEntry, "prompt" | "sources"> & {
+  prompt: Omit<TermEntry["prompt"], "fullPrompt">;
+};
 
 const terms: Record<SpecimenId, TermSource> = {
   wireframe: {
@@ -939,6 +942,10 @@ function defaultPrompt(id: SpecimenId): string {
 export const registry: Record<string, TermEntry> = Object.fromEntries(
   specimenOrder.map((id) => [
     id,
-    { ...terms[id], prompt: { ...terms[id].prompt, fullPrompt: defaultPrompt(id) } },
+    {
+      ...terms[id],
+      sources: sources[id],
+      prompt: { ...terms[id].prompt, fullPrompt: defaultPrompt(id) },
+    },
   ]),
 );

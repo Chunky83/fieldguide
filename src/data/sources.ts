@@ -1,0 +1,725 @@
+import type { SpecimenId } from "@/data/terms";
+import type { Source } from "@/types/fieldguide";
+
+// The one file of the app that may hold a web address. Each is a link for the reader, and nothing loads it.
+export const sources: Record<SpecimenId, Source[]> = {
+  wireframe: [
+    {
+      title: "How to Draw a Wireframe (Even if You Can't Draw)",
+      by: "Kelley Gordon, Nielsen Norman Group",
+      year: 2021,
+      href: "https://www.nngroup.com/articles/draw-wireframe-even-if-you-cant-draw/",
+      note: "What a wireframe shows, and how to sketch one for a product page, step by step.",
+    },
+    {
+      title: "Wireframes",
+      by: "Digital.gov",
+      href: "https://digital.gov/guides/research-collaboration/designing/wireframing",
+      note: "A short method card from the US government: what a wireframe is, why to make one, and how.",
+    },
+  ],
+  "visual-hierarchy": [
+    {
+      title: "Visual Hierarchy in UX: Definition",
+      by: "Kelley Gordon, Nielsen Norman Group",
+      year: 2021,
+      href: "https://www.nngroup.com/articles/visual-hierarchy-ux-definition/",
+      note: "Defines visual hierarchy and shows how color, scale and grouping set it, with the squint test.",
+    },
+    {
+      title: "Chapter 8: Graphic Design",
+      by: "Patrick J. Lynch and Sarah Horton, Web Style Guide",
+      href: "https://webstyleguide.com/8-graphic-design.html",
+      note: "A free book chapter on how size, weight, color and white space tell a reader where to look.",
+    },
+  ],
+  "bento-grid": [
+    {
+      title: "What is the Bento UI Trend, and How Can You Get Started?",
+      by: "Louise North, WebdesignerDepot",
+      year: 2023,
+      href: "https://webdesignerdepot.com/what-is-the-bento-ui-trend-and-how-can-you-get-started/",
+      note: "Where the lunch-box name comes from, and why the tiles have rounded corners and mixed sizes.",
+    },
+    {
+      title: "Bento grid layout with CSS grid and container queries",
+      by: "Steve McKinney",
+      year: 2024,
+      href: "https://iamsteve.me/blog/bento-layout-css-grid",
+      note: "Builds a bento layout with three tile sizes in CSS grid, and lets it adapt to its container.",
+    },
+  ],
+  "nine-patch": [
+    {
+      title: "Controlling distortion when scaling",
+      by: "Adobe",
+      href: "https://help.adobe.com/en_US/as3/dev/WS5b3ccc516d4fbf351e63e3d118a9b8e309-7fdd.html",
+      note: "9-slice scaling part by part: fixed corners, edges that stretch one way, a center that stretches both.",
+    },
+    {
+      title: "border-image-slice",
+      by: "MDN contributors",
+      href: "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/border-image-slice",
+      note: "How CSS cuts an image into four corners, four edges and a center to draw a border.",
+    },
+    {
+      title: "Drawables overview",
+      by: "Android Developers",
+      href: "https://developer.android.com/develop/ui/views/graphics/drawables",
+      note: "See NinePatch drawables: a PNG whose one-pixel border marks which parts may stretch.",
+    },
+  ],
+  "rice-the-design": [
+    {
+      title: "How ricing shifted from cars to computers",
+      by: "Jason Eckert",
+      year: 2019,
+      href: "https://jasoneckert.github.io/myblog/how-ricing-shifted-from-cars-to-computers/",
+      note: "How a word for dressing up small cars came to mean customizing a Linux desktop.",
+    },
+  ],
+  "type-scale": [
+    {
+      title: "More Meaningful Typography",
+      by: "Tim Brown, A List Apart",
+      year: 2011,
+      href: "https://alistapart.com/article/more-meaningful-typography/",
+      note: "Builds a modular scale from a text size and a ratio, then sets a web page with it.",
+    },
+    {
+      title: "Modular Scale",
+      by: "Scott Kellum and Tim Brown",
+      year: 2010,
+      href: "https://www.modularscale.com/",
+      note: "A calculator that lists the sizes for any base and ratio.",
+    },
+    {
+      title: "The typographic scale",
+      by: "Spencer Mortensen",
+      year: 2011,
+      href: "https://spencermortensen.com/articles/typographic-scale/",
+      note: "The math behind the classic printers' list of font sizes.",
+    },
+  ],
+  "skeleton-screen": [
+    {
+      title: "Mobile Design Details: Avoid The Spinner",
+      by: "Luke Wroblewski",
+      year: 2013,
+      href: "https://www.lukew.com/ff/1797/mobile-design-details-avoid-the-spinner",
+      note: "The post that introduced skeleton screens, after spinners made an app feel slow.",
+    },
+    {
+      title: "Skeleton Screens 101",
+      by: "Samhita Tankala, Nielsen Norman Group",
+      year: 2023,
+      href: "https://www.nngroup.com/articles/skeleton-screens/",
+      note: "The kinds of skeleton screen, and when to use one instead of a spinner or a progress bar.",
+    },
+    {
+      title: "Optimize Cumulative Layout Shift",
+      by: "Addy Osmani and Barry Pollard, web.dev",
+      year: 2020,
+      href: "https://web.dev/articles/optimize-cls",
+      note: "Why pages jump while they load, and how keeping room for late content prevents it.",
+    },
+  ],
+  "empty-state": [
+    {
+      title: "Designing Empty States in Complex Applications: 3 Guidelines",
+      by: "Kate Kaplan, Nielsen Norman Group",
+      year: 2021,
+      href: "https://www.nngroup.com/articles/empty-state-interface-design/",
+      note: "Three guidelines: say what is going on, teach what belongs there, and offer a way to start.",
+    },
+    {
+      title: 'The Challenge of Designing the "Blank Slate"',
+      by: "Jason Fried",
+      year: 2003,
+      href: "https://signalvnoise.com/archives/000375",
+      note: "An early case for designing the screen people see before there is any data.",
+    },
+  ],
+  affordance: [
+    {
+      title: "Signifiers, not affordances",
+      by: "Don Norman",
+      year: 2008,
+      href: "https://jnd.org/signifiers-not-affordances/",
+      note: "The case that people need cues they can perceive, called signifiers, to know what they can do.",
+    },
+    {
+      title: "Affordances",
+      by: "Victor Kaptelinin, The Encyclopedia of Human-Computer Interaction",
+      year: 2014,
+      href: "https://ixdf.org/literature/book/the-encyclopedia-of-human-computer-interaction-2nd-ed/affordances",
+      note: "A long chapter that follows the idea from Gibson to interface design, and the debates over it.",
+    },
+  ],
+  "coyote-time": [
+    {
+      title: "Celeste & Forgiveness",
+      by: "Maddy Thorson",
+      href: "https://maddymakesgames.com/articles/celeste_and_forgiveness/index.html",
+      note: "A developer of Celeste shows its forgiving tricks, with coyote time and jump buffering first.",
+    },
+    {
+      title: "Coyote Time",
+      by: "GDQuest",
+      href: "https://www.gdquest.com/library/glossary/coyote_time/",
+      note: "A short glossary entry: the grace period, the cartoon behind the name, and a Godot code example.",
+    },
+  ],
+  "spatial-flow": [
+    {
+      title: "Designing Fluid Interfaces",
+      by: "Apple",
+      year: 2018,
+      href: "https://developer.apple.com/videos/play/wwdc2018/803/",
+      note: "A design talk with a transcript. One part covers why a screen should leave the way it came in.",
+    },
+    {
+      title: "Directionality and gravity",
+      by: "Microsoft",
+      href: "https://learn.microsoft.com/en-us/windows/apps/design/motion/directionality-and-gravity",
+      note: "Windows guidance on forward and back motion, and how direction helps people keep their bearings.",
+    },
+  ],
+  sandbox: [
+    {
+      title: "Sandbox (software development)",
+      by: "Wikipedia",
+      href: "https://en.wikipedia.org/wiki/Sandbox_(software_development)",
+      note: "A short overview of sandboxes that keep untested changes away from the live system.",
+    },
+    {
+      title: "Sandboxes",
+      by: "Stripe",
+      href: "https://docs.stripe.com/sandboxes",
+      note: "One product's sandbox: a separate place to try things without touching the live setup.",
+    },
+  ],
+  "input-buffering": [
+    {
+      title: "Opinion: Dealing With Designer Input Latency",
+      by: "Norm Nazaroff, Game Developer",
+      year: 2011,
+      href: "https://www.gamedeveloper.com/design/opinion-dealing-with-designer-input-latency",
+      note: "A game programmer on storing an early press and acting on it later, and when that backfires.",
+    },
+    {
+      title: "Celeste & Forgiveness",
+      by: "Maddy Thorson",
+      href: "https://maddymakesgames.com/articles/celeste_and_forgiveness/index.html",
+      note: "A developer of Celeste shows its forgiving controls, such as a jump pressed just before landing.",
+    },
+    {
+      title: "The Fighting Game Glossary",
+      by: "Infil",
+      href: "https://glossary.infil.net/?t=Buffer%20Window",
+      note: "The Buffer Window entry: how fighting games accept an early input and use it when they can.",
+    },
+  ],
+  "optimistic-ui": [
+    {
+      title: "True Lies Of Optimistic User Interfaces",
+      by: "Denys Mishunov, Smashing Magazine",
+      year: 2016,
+      href: "https://www.smashingmagazine.com/2016/11/true-lies-of-optimistic-user-interfaces/",
+      note: "Why showing success early feels right, and how to step back when a request fails.",
+    },
+    {
+      title: "useOptimistic",
+      by: "React",
+      href: "https://react.dev/reference/react/useOptimistic",
+      note: "The hook that shows a result before the work is done, with an example that recovers from errors.",
+    },
+    {
+      title: "7 Principles of Rich Web Applications",
+      by: "Guillermo Rauch",
+      year: 2014,
+      href: "https://rauchg.com/2014/7-principles-of-rich-web-applications",
+      note: "An early essay on answering a click at once, before the server replies, and when not to.",
+    },
+  ],
+  "progressive-disclosure": [
+    {
+      title: "Progressive Disclosure",
+      by: "Jakob Nielsen, Nielsen Norman Group",
+      year: 2006,
+      href: "https://www.nngroup.com/articles/progressive-disclosure/",
+      note: "Defines the pattern, how to split the options in two levels, and how staged disclosure differs.",
+    },
+  ],
+  shader: [
+    {
+      title: "GLSL shaders",
+      by: "MDN contributors",
+      href: "https://developer.mozilla.org/en-US/docs/Games/Techniques/3D_on_the_web/GLSL_Shaders",
+      note: "A beginner's walkthrough that writes a vertex and a fragment shader and puts them on a cube.",
+    },
+    {
+      title: "Shade trees",
+      by: "Robert L. Cook",
+      year: 1984,
+      href: "https://dl.acm.org/doi/10.1145/800031.808602",
+      note: "The paper that gave each surface its own shading recipe instead of one fixed formula.",
+    },
+    {
+      title: "Shader",
+      by: "OpenGL Wiki, The Khronos Group",
+      href: "https://wikis.khronos.org/opengl/Shader",
+      note: "Defines a shader as the program for one stage of the graphics processor, and lists the stages.",
+    },
+  ],
+  "fresnel-shader": [
+    {
+      title: "Fresnel Effect Node",
+      by: "Unity Technologies",
+      href: "https://docs.unity3d.com/Packages/com.unity.shadergraph@17.0/manual/Fresnel-Effect-Node.html",
+      note: "The effect, its use for rim lighting, and the one-line formula behind it.",
+    },
+    {
+      title: "Chapter 7. Environment Mapping Techniques",
+      by: "NVIDIA, The Cg Tutorial",
+      year: 2003,
+      href: "https://developer.nvidia.com/w/CgTutorial/cg_tutorial_chapter07.html",
+      note: "Section 7.4 explains the Fresnel effect and a simple shader version of it.",
+    },
+  ],
+  dithering: [
+    {
+      title: "Ditherpunk — The article I wish I had about monochrome image dithering",
+      by: "Surma",
+      year: 2021,
+      href: "https://surma.dev/things/ditherpunk/",
+      note: "An illustrated guide: random noise, Bayer patterns, blue noise and error diffusion.",
+    },
+    {
+      title: "Joel Yliluoma's arbitrary-palette positional dithering algorithm",
+      by: "Joel Yliluoma",
+      year: 2011,
+      href: "https://bisqwit.iki.fi/story/howto/dither/jy/",
+      note: "Ordered dithering with a Bayer matrix, then a version for small, uneven color palettes.",
+    },
+    {
+      title: "PCM television bandwidth reduction using pseudo-random noise",
+      by: "Lawrence G. Roberts",
+      year: 1961,
+      href: "https://dspace.mit.edu/handle/1721.1/153970",
+      note: "The MIT thesis that added noise to pictures, so that fewer brightness levels still look smooth.",
+    },
+  ],
+  "pbr-material": [
+    {
+      title: "Theory",
+      by: "Joey de Vries, LearnOpenGL",
+      href: "https://learnopengl.com/PBR/Theory",
+      note: "The ideas behind PBR step by step, then the albedo, metallic and roughness textures that describe a surface.",
+    },
+    {
+      title: "SIGGRAPH 2012 Course: Practical Physically Based Shading in Film and Game Production",
+      by: "Stephen Hill and Stephen McAuley, organizers",
+      year: 2012,
+      href: "https://blog.selfshadow.com/publications/s2012-shading-course/",
+      note: "Free course notes. Brent Burley's Disney talk introduces base color, metallic and roughness.",
+    },
+    {
+      title: "Physically Based Rendering in glTF",
+      by: "The Khronos Group",
+      href: "https://www.khronos.org/gltf/pbr",
+      note: "What base color, metallic, roughness and further properties do in the glTF 3D file format.",
+    },
+  ],
+  "normal-mapping": [
+    {
+      title: "Normal Mapping",
+      by: "Joey de Vries, LearnOpenGL",
+      href: "https://learnopengl.com/Advanced-Lighting/Normal-Mapping",
+      note: "Lighting with a normal per pixel read from a texture, then tangent space step by step.",
+    },
+    {
+      title: "Appearance-Preserving Simplification",
+      by: "Jonathan Cohen, Marc Olano and Dinesh Manocha",
+      year: 1998,
+      href: "https://userpages.cs.umbc.edu/olano/papers/aps/",
+      note: "An early paper that keeps the detail of a simplified model by storing its normals in a map.",
+    },
+    {
+      title: "Introduction to normal maps (bump mapping)",
+      by: "Unity Technologies",
+      href: "https://docs.unity.com/en-us/engine/current/manual/materials-and-shaders/built-in/shader-built-in-configure-properties/standard-shader-texture-maps/material-parameter-normal-map/map",
+      note: "How the colors of a normal map stand for directions, and why a glancing view shows the flat surface.",
+    },
+  ],
+  "ambient-occlusion": [
+    {
+      title: "SSAO",
+      by: "Joey de Vries, LearnOpenGL",
+      href: "https://learnopengl.com/Advanced-Lighting/SSAO",
+      note: "Why creases and corners darken, then the screen-space version for real time, step by step.",
+    },
+    {
+      title: "Chapter 17. Ambient Occlusion",
+      by: "Matt Pharr and Simon Green, GPU Gems",
+      year: 2004,
+      href: "https://developer.nvidia.com/gpugems/gpugems/part-iii-materials/chapter-17-ambient-occlusion",
+      note: "A free book chapter on working out occlusion ahead of time, with credit to the film work behind it.",
+    },
+  ],
+  "specular-occlusion": [
+    {
+      title: "Physically Based Rendering in Filament",
+      by: "Romain Guy and Mathias Agopian",
+      year: 2018,
+      href: "https://google.github.io/filament/main/filament.html",
+      note: "Section 5.6.2 explains why reflections leak light into creases, and gives the formula as code.",
+    },
+    {
+      title: "Siggraph 2014 : Moving Frostbite to Physically based rendering V3",
+      by: "Sébastien Lagarde and Charles de Rousiers",
+      year: 2015,
+      href: "https://seblagarde.wordpress.com/2015/07/14/siggraph-2014-moving-frostbite-to-physically-based-rendering/",
+      note: "Links the Frostbite course notes. Section 4.10.2 has the formula that this page's demo uses.",
+    },
+  ],
+  bloom: [
+    {
+      title: "Bloom",
+      by: "Joey de Vries, LearnOpenGL",
+      href: "https://learnopengl.com/Advanced-Lighting/Bloom",
+      note: "Step by step: take the bright parts, blur them with a Gaussian, and blend them back.",
+    },
+    {
+      title: "Chapter 21. Real-Time Glow",
+      by: "Greg James and John O'Rorke, GPU Gems",
+      year: 2004,
+      href: "https://developer.nvidia.com/gpugems/gpugems/part-iv-image-processing/chapter-21-real-time-glow",
+      note: "A free book chapter on glow in games: draw the glowing parts, blur them cheaply, add them back.",
+    },
+    {
+      title: "Physically-based glare effects for digital images",
+      by: "Greg Spencer, Peter Shirley, Kurt Zimmerman and Donald P. Greenberg",
+      year: 1995,
+      href: "https://history.siggraph.org/learning/physically-based-glare-effects-for-digital-images-by-spencer-shirley-zimmerman-and-greenberg/",
+      note: "The abstract of an early paper on why the eye sees bloom around bright lights.",
+    },
+  ],
+  "fbm-terrain": [
+    {
+      title: "Fractal Brownian Motion",
+      by: "Patricio Gonzalez Vivo and Jen Lowe, The Book of Shaders",
+      year: 2015,
+      href: "https://thebookofshaders.com/13/",
+      note: "A gentle, interactive chapter on adding octaves of noise, with lacunarity and gain.",
+    },
+    {
+      title: "value noise derivatives",
+      by: "Inigo Quilez",
+      year: 2008,
+      href: "https://iquilezles.org/articles/morenoise/",
+      note: "Builds terrain from octaves of value noise, with code, and gets the normals from its slope.",
+    },
+    {
+      title: "fBM",
+      by: "Inigo Quilez",
+      year: 2019,
+      href: "https://iquilezles.org/articles/fbm/",
+      note: "Where the name comes from, how octaves add up, and why halving each one suits mountains.",
+    },
+  ],
+  "toon-cel-shading": [
+    {
+      title: "Toon Shader",
+      by: "Roystan",
+      href: "https://roystan.net/articles/toon-shader/",
+      note: "A step-by-step Unity tutorial: banded light, a hard-edged highlight, rim light and shadows.",
+    },
+    {
+      title: "Stylized Rendering Techniques For Scalable Real-Time 3D Animation",
+      by: "Adam Lake, Carl Marshall, Mark Harris and Marc Blackstein",
+      href: "https://markmark.net/npar/",
+      note: "A co-author's page for an early paper on real-time cartoon shading, with pictures and the PDF.",
+    },
+  ],
+  "phong-attenuation": [
+    {
+      title: "Basic Lighting",
+      by: "Joey de Vries, LearnOpenGL",
+      href: "https://learnopengl.com/Lighting/Basic-Lighting",
+      note: "Builds the Phong model one part at a time: ambient, diffuse, then specular.",
+    },
+    {
+      title: "Light casters",
+      by: "Joey de Vries, LearnOpenGL",
+      href: "https://learnopengl.com/Lighting/Light-casters",
+      note: "The falloff of a point light with the constant, linear and quadratic formula, and the shader code.",
+    },
+    {
+      title: "Illumination for computer generated pictures",
+      by: "Bui Tuong Phong",
+      year: 1975,
+      href: "https://dl.acm.org/doi/10.1145/360825.360839",
+      note: "The paper behind the Phong model: diffuse light plus a highlight that depends on the view.",
+    },
+  ],
+  "cubemap-skybox": [
+    {
+      title: "Cubemaps",
+      by: "Joey de Vries, LearnOpenGL",
+      href: "https://learnopengl.com/Advanced-OpenGL/Cubemaps",
+      note: "How to load six images as a cubemap and draw them as a skybox, sampled by direction.",
+    },
+    {
+      title: "Applications of world projections",
+      by: "Ned Greene",
+      year: 1986,
+      href: "https://graphicsinterface.org/proceedings/gi1986/gi1986-20/",
+      note: "The paper that argues for storing a whole surrounding scene on the faces of a cube.",
+    },
+  ],
+  glassmorphism: [
+    {
+      title: "Glassmorphism: Definition and Best Practices",
+      by: "Megan Brown, Nielsen Norman Group",
+      year: 2024,
+      href: "https://www.nngroup.com/articles/glassmorphism/",
+      note: "Defines the style, shows how opacity, blur and borders make it, and gives advice on contrast.",
+    },
+    {
+      title: "backdrop-filter",
+      by: "MDN contributors",
+      href: "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/backdrop-filter",
+      note: "The CSS property that blurs what is behind an element, with examples and browser support.",
+    },
+  ],
+  skeuomorphism: [
+    {
+      title: "Skeuomorphism",
+      by: "Megan Chan, Nielsen Norman Group",
+      year: 2024,
+      href: "https://www.nngroup.com/articles/skeuomorphism/",
+      note: "What the term means in interfaces, how it helps people learn, and how the look came and went.",
+    },
+    {
+      title: "The Meaning of Ornament; or its Archaeology and its Psychology",
+      by: "H. Colley March",
+      year: 1890,
+      href: "https://archive.org/details/transactionslan06socigoog/page/n180/mode/2up",
+      note: "Page 166 of the scan, where the word skeuomorph is coined for ornament that comes from how a thing is built.",
+    },
+  ],
+  neumorphism: [
+    {
+      title: "Neumorphism in user interfaces",
+      by: "Michał Malewicz",
+      href: "https://hype4.academy/articles/design/neumorphism-in-user-interfaces",
+      note: "The article that spread the name, with the two-shadow recipe and its contrast problems.",
+    },
+    {
+      title: "Neumorphism and CSS",
+      by: "Adrian Bece, CSS-Tricks",
+      year: 2020,
+      href: "https://css-tricks.com/neumorphism-and-css/",
+      note: "How to build raised and pressed soft UI with CSS shadows, and where its contrast fails.",
+    },
+  ],
+  "neo-brutalism": [
+    {
+      title: "Neobrutalism: Definition and Best Practices",
+      by: "Hayat Sheikh, Nielsen Norman Group",
+      year: 2025,
+      href: "https://www.nngroup.com/articles/neobrutalism/",
+      note: "Defines the style, shows real examples, and says how to keep it readable and usable.",
+    },
+  ],
+  "mesh-gradient": [
+    {
+      title: "Mesh objects overview",
+      by: "Adobe",
+      href: "https://helpx.adobe.com/illustrator/desktop/paint-and-fill/create-and-edit-meshes/mesh-objects-overview.html",
+      note: "The parts of a mesh in Illustrator: the lines, the points that hold color, and the patches between.",
+    },
+    {
+      title: "MeshGradient",
+      by: "Apple",
+      href: "https://developer.apple.com/documentation/swiftui/meshgradient",
+      note: "The SwiftUI type for a gradient built from a grid of colored points, with a short code sample.",
+    },
+  ],
+  isometric: [
+    {
+      title: "3.3: Isometric projections",
+      by: "Edoarda Corradi Dell'Acqua and Jamshid Mohammadi",
+      href: "https://eng.libretexts.org/Courses/Illinois_Institute_of_Technology/Introduction_to_Engineering_Drawing_and_Design/03%3A_Module_C_-__Auxiliary_views_section_views_isometric_and_oblique_projections/3.03%3A_Isometric_projections",
+      note: "A free textbook section on how isometric views are built, with the 30 degree axes and the scale.",
+    },
+    {
+      title: "Isometric Projection in Game Development",
+      by: "Gustavo Pezzi",
+      year: 2022,
+      href: "https://pikuma.com/blog/isometric-projection-in-games",
+      note: "Why most games called isometric really use a 2:1 tile, and how that differs from the true form.",
+    },
+    {
+      title: "On Isometrical Perspective",
+      by: "William Farish",
+      year: 1822,
+      href: "https://archive.org/details/transactions01camb/page/n36/mode/2up",
+      note: "The scanned paper that named the method, written so that assistants could build machines from a drawing.",
+    },
+  ],
+  "low-poly": [
+    {
+      title: "How To Make Low Poly Look Good",
+      by: "Pontus Albrecht, Game Developer",
+      year: 2018,
+      href: "https://www.gamedeveloper.com/design/how-to-make-low-poly-look-good",
+      note: "Defines the flat shaded look, then builds a scene step by step: shape, color, light and haze.",
+    },
+    {
+      title: "A comprehensive history of low-poly art, Pt. 1",
+      by: "Tim Schneider, Kill Screen",
+      year: 2014,
+      href: "https://www.killscreen.com/poly-generational/",
+      note: "From the hardware limits of the 1990s to a style that artists now choose on purpose.",
+    },
+    {
+      title: "Shading",
+      by: "Blender Manual",
+      href: "https://docs.blender.org/manual/en/latest/scene_layout/object/editing/shading.html",
+      note: "One mesh flat shaded and smooth shaded, and what changes between the two.",
+    },
+  ],
+  voxel: [
+    {
+      title: "Voxelart Styles in Video Games",
+      by: "Zach Soares, Game Developer",
+      year: 2019,
+      href: "https://www.gamedeveloper.com/art/voxelart-styles-in-video-games",
+      note: "A voxel artist compares the main voxel art styles in games, and says what sets the form apart.",
+    },
+    {
+      title: "Voxel",
+      by: "Wikipedia",
+      href: "https://en.wikipedia.org/wiki/Voxel",
+      note: "Where the word comes from, how a voxel relates to a pixel, and where voxels are used.",
+    },
+  ],
+  "pixel-art": [
+    {
+      title: "Pixel Art Tutorial: Basics",
+      by: "Derek Yu",
+      year: 2019,
+      href: "https://www.derekyu.com/makegames/pixelart.html",
+      note: "A step-by-step sprite tutorial: palette, outline, shading, dithering and clean scaling.",
+    },
+    {
+      title: "Crisp pixel art look with image-rendering",
+      by: "MDN contributors",
+      href: "https://developer.mozilla.org/en-US/docs/Games/Techniques/Crisp_pixel_art_look",
+      note: "How to scale pixel art up in a browser so that its edges stay sharp instead of blurring.",
+    },
+    {
+      title: "ACM president's letter: Pixel Art",
+      by: "Adele Goldberg and Robert Flegal",
+      year: 1982,
+      href: "https://dl.acm.org/doi/10.1145/358728.358731",
+      note: "The letter from Xerox that gave the name pixel art to pictures made with its drawing tools.",
+    },
+  ],
+  halftone: [
+    {
+      title: "WebGL halftone shader: a step-by-step tutorial",
+      by: "Stefan Gustavson",
+      year: 2012,
+      href: "https://itn-web.it.liu.se/~stegu76/webglshadertutorial/shadertutorial.html",
+      note: "Builds a halftone shader step by step, from a plain grid of dots to dots sized by tone.",
+    },
+    {
+      title: "Halftone",
+      by: "Wikipedia",
+      href: "https://en.wikipedia.org/wiki/Halftone",
+      note: "How dots of varying size or spacing imitate tones, with the history of halftone in newspapers.",
+    },
+  ],
+  "spring-physics": [
+    {
+      title: "A Friendly Introduction to Spring Physics",
+      by: "Josh W. Comeau",
+      year: 2020,
+      href: "https://www.joshwcomeau.com/animation/a-friendly-introduction-to-spring-physics/",
+      note: "How mass, tension and friction shape a spring animation, and why it feels natural.",
+    },
+    {
+      title: "Animate movement using spring physics",
+      by: "Android Developers",
+      href: "https://developer.android.com/develop/ui/views/animations/spring-animation",
+      note: "The guide to stiffness and damping ratio, with a looping example of each setting, and code.",
+    },
+  ],
+  "easing-curve": [
+    {
+      title: "<easing-function>",
+      by: "MDN contributors",
+      href: "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/easing-function",
+      note: "Each kind of CSS easing with its curve, what ease-out means, and an example to compare them.",
+    },
+    {
+      title: "CSS Easing Functions Level 1",
+      by: "Brian Birtles, Dean Jackson and Matt Rakow, W3C",
+      href: "https://www.w3.org/TR/css-easing-1/",
+      note: "The web standard that defines easing functions, with cubic-bezier() and the ease-out keyword.",
+    },
+    {
+      title: "Robert Penner's Easing Functions",
+      by: "Robert Penner",
+      href: "https://robertpenner.com/easing/",
+      note: "Home of the widely copied easing equations, with a free book chapter that explains them.",
+    },
+  ],
+  stagger: [
+    {
+      title: "stagger",
+      by: "Motion, the animation library",
+      href: "https://motion.dev/docs/stagger",
+      note: "Staggering in code, with waves that start at the center, the edges or any point of a grid.",
+    },
+    {
+      title: "Motion",
+      by: "IBM, Carbon Design System",
+      href: "https://www.carbondesignsystem.com/building-blocks/foundations/motion/choreography",
+      note: "Why to spread entrances out, in what order, and how to cap the total time.",
+    },
+  ],
+  "squash-and-stretch": [
+    {
+      title: "Principles of Animation: Squash and Stretch",
+      by: "HyperGraph, ACM SIGGRAPH",
+      year: 1999,
+      href: "https://education.siggraph.org/static/HyperGraph/animation/character_animation/principles/squash_and_stretch.htm",
+      note: "A one-page summary of the rule, with the bouncing ball and how to keep the volume.",
+    },
+    {
+      title: "Principles of traditional animation applied to 3D computer animation",
+      by: "John Lasseter",
+      year: 1987,
+      href: "https://dl.acm.org/doi/10.1145/37401.37407",
+      note: "The classic paper that brought squash and stretch from hand-drawn film to 3D animation.",
+    },
+  ],
+  parallax: [
+    {
+      title: "2D Parallax",
+      by: "Godot Engine",
+      href: "https://docs.godotengine.org/en/stable/tutorials/2d/2d_parallax.html",
+      note: "An engine tutorial that builds depth by giving each background layer its own scroll speed.",
+    },
+    {
+      title: "Parallax scrolling",
+      by: "Wikipedia",
+      href: "https://en.wikipedia.org/wiki/Parallax_scrolling",
+      note: "An overview of the technique, from the multiplane camera of film to early 1980s video games.",
+    },
+  ],
+};

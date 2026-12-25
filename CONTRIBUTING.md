@@ -72,15 +72,16 @@ These terms have no page yet. Take one, or bring your own.
 
 ## Add a specimen
 
-A specimen is one term with its page, and it takes five steps:
+A specimen is one term with its page, and it takes six steps:
 
 1. In `src/data/terms.ts`, add the id to `specimenOrder`, at the end of its category, and an entry to `terms`: name, meaning, when to use it, related terms.
-2. In `src/data/sandboxes.ts`, add its settings and its prompt.
-3. Build the demo in `src/demos/`, read the settings with `useSandbox("<id>")`, and list the file in `src/demos/registry.ts`. Start the demo with its picture, so that it shows before anyone scrolls.
-4. In `e2e/all-specimens.mjs`, add a step to `BY_HAND` for whatever you can do on the stage itself.
-5. With the app running, run `npm run readme <id>`. It takes the picture for the README and adds the term to the lists there.
+2. In `src/data/sources.ts`, add one to three sources for it. [Give sources](#give-sources) says which.
+3. In `src/data/sandboxes.ts`, add its settings and its prompt.
+4. Build the demo in `src/demos/`, read the settings with `useSandbox("<id>")`, and list the file in `src/demos/registry.ts`. Start the demo with its picture, so that it shows before anyone scrolls.
+5. In `e2e/all-specimens.mjs`, add a step to `BY_HAND` for whatever you can do on the stage itself.
+6. With the app running, run `npm run readme <id>`. It takes the picture for the README and adds the term to the lists there.
 
-Step 2 is the heart of a page. One definition draws the control panel, drives the demo, and writes the prompt, so the three cannot drift apart:
+Step 3 is the heart of a page. One definition draws the control panel, drives the demo, and writes the prompt, so the three cannot drift apart:
 
 ```ts
 blob: sandbox({
@@ -100,11 +101,23 @@ Does your demo have its own shader? Put `<ShaderCode parts={{ Shape: yourShader 
 
 Search, categories, and related links all read from `terms`.
 
+## Give sources
+
+Every page ends with one to three sources, so that a reader can go deeper. Each is a link that opens in a new tab, with the people behind it and one sentence on what is there.
+
+- Pick a page that explains the term well. Add the paper or the post the term comes from, when you can find it.
+- Open the page and read it before you list it. If it says something else than our page does, find out which is right and fix ours.
+- Write the title and the names the way the page shows them. Leave the year out when the page gives none.
+- Use the page's own `https` address: no link shortener, and none of the tracking parts some sites add after a `?`.
+- Write the note yourself, in one sentence of at most 110 characters. Say what the reader finds there, and do not quote the page.
+
+`npm test` checks the form of every entry. `npm run sources` opens every address and lists the pages that are gone, that have moved to another site, or that no longer show the title we give them. It needs the internet. Some sites turn a script away, and it lists those as shut: open them by hand.
+
 ## Keep it self-contained
 
 FieldGuide loads nothing from other sites: no fonts, pictures, models or scripts. It works without the internet, and nothing breaks when another site goes away. So put everything a page needs in this repository, or draw it in code. Only add files that you made yourself, or whose license lets anyone share them.
 
-Two checks watch this. `npm test` fails when a file in `src/` holds a web address, and `npm run test:e2e` blocks every other site.
+Two checks watch this. `npm test` fails when a file in `src/` holds a web address, and `npm run test:e2e` blocks every other site. The one exception is `src/data/sources.ts`. Its addresses are links for the reader, and the app loads nothing from them.
 
 To add a 3D model, put its `.obj` file in `src/models/` and read it the way `suzanne.ts` does there.
 
