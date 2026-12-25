@@ -169,16 +169,16 @@ export default function SpecularOcclusionDemo() {
         domain={[0, 90]}
         max={1}
         ends={["Facing you", "Seen edge-on"]}
-        read={(angle, value) => `${Math.round(angle)}° from facing: keeps ${Math.round(value * 100)}%`}
+        read={(angle, value) => `Turned ${Math.round(angle)}° away: keeps ${Math.round(value * 100)}%`}
       />
       <p className="fg-note">
         {share > 0 &&
           (smooth
-            ? `The two kinds of occlusion cross ${crossing}° from facing. `
-            : "On metal this rough the two kinds of occlusion are almost one line. ")}
-        The ambient occlusion was measured when the ball was first drawn: points across its outline each sent out{" "}
-        {RAYS} rays and kept the share that got away without hitting it. The sun’s highlight comes from a direct
-        light, so occlusion never touches it.
+            ? `The curves cross where the surface is turned ${crossing}° away from you. Before that, specular occlusion keeps more of the reflection, after it less. `
+            : "The rougher the metal, the closer the two curves get, and here they are almost one line. ")}
+        The ambient occlusion is baked, which means measured once ahead of time: when this page opened, spots across
+        the ball each sent out {RAYS} rays. The more of them hit the ball again, the darker the spot. The sun’s
+        highlight comes from a direct light, so occlusion never touches it.
       </p>
       <ShaderCode parts={{ Shape: occludedMetal }} />
     </div>

@@ -238,8 +238,8 @@ export default function InputBufferDemo() {
         </p>
       </div>
       <p className="fg-note">
-        Press Space, W or Up on the picture, or click it. Times are game time. Coyote time is the other side: it
-        forgives a press that is a little late.
+        Press Space, W or Up on the picture, or click it. Times run on the game’s clock, so slow motion gives you
+        longer. Coyote time is the other side: it forgives a press that is a little late.
       </p>
     </div>
   );

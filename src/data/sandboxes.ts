@@ -81,7 +81,7 @@ export const sandboxes = {
       }),
       weight: range("Headline weight", { min: 400, max: 700, step: 100, initial: 600 }),
       support: choice("Supporting text", ["Full", "Softer", "Muted"], "Muted", {
-        hint: "Every step stays readable at 4.5 to 1.",
+        hint: "Even Muted has enough contrast to read, at least 4.5 to 1.",
       }),
       single: toggle("One main button", true, { hint: "Off gives both buttons the same color." }),
       squint: toggle("Squint test", false, { view: true, hint: "Blurs the detail so only the order is left." }),
@@ -243,7 +243,7 @@ export const sandboxes = {
       cause: choice("Why it is empty", EMPTY_CAUSES, "First use"),
       art: toggle("Illustration", true),
       explain: toggle("Explanation", true),
-      action: toggle("Action button", true, { hint: "All done has none: there is nothing to do." }),
+      action: toggle("Action button", true, { hint: "“All done” has no button: nothing is left to do." }),
       tone: choice("Voice", EMPTY_TONES, "Plain"),
     },
     presets: {
@@ -260,10 +260,10 @@ export const sandboxes = {
     params: {
       border: toggle("Border", true),
       shadow: toggle("Shadow", true),
-      lift: toggle("Hover lift", true),
+      lift: toggle("Hover lift", true, { hint: "A thing rises a little when your pointer is over it." }),
       cursor: toggle("Pointer cursor", true),
       icon: toggle("Icon", true),
-      focus: toggle("Focus ring", true, { hint: "Never ship without it. Keyboard users need it." }),
+      focus: toggle("Focus ring", true, { hint: "The outline that shows keyboard users where they are. Keep it." }),
     },
     presets: {
       Clear: { border: true, shadow: true, lift: true, cursor: true, icon: true, focus: true },
@@ -415,7 +415,7 @@ export const sandboxes = {
       delay: range("Server answers after", { min: 0, max: 3, step: 0.1, initial: 1.2, unit: " s" }),
       fails: toggle("Requests fail", false),
       pending: toggle("Mark what is unsaved", true, {
-        hint: "Off: the change looks final at once, which hides a failure until it snaps back.",
+        hint: "Off: a change looks saved, so a failure comes as a surprise.",
       }),
     },
     presets: {
@@ -523,7 +523,7 @@ export const sandboxes = {
         Cubemap: "a cubemap, sampled with the view direction and drawn behind everything else",
       }[v.sky];
       const uniforms = v.models === "Unlit" ? "the matrices" : "the matrices, the camera position and the sun";
-      return live`Write GLSL 410 shaders for a small 3D scene, with one vertex and fragment shader pair per object. Give the models ${models}. Make the ground ${ground}. Fill the sky with ${sky}. Pass in ${uniforms} as uniforms.`;
+      return live`Write GLSL shaders for a small 3D scene, with one vertex and fragment shader pair per object. Give the models ${models}. Make the ground ${ground}. Fill the sky with ${sky}. Pass in ${uniforms} as uniforms.`;
     },
   }),
 
@@ -574,7 +574,7 @@ export const sandboxes = {
       Banding: { mode: "None", levels: 4, pixel: 3, ink: "#8ce6ff" },
     },
     prompt: (v, t) => {
-      const look = live`with ${t.levels} levels per channel in a palette built from ${t.ink}, drawn in ${t.pixel} cells and scaled with nearest neighbor so pixels stay crisp`;
+      const look = live`with ${t.levels} shades in a palette built from ${t.ink}, drawn in ${t.pixel} cells and scaled with nearest neighbor so pixels stay crisp`;
       return {
         None: live`Reduce the final color ${"without dithering"}, ${look}. ${"Let the hard bands show."}`,
         "Bayer 4x4": live`Apply ${"ordered Bayer 4x4"} dithering to the final color ${look}.`,
@@ -633,7 +633,7 @@ export const sandboxes = {
         max: 1,
         step: 0.01,
         initial: 0.9,
-        hint: "Metal tints its reflections. Plastic keeps them white.",
+        hint: "Metal tints its reflections. Plastic leaves them as they are.",
       }),
       shape: choice("Shape", ["Sphere", "Knot", "Cube"], "Sphere", { view: true }),
     },
@@ -707,7 +707,7 @@ export const sandboxes = {
       "Height map": { octaves: 6, scale: 0.02, height: 30, biome: false },
     },
     prompt: (v, t) =>
-      live`Write a GLSL 410 fBm terrain shader: ${v.octaves === 1 ? "1 octave" : `${t.octaves} octaves`} of 2D value noise with Hermite smoothing f*f*(3.0-2.0*f) at frequency ${t.scale}, displace vertices by the height times ${t.height}, compute normals from finite differences of the height field, and color by ${v.biome ? "six biome bands from deep water to snow, after spreading the 0 to 1 height with smoothstep(0.2, 0.8, h) so every band shows" : "height in plain grayscale, from black at 0 to white at 1"}.`,
+      live`Write a GLSL fBm terrain shader: ${v.octaves === 1 ? "1 octave" : `${t.octaves} octaves`} of 2D value noise with Hermite smoothing f*f*(3.0-2.0*f) at frequency ${t.scale}, displace vertices by the height times ${t.height}, compute normals from finite differences of the height field, and color by ${v.biome ? "six biome bands from deep water to snow, after spreading the 0 to 1 height with smoothstep(0.2, 0.8, h) so every band shows" : "height in plain grayscale, from black at 0 to white at 1"}.`,
   }),
 
   "ambient-occlusion": sandbox({
@@ -774,7 +774,7 @@ export const sandboxes = {
     },
     prompt: (v, t) => {
       const [layers, brightest] = [`${v.layers}.0`, `${v.layers - 1}.0`];
-      return live`Write a toon shader in GLSL 410: snap the diffuse term to ${t.layers} flat shades with min(floor(ndl * ${layers}), ${brightest}) / ${brightest}, add a stepped specular highlight on the lit side only, add a rim light where 1.0 - dot(V, N) passes ${t.rim}, then apply gamma correction. Use a ${t.base} base color and a light at ${t.angle}.`;
+      return live`Write a toon shader in GLSL: snap the diffuse term to ${t.layers} flat shades with min(floor(ndl * ${layers}), ${brightest}) / ${brightest}, add a stepped specular highlight on the lit side only, add a rim light where 1.0 - dot(V, N) passes ${t.rim}, then apply gamma correction. Use a ${t.base} base color and a light at ${t.angle}.`;
     },
   }),
 
@@ -786,7 +786,7 @@ export const sandboxes = {
         max: 2,
         step: 0.05,
         initial: 1,
-        hint: "Dims the light the same amount everywhere.",
+        hint: "Dims the light most near the lamp. Below 1 it brightens it.",
       }),
       linear: range("Linear", {
         min: 0,
@@ -823,7 +823,7 @@ export const sandboxes = {
         max: 1.5,
         step: 0.05,
         initial: 0.9,
-        hint: "In scene light, where 1 is white.",
+        hint: "Anything brighter glows. 1 is white, and lamps go higher.",
       }),
       strength: range("Strength", { min: 0, max: 3, step: 0.1, initial: 1.2 }),
       radius: range("Spread", { min: 1, max: 8, step: 1, initial: 4 }),
@@ -886,7 +886,7 @@ export const sandboxes = {
         unit: "%",
         hint: "High melts the colors together. Low keeps each in its own patch.",
       }),
-      grain: toggle("Film grain", false, { hint: "Fine still noise. It also hides banding." }),
+      grain: toggle("Film grain", false, { hint: "Tiny grains, as in old photos. They hide stripes (banding)." }),
       points: stage("Color places", MESH_HOME, [[0.5, 0.5], ...MESH_HOME.slice(1)]),
     },
     presets: {
@@ -905,7 +905,7 @@ export const sandboxes = {
   "specular-occlusion": sandbox({
     params: {
       occlusion: choice("Occlusion", ["All three", ...OCCLUSIONS], "All three", {
-        hint: "Ambient multiplies reflections by ambient occlusion. Specular also reads angle and roughness.",
+        hint: "Ambient counts blocking. Specular adds angle and roughness.",
       }),
       roughness: range("Roughness", {
         min: 0,
@@ -920,7 +920,7 @@ export const sandboxes = {
         step: 5,
         initial: 100,
         unit: "%",
-        hint: "How much of the baked ambient occlusion counts. 0% blocks nothing.",
+        hint: "How much the blocking counts. 0% blocks nothing.",
       }),
       multiplier: toggle("Show the multiplier", false, { view: true }),
     },
@@ -985,7 +985,7 @@ export const sandboxes = {
         step: 1,
         initial: 18,
         unit: "%",
-        hint: "How much lighter and darker than the surface the two shadows are. They stop at white and black.",
+        hint: "How much lighter and darker the two shadows are.",
       }),
       shape: choice("Shape", ["Flat", "Convex", "Concave", "Pressed"], "Flat"),
       surface: color("Surface color", "#e0e5ec"),
@@ -1029,7 +1029,7 @@ export const sandboxes = {
         step: 5,
         initial: 100,
         unit: "%",
-        hint: "How strong the bevel, shine and shadow are.",
+        hint: "How strong the sloped edge (bevel), shine and shadow are.",
       }),
       travel: range("Press travel", {
         min: 0,
@@ -1191,8 +1191,8 @@ export const sandboxes = {
         unit: "%",
         hint: "Space between the cubes, which shows what it is made of.",
       }),
-      ao: toggle("Darken the creases", true, { hint: "A cube tucked into a corner gets a little darker." }),
-      ghost: toggle("Show the smooth shape", false, { view: true, hint: "The model the grid was filled from." }),
+      ao: toggle("Darken the creases", true, { hint: "Cubes in inner corners get a little darker." }),
+      ghost: toggle("Show the smooth shape", false, { view: true, hint: "The smooth model that the cubes copy." }),
     },
     presets: {
       Chunky: { size: 8, gap: 5 },

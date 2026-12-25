@@ -14,7 +14,7 @@ type Phase = "idle" | "running" | "down";
 const SPEED = { "Slow motion": 0.4, "Full speed": 1 };
 // Ignore presses right after a fall, so a late mash does not skip the result.
 const RETRY_DELAY_MS = 400;
-const INTRO = "The box runs on its own. Press Jump just after it passes the edge.";
+const INTRO = "Press Start and the box runs on its own. Then press Jump just after it passes the edge.";
 const BUTTON_LABEL: Record<Phase, string> = { idle: "Start", running: "Jump", down: "Try again" };
 
 interface Press {
@@ -289,7 +289,9 @@ export default function CoyoteDemo() {
         <span data-testid="coyote-score">
           Gaps cleared: {cleared}. Saved by coyote time: {saved}.
         </span>
-        <span>Press Space or tap the stage. Times are game time.</span>
+        <span>
+          Press Space or click the picture. Times run on the game’s clock, so slow motion gives you longer.
+        </span>
       </div>
     </div>
   );

@@ -71,7 +71,7 @@ export default function AffordanceDemo() {
             aria-label="Urgent tag. Drag it, or use the left and right arrow keys."
             {...drag}
             className={cn(look("cursor-grab active:cursor-grabbing"), "touch-none")}
-            style={{ translate: `${offset}px` }}
+            style={{ transform: `translateX(${offset}px)` }}
           >
             {cues.icon && <GripVertical aria-hidden className="-ml-1 size-4 text-[var(--fg-secondary)]" />}
             Urgent
@@ -100,8 +100,8 @@ export default function AffordanceDemo() {
         </Verdict>
       ) : (
         <p className="fg-note" role="status">
-          You can use three of these six things. You have found {found.length} of 3, and{" "}
-          {misses === 1 ? "1 click" : `${misses} clicks`} did nothing.
+          You can use three of these six things. You have found {found.length} of 3. Clicks that did nothing:{" "}
+          {misses}.
         </p>
       )}
       <p className="fg-note">

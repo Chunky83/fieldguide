@@ -25,7 +25,7 @@ export function shiftCaption(shift: number): string {
 
 export function movementLabel(effect: Effect, reduced: boolean): string {
   if (effect === "None") return "No movement";
-  return reduced ? `${effect}, paused: reduced motion is on` : effect;
+  return reduced ? `${effect}, paused: your system asks for less motion` : effect;
 }
 
 // Under a second a wait needs no placeholder, which is where Nielsen Norman Group draws the line.

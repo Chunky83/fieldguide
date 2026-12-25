@@ -138,7 +138,7 @@ export default function SkeletonDemo() {
       </div>
       <p className="fg-note">
         {tooQuick(time)
-          ? `A ${text.time} wait is too short for a skeleton: the gray shapes only flash by. Show nothing instead.`
+          ? `A ${text.time} wait is too short for a skeleton: the content is there before the gray shapes help. Show nothing instead.`
           : rough
             ? "These bars ignore the card’s layout, so the eye has to find everything again when the content arrives."
             : "Each gray shape holds the place of one real thing, so everything lands where its shape was."}

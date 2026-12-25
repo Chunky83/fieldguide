@@ -136,13 +136,13 @@ export default function MeshGradientDemo() {
         ))}
       </div>
       <p id={help} className="fg-note">
-        Each dot is one color at one point. Every spot mixes all four, and the nearer dot counts for more.
-        Drag a dot, or focus it and press the arrow keys.
+        Each dot is one color at one point. Everywhere else all four colors mix, and a nearer dot counts more. Drag
+        a dot, or pick one with the Tab key and press the arrow keys.
       </p>
       <Verdict ok={ok}>
         {ok
-          ? `${ink.name} text holds up anywhere on it: ${formatRatio(ink.ratio)} to 1 at the weakest spot.`
-          : `No text color passes everywhere: ${ink.name.toLowerCase()} text does best and still drops to ${formatRatio(ink.ratio)} to 1, under the 4.5 it needs.`}
+          ? `${ink.name} text is readable everywhere: its contrast is ${formatRatio(ink.ratio)} to 1 at the weakest spot, and it needs 4.5.`
+          : `No text color is readable everywhere: ${ink.name.toLowerCase()} text does best, but its contrast drops to ${formatRatio(ink.ratio)} to 1 at the weakest spot, and it needs 4.5.`}
         {muddy && " Where opposite colors meet, they turn to a dull brown or gray."}
       </Verdict>
     </div>

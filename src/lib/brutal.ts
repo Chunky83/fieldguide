@@ -63,6 +63,6 @@ export function brutalNote(border: number, offset: number) {
   if (border >= 5 && offset >= 9) {
     return "Turned up this far, the lines crowd the words. Good for a poster, heavy for a busy screen.";
   }
-  const recipe = `a ${border}px outline, a flat fill and a ${offset}px shadow with no blur`;
+  const recipe = `a ${border}px outline, one flat color inside and a ${offset}px shadow with no blur`;
   return `The recipe: ${recipe}. Hold down a button in the card and it moves into its shadow.`;
 }

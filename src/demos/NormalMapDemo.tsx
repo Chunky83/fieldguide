@@ -189,8 +189,8 @@ function Slice({ pattern, strength, light }: { pattern: Relief; strength: number
         <rect x="0.5" y="80" width={WIDTH - 1} height="26" fill="none" stroke="var(--fg-edge)" />
       </svg>
       <p className="fg-note">
-        Solid line: the real surface, flat. Arrows: the direction the light uses at each spot,
-        after Strength. Dashes: the bumps it imitates. Strip: how much of the light each spot catches, seen
+        Solid line: the real surface, flat. Arrows: the way each spot seems to face, at the
+        Strength you set. Dashes: the bumps it imitates. Strip: how much of the light each spot catches, seen
         face on.
       </p>
     </figure>

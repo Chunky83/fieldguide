@@ -137,7 +137,7 @@ export default function ShaderDemo() {
       </StageCanvas>
       <p className="fg-note">
         {ground === "fBm"
-          ? "The hills are not in the model. The ground is a flat sheet, and its shader lifts every corner of it."
+          ? "The hills are not in the model. The ground is a flat sheet of many small triangles, and its shader lifts their corners."
           : "This is what the ground really is: a flat sheet. The hills and the lake only exist in the other shader."}{" "}
         {LESSONS[models]}
       </p>

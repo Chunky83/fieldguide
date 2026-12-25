@@ -215,7 +215,7 @@ export default function SkeuoDemo() {
           ? "Flat. Every control still works, but nothing hints at how it would feel. Raise Realism to bring the material back."
           : travel === 0
             ? "The shading promises a button, but nothing moves when you press it. Add some travel and press Play again."
-            : `Press Play: it sinks ${travel}px and stays down, like a tape deck. The shine faces the light, and the shadow falls away from it.`}
+            : `Press Play: it sinks ${travel}px and stays down, like a button on an old cassette player. The shine faces the light, and the shadow falls away from it.`}
       </p>
     </div>
   );

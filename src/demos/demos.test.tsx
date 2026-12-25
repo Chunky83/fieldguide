@@ -119,7 +119,7 @@ describe("stages with their own state", () => {
     const page = await openPage("specular-occlusion");
     const says = (words: RegExp) => expect(page.stage.getByText(words)).toBeInTheDocument();
     says(/Ambient: every groove turns dull, even the round floor in the middle/);
-    says(/cross 60° from facing/);
+    says(/turned 60° away from you/);
     await user.click(page.panel.getByRole("radio", { name: "Light leak" }));
     says(/At 0% strength nothing is blocked/);
     expect(page.prompt()).toContain("Keep specular occlusion off");
@@ -141,7 +141,7 @@ describe("stages with their own state", () => {
     expect(page.stage.getByText(/an affordance without a signifier/)).toBeInTheDocument();
     await user.click(page.stage.getByText("Due on Friday"));
     await user.click(page.stage.getByTestId("affordance-save"));
-    expect(page.stage.getByRole("status")).toHaveTextContent("found 1 of 3, and 1 click did nothing");
+    expect(page.stage.getByRole("status")).toHaveTextContent("found 1 of 3. Clicks that did nothing: 1.");
     press(page.stage.getByTestId("affordance-chip"), "ArrowRight");
     await user.type(page.stage.getByLabelText("Note"), "!");
     expect(page.stage.getByTestId("verdict")).toHaveTextContent("You found all 3 actions, with 1 click");

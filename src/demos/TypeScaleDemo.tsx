@@ -40,8 +40,9 @@ export default function TypeScaleDemo() {
     <div className="flex flex-col gap-3">
       <div className="overflow-hidden rounded-xl border border-[var(--fg-border-strong)] bg-white text-[#111827]">
         <p className="border-b border-[#e5e7eb] px-4 py-2.5 text-[0.8125rem] leading-5 text-[#555d6b] tabular-nums">
-          Start at <strong className="font-semibold text-[#111827]">{base} px</strong> for body text. Each step up is{" "}
-          <strong className="font-semibold text-[#111827]">{ratio} times</strong> the one below ({RATIO_NAMES[ratio]}).
+          Body text is <strong className="font-semibold text-[#111827]">{base} px</strong>. Each step up is{" "}
+          <strong className="font-semibold text-[#111827]">{ratio} times</strong> as big, a ratio called{" "}
+          {RATIO_NAMES[ratio]}.
         </p>
         <ol aria-label="The sizes of the scale, largest first" className="py-1">
           {sizes.map(({ id, role, px }) => (

@@ -54,7 +54,7 @@ export function CurvePlot({
 
   return (
     <figure className="flex flex-col gap-2 pt-1">
-      <figcaption className="fg-note flex flex-wrap items-baseline gap-x-4 gap-y-0.5">
+      <figcaption className="fg-note flex flex-wrap items-baseline gap-x-4 gap-y-0.5 tabular-nums">
         <span className="font-medium text-[var(--fg-text)]">{title}</span>
         {compare && label && (
           <>

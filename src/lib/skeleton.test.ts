@@ -17,8 +17,8 @@ describe("skeleton screen", () => {
   it("names the movement, also when it has to stand still", () => {
     expect(movementLabel("Shimmer", false)).toBe("Shimmer");
     expect(movementLabel("Pulse", false)).toBe("Pulse");
-    expect(movementLabel("Shimmer", true)).toBe("Shimmer, paused: reduced motion is on");
-    expect(movementLabel("Pulse", true)).toBe("Pulse, paused: reduced motion is on");
+    expect(movementLabel("Shimmer", true)).toBe("Shimmer, paused: your system asks for less motion");
+    expect(movementLabel("Pulse", true)).toBe("Pulse, paused: your system asks for less motion");
     expect(movementLabel("None", true)).toBe("No movement");
   });
 

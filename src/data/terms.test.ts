@@ -44,6 +44,14 @@ describe("specimen registry", () => {
     }
   });
 
+  it("opens every page in plain words: three sentences at most, 260 characters, no formulas", () => {
+    for (const { id, meaning } of listSpecimens()) {
+      expect(meaning.split(/(?<=[.!?]) /).length, id).toBeLessThanOrEqual(3);
+      expect(meaning.length, id).toBeLessThanOrEqual(260);
+      expect(meaning, id).not.toMatch(/[=^*/_{}<>]|\w\(/);
+    }
+  });
+
   it("names each concept in its definition and prompt recipe", () => {
     const required: Record<string, string[]> = {
       wireframe: ["wireframe"],

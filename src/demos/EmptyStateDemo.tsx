@@ -105,7 +105,7 @@ export default function EmptyStateDemo() {
         {filled
           ? "That is where the empty state led: a list with something in it. Press Start over to see it again."
           : cause === "All done"
-            ? "Empty can be good news. All done never gets a button, whatever the switch says."
+            ? "Empty can be good news. “All done” never gets a button, whatever the switch says."
             : state.next
               ? `An empty screen is a place to help. Press “${state.next.button}” to see where it leads.`
               : "An empty screen is a place to help. This one leaves people with nothing to press."}

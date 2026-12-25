@@ -98,8 +98,10 @@ export default function SkyboxDemo() {
         </div>
         <p className="fg-note flex-1 basis-60">
           The sky is six flat pictures folded into a box around the camera. This is the box laid
-          open, with the side you are looking at outlined. Click a side to turn to it. At {fov}° you
-          see {fov >= 75 ? "parts of several sides" : fov >= 45 ? "about one side" : "a small part of one side"} at a time.
+          open, with the side you are looking at outlined. Click a side to turn to it. With the field of view at{" "}
+          {fov}° you see{" "}
+          {fov >= 75 ? "parts of several sides" : fov >= 45 ? "about one side" : "a small part of one side"} at a
+          time.
         </p>
       </div>
       <ShaderCode parts={{ Sky: skybox }} />

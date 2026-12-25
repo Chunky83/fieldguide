@@ -34,7 +34,7 @@ it("draws a shadow with no blur", () => {
 });
 
 it("says what the current settings do to the style", () => {
-  expect(brutalNote(3, 6)).toContain("a 3px outline, a flat fill and a 6px shadow");
+  expect(brutalNote(3, 6)).toContain("a 3px outline, one flat color inside and a 6px shadow");
   expect(brutalNote(3, 0)).toContain("nowhere to go");
   expect(brutalNote(2, 3)).toContain("Tamed");
   expect(brutalNote(1, 4)).toContain("too thin");

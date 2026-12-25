@@ -55,7 +55,7 @@ export default function PbrDemo() {
         . {roughnessLesson(roughness)}.{" "}
         {metalness >= 0.6
           ? "As a metal, it tints everything it reflects with its own color."
-          : "As a non-metal, it keeps its own color and only adds a white shine on top."}
+          : "As a non-metal, it keeps its own color, and its shine has the color of the light."}
       </p>
     </div>
   );

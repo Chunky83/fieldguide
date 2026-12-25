@@ -219,7 +219,6 @@
   font-size: 0.8125rem;
   line-height: 1.25rem;
   color: var(--fg-secondary);
-  font-variant-numeric: tabular-nums;
   text-wrap: pretty;
 }
 

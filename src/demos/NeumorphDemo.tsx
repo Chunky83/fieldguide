@@ -176,11 +176,11 @@ export default function NeumorphDemo() {
       </div>
       <Verdict ok={seen}>
         {seen
-          ? `This button's edge is ${formatRatio(ratio)} to 1 against the surface, so the edge can be seen. `
-          : `This button's edge is ${formatRatio(ratio)} to 1 against the surface, and it needs 3. `}
+          ? `The contrast between this button's edge and the surface is ${formatRatio(ratio)} to 1, so the edge can be seen. `
+          : `The contrast between this button's edge and the surface is ${formatRatio(ratio)} to 1, and below 3 to 1 an edge is hard to see. `}
         {seen
           ? "Keep the icon and the label: they still say what it does."
-          : "People with low vision find it by its icon and label, so never leave those out."}
+          : "People with low vision find the button by its icon and label, so never leave those out."}
       </Verdict>
     </div>
   );

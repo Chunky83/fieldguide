@@ -101,6 +101,16 @@ Does your demo have its own shader? Put `<ShaderCode parts={{ Shape: yourShader 
 
 Search, categories, and related links all read from `terms`. The page shows `aliases` as "also called", so list only other names that people really use for the same thing, and that a source shows. A part of it, a tool for it, one kind of it or a looser word goes in `tags`, which only the search reads.
 
+## Write for someone who does not know the word
+
+People come here with a look or a feel in mind, and no name for it. Write every page for them.
+
+- Start the meaning with what you see or feel. Then say how it comes about.
+- Keep it to three short sentences, 260 characters in all. The first has to make sense alone: the README shows it when the pointer rests on the picture.
+- Use a word of the trade only when the same sentence explains it. Formulas, code and the names of tools belong in the prompt.
+
+The same goes for captions, hints and the notes on sources.
+
 ## Give sources
 
 Every page ends with one to three sources, so that a reader can go deeper. Each is a link that opens in a new tab, with the people behind it and one sentence on what is there.

@@ -49,7 +49,8 @@ export default function FresnelDemo() {
       />
       <p className="fg-note">
         The more a surface turns away from you, the more rim color it gets. Here the glow reaches
-        half strength at {Math.round(halfway)}°. Raise the power and that moves closer to the edge.
+        half strength where the surface is turned {Math.round(halfway)}° away from you. Raise the power and that
+        moves closer to the edge.
       </p>
       <ShaderCode parts={{ Shape: fresnel }} />
     </div>

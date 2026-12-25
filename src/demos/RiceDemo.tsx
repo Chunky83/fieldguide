@@ -112,8 +112,8 @@ export default function RiceDemo() {
       </div>
       <Verdict ok={weakest.ratio >= 4.5}>
         {weakest.ratio >= 4.5
-          ? `Every color reads well: the weakest, ${weakest.name}, is ${formatRatio(weakest.ratio)} to 1 on the background. Type a command to change the look, and the prompt follows.`
-          : `The ${weakest.name} color is only ${formatRatio(weakest.ratio)} to 1 on the background, and text needs 4.5. A good rice still has to be readable.`}
+          ? `Every color is easy to read: the weakest, ${weakest.name}, has a contrast of ${formatRatio(weakest.ratio)} to 1, and text needs 4.5. Type a command, such as “theme amber”, and the look and the prompt change with it.`
+          : `The ${weakest.name} color has a contrast of only ${formatRatio(weakest.ratio)} to 1 with the background, and text needs 4.5. However personal the look, people still have to read it.`}
       </Verdict>
     </div>
   );

@@ -84,8 +84,8 @@ export default function SandboxDemo() {
         {!isolated
           ? `The wall is down. ${leaks === 0 ? "Change something and it goes straight to your visitors." : `Visitors have already seen ${leaks} unfinished ${leaks === 1 ? "version" : "versions"}.`}`
           : changes === 0
-            ? "Both match. Change the button and watch: only the sandbox moves until you press Publish."
-            : `Your sandbox differs in ${changes} ${changes === 1 ? "setting" : "settings"}, and the live site hasn’t moved. Publish when you like it, or discard it.`}
+            ? "Both match. Change the button and watch: only the sandbox changes until you press Publish."
+            : `Your sandbox differs in ${changes} ${changes === 1 ? "setting" : "settings"}, and the live site hasn’t changed. Publish when you like it, or discard it.`}
       </Verdict>
     </div>
   );

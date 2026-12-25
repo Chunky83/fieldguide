@@ -54,7 +54,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       title: "Controlling distortion when scaling",
       by: "Adobe",
       href: "https://help.adobe.com/en_US/as3/dev/WS5b3ccc516d4fbf351e63e3d118a9b8e309-7fdd.html",
-      note: "9-slice scaling in Flash, part by part: fixed corners, edges that stretch one way, a center for both.",
+      note: "9-slice scaling in Flash: the corners keep their size, the edges stretch one way, the center both ways.",
     },
     {
       title: "border-image-slice",
@@ -81,7 +81,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       title: "Rice burner",
       by: "Wikipedia",
       href: "https://en.wikipedia.org/wiki/Rice_burner",
-      note: "Covers the pejorative rice burner, the related ricer and riced out, and the view that the term is racist.",
+      note: "Covers the insult “rice burner”, the related “ricer” and “riced out”, and the view that the term is racist.",
     },
   ],
   "type-scale": [
@@ -104,7 +104,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       by: "Spencer Mortensen",
       year: 2011,
       href: "https://spencermortensen.com/articles/typographic-scale/",
-      note: "Fits a formula to the classic printers' list of font sizes, and shows where the list strays from it.",
+      note: "Fits a formula to the font sizes that old print shops used, and shows where their list strays from it.",
     },
   ],
   "skeleton-screen": [
@@ -159,7 +159,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       by: "Victor Kaptelinin, The Encyclopedia of Human-Computer Interaction",
       year: 2014,
       href: "https://ixdf.org/literature/book/the-encyclopedia-of-human-computer-interaction-2nd-ed/affordances",
-      note: "A long chapter that follows the idea from Gibson to interface design, and the debates over it.",
+      note: "A long chapter on the idea, from the psychologist James Gibson to interface design, and the debates over it.",
     },
   ],
   "coyote-time": [
@@ -167,13 +167,13 @@ export const sources: Record<SpecimenId, Source[]> = {
       title: "Celeste & Forgiveness",
       by: "Maddy Thorson",
       href: "https://maddymakesgames.com/articles/celeste_and_forgiveness/index.html",
-      note: "A developer of Celeste shows its forgiving tricks, with coyote time and jump buffering first.",
+      note: "A developer of the game Celeste shows its forgiving tricks, starting with coyote time and jumps pressed early.",
     },
     {
       title: "Coyote Time",
       by: "GDQuest",
       href: "https://www.gdquest.com/library/glossary/coyote_time/",
-      note: "A short glossary entry: the grace period, the cartoon behind the name, and a Godot code example.",
+      note: "A short entry: the grace period, the cartoon behind the name, and code for Godot, a tool for making games.",
     },
   ],
   "spatial-flow": [
@@ -217,7 +217,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       title: "Celeste & Forgiveness",
       by: "Maddy Thorson",
       href: "https://maddymakesgames.com/articles/celeste_and_forgiveness/index.html",
-      note: "A developer of Celeste shows its forgiving controls, such as a jump pressed just before landing.",
+      note: "A developer of the game Celeste shows its forgiving controls, such as a jump pressed just before landing.",
     },
     {
       title: "The Fighting Game Glossary",
@@ -238,7 +238,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       title: "useOptimistic",
       by: "React",
       href: "https://react.dev/reference/react/useOptimistic",
-      note: "The hook that shows a result before the work is done, with an example that recovers from errors.",
+      note: "Ready-made code that shows a result before the work is done, with an example that recovers from errors.",
     },
     {
       title: "7 Principles of Rich Web Applications",
@@ -254,7 +254,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       by: "Jakob Nielsen, Nielsen Norman Group",
       year: 2006,
       href: "https://www.nngroup.com/articles/progressive-disclosure/",
-      note: "Defines the pattern, how to split the options in two levels, and how staged disclosure differs.",
+      note: "Defines the pattern, how to split the options, and how it differs from staged disclosure, which goes in steps.",
     },
   ],
   shader: [
@@ -275,7 +275,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       title: "Shader",
       by: "OpenGL Wiki, The Khronos Group",
       href: "https://wikis.khronos.org/opengl/Shader",
-      note: "Defines a shader as the program for one stage of the graphics processor, and lists the stages.",
+      note: "Defines a shader as the program for one stage, or step, of the graphics card's work, and lists the stages.",
     },
   ],
   "fresnel-shader": [
@@ -299,14 +299,14 @@ export const sources: Record<SpecimenId, Source[]> = {
       by: "Surma",
       year: 2021,
       href: "https://surma.dev/things/ditherpunk/",
-      note: "An illustrated guide: random noise, Bayer patterns, blue noise and error diffusion.",
+      note: "An illustrated guide to the main kinds: random noise, Bayer patterns, blue noise and error diffusion.",
     },
     {
       title: "Joel Yliluoma's arbitrary-palette positional dithering algorithm",
       by: "Joel Yliluoma",
       year: 2011,
       href: "https://bisqwit.iki.fi/story/howto/dither/jy/",
-      note: "Ordered dithering with a Bayer matrix, then three algorithms that adapt it to small, uneven palettes.",
+      note: "Ordered dithering with a Bayer pattern, then three algorithms that adapt it to small, uneven palettes.",
     },
     {
       title: "PCM television bandwidth reduction using pseudo-random noise",
@@ -321,7 +321,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       title: "Theory",
       by: "Joey de Vries, LearnOpenGL",
       href: "https://learnopengl.com/PBR/Theory",
-      note: "The ideas behind PBR step by step, then the albedo, metallic and roughness textures that describe a surface.",
+      note: "The ideas behind PBR step by step, then the textures for base color (albedo), metalness and roughness.",
     },
     {
       title: "SIGGRAPH 2012 Course: Practical Physically Based Shading in Film and Game Production",
@@ -342,7 +342,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       title: "Normal Mapping",
       by: "Joey de Vries, LearnOpenGL",
       href: "https://learnopengl.com/Advanced-Lighting/Normal-Mapping",
-      note: "Lighting with a normal per pixel read from a texture, then tangent space step by step.",
+      note: "Lights each pixel by a normal read from a texture, then shows how tangent space fits one map to any surface.",
     },
     {
       title: "Appearance-Preserving Simplification",
@@ -355,7 +355,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       title: "Introduction to normal maps (bump mapping)",
       by: "Unity Technologies",
       href: "https://docs.unity.com/en-us/engine/current/manual/materials-and-shaders/built-in/shader-built-in-configure-properties/standard-shader-texture-maps/material-parameter-normal-map/map",
-      note: "How the colors of a normal map stand for directions, and why a glancing view shows the flat surface.",
+      note: "How the colors of a normal map stand for directions, and why the surface looks flat from a very low angle.",
     },
   ],
   "ambient-occlusion": [
@@ -363,7 +363,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       title: "SSAO",
       by: "Joey de Vries, LearnOpenGL",
       href: "https://learnopengl.com/Advanced-Lighting/SSAO",
-      note: "Why creases and corners darken, then the screen-space version for real time, step by step.",
+      note: "Why creases and corners darken, then SSAO, the fast kind for games, worked out only from what is on screen.",
     },
     {
       title: "Chapter 17. Ambient Occlusion",
@@ -378,7 +378,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       title: "Physically Based Rendering in Filament",
       by: "Romain Guy and Mathias Agopian",
       href: "https://google.github.io/filament/main/filament.html",
-      note: "Its part on specular occlusion ties light leaks in reflections to missing occlusion data, with a formula.",
+      note: "Its part on specular occlusion explains light leaks, a glow where no light gets in, and gives a formula.",
     },
     {
       title: "Siggraph 2014 : Moving Frostbite to Physically based rendering V3",
@@ -393,7 +393,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       title: "Bloom",
       by: "Joey de Vries, LearnOpenGL",
       href: "https://learnopengl.com/Advanced-Lighting/Bloom",
-      note: "Step by step: take the bright parts, blur them with a Gaussian, and blend them back.",
+      note: "Step by step: take the bright parts, soften them with a Gaussian blur, and blend them back.",
     },
     {
       title: "Chapter 21. Real-Time Glow",
@@ -416,14 +416,14 @@ export const sources: Record<SpecimenId, Source[]> = {
       by: "Patricio Gonzalez Vivo and Jen Lowe, The Book of Shaders",
       year: 2015,
       href: "https://thebookofshaders.com/13/",
-      note: "A gentle, interactive chapter on adding octaves of noise, with lacunarity and gain.",
+      note: "A gentle, interactive chapter on octaves of noise: how much finer (lacunarity) and lower (gain) each gets.",
     },
     {
       title: "value noise derivatives",
       by: "Inigo Quilez",
       year: 2008,
       href: "https://iquilezles.org/articles/morenoise/",
-      note: "Builds terrain from octaves of value noise, with code, and gets the normals from its slope.",
+      note: "Builds terrain from octaves of value noise, with code, and uses its slope to tell which way the ground faces.",
     },
     {
       title: "fBM",
@@ -453,7 +453,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       title: "Basic Lighting",
       by: "Joey de Vries, LearnOpenGL",
       href: "https://learnopengl.com/Lighting/Basic-Lighting",
-      note: "Builds the Phong model one part at a time: ambient, diffuse, then specular.",
+      note: "Builds Phong lighting: a faint light all over (ambient), a bright side (diffuse) and a shiny spot (specular).",
     },
     {
       title: "Light casters",
@@ -474,7 +474,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       title: "Cubemaps",
       by: "Joey de Vries, LearnOpenGL",
       href: "https://learnopengl.com/Advanced-OpenGL/Cubemaps",
-      note: "How to load six images as a cubemap and draw them as a skybox, sampled by direction.",
+      note: "How to load six images as a cubemap and draw them as a skybox, where the direction you look in picks the spot.",
     },
     {
       title: "Applications of world projections",
@@ -496,7 +496,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       title: "backdrop-filter",
       by: "MDN contributors",
       href: "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/backdrop-filter",
-      note: "The CSS property that blurs what is behind an element, with examples and browser support.",
+      note: "The CSS property that blurs what is behind an element on a web page, with examples and browser support.",
     },
   ],
   skeuomorphism: [
@@ -512,7 +512,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       by: "H. Colley March",
       year: 1890,
       href: "https://archive.org/details/transactionslan06socigoog/page/n180/mode/2up",
-      note: "Printed page 166, where the word skeuomorph is coined for ornament that comes from how a thing is built.",
+      note: "Printed page 166, where the word skeuomorph is invented, for ornament that comes from how a thing is built.",
     },
   ],
   neumorphism: [
@@ -550,7 +550,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       title: "MeshGradient",
       by: "Apple",
       href: "https://developer.apple.com/documentation/swiftui/meshgradient",
-      note: "The SwiftUI type for a gradient built from a grid of colored points, with a short code sample.",
+      note: "For people who write Apple apps in SwiftUI: a gradient from a grid of colored points, with sample code.",
     },
   ],
   isometric: [
@@ -558,14 +558,14 @@ export const sources: Record<SpecimenId, Source[]> = {
       title: "3.3: Isometric projections",
       by: "Edoarda Corradi Dell'Acqua and Jamshid Mohammadi",
       href: "https://eng.libretexts.org/Courses/Illinois_Institute_of_Technology/Introduction_to_Engineering_Drawing_and_Design/03%3A_Module_C_-__Auxiliary_views_section_views_isometric_and_oblique_projections/3.03%3A_Isometric_projections",
-      note: "A free textbook section on how isometric views are built, with the 30 degree axes and the scale.",
+      note: "A free textbook section on how isometric views are built, with the lines at 30 degrees and the scale.",
     },
     {
       title: "Isometric Projection in Game Development",
       by: "Gustavo Pezzi",
       year: 2022,
       href: "https://pikuma.com/blog/isometric-projection-in-games",
-      note: "Why most games called isometric really use a 2:1 tile, and how that differs from the true form.",
+      note: "Why most isometric games use tiles twice as wide as they are tall, and how true isometric differs.",
     },
     {
       title: "On Isometrical Perspective",
@@ -594,7 +594,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       title: "Shading",
       by: "Blender Manual",
       href: "https://docs.blender.org/manual/en/latest/scene_layout/object/editing/shading.html",
-      note: "One mesh flat shaded and smooth shaded, and what changes between the two.",
+      note: "One 3D shape, flat shaded and smooth shaded, and what changes between the two.",
     },
   ],
   voxel: [
@@ -640,13 +640,13 @@ export const sources: Record<SpecimenId, Source[]> = {
       by: "Stefan Gustavson",
       year: 2012,
       href: "https://itn-web.it.liu.se/~stegu76/webglshadertutorial/shadertutorial.html",
-      note: "Builds a halftone shader step by step, from a plain grid of dots to dots sized by tone.",
+      note: "Builds the effect in code step by step, from a plain grid of dots to dots sized by how dark the picture is.",
     },
     {
       title: "Halftone",
       by: "Wikipedia",
       href: "https://en.wikipedia.org/wiki/Halftone",
-      note: "How dots of varying size or spacing imitate tones, with the history of halftone in newspapers.",
+      note: "How dots of varying size or spacing imitate shades, with the history of halftone in newspapers.",
     },
   ],
   "spring-physics": [
@@ -675,7 +675,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       title: "CSS Easing Functions Level 1",
       by: "Brian Birtles, Dean Jackson and Matt Rakow, W3C",
       href: "https://www.w3.org/TR/css-easing-1/",
-      note: "The W3C specification that defines easing functions, with cubic-bezier() and the ease-out keyword.",
+      note: "The official definition of easing on the web, with cubic-bezier() and ease-out, the names that code uses.",
     },
     {
       title: "Robert Penner's Easing Functions",
@@ -695,7 +695,7 @@ export const sources: Record<SpecimenId, Source[]> = {
       title: "Motion",
       by: "IBM, Carbon Design System",
       href: "https://www.carbondesignsystem.com/building-blocks/foundations/motion/choreography",
-      note: "Why to spread entrances out, in what order, and how to cap the total time.",
+      note: "Why and in what order things should appear one by one, with a stricter limit than ours: 500 ms in all.",
     },
   ],
   "squash-and-stretch": [
@@ -719,13 +719,13 @@ export const sources: Record<SpecimenId, Source[]> = {
       title: "2D Parallax",
       by: "Godot Engine",
       href: "https://docs.godotengine.org/en/stable/tutorials/2d/2d_parallax.html",
-      note: "An engine tutorial that builds depth by giving each background layer its own scroll speed.",
+      note: "A tutorial for game makers that builds depth by giving each background layer its own scroll speed.",
     },
     {
       title: "Parallax scrolling",
       by: "Wikipedia",
       href: "https://en.wikipedia.org/wiki/Parallax_scrolling",
-      note: "An overview of the technique, from the multiplane camera of film to early 1980s video games.",
+      note: "An overview of the technique, from cartoon films with layered drawings to early 1980s video games.",
     },
   ],
 };

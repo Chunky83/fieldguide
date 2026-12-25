@@ -27,8 +27,8 @@ export default function LowPolyDemo() {
         {triangles} triangles.{" "}
         {flat
           ? detail === 3
-            ? "At this size the facets almost disappear, and the low poly look goes with them."
-            : "Each one is a single flat color, so you can count the facets."
+            ? "At this size the triangles almost disappear, and the low poly look goes with them."
+            : "Each one is a single flat color, so you can count them."
           : "Smooth shading blends the light across the edges. The same triangles now look like a soft blob, which is why low poly art turns it off."}
       </p>
     </div>

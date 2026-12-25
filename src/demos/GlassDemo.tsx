@@ -77,8 +77,8 @@ export default function GlassDemo() {
       </div>
       <Verdict ok={ratio >= 4.5}>
         {ratio >= 4.5
-          ? `The text reads well here: ${formatRatio(ratio)} to 1 at its weakest spot. ${ratio > 7 ? "Now drag the pane over the blue circle." : "That is close to the limit of 4.5."}`
-          : `The weakest spot under the text is ${formatRatio(ratio)} to 1, and it needs 4.5. Add white fill, switch the text color or move the pane.`}
+          ? `The text reads well here: its contrast is ${formatRatio(ratio)} to 1 at the weakest spot. ${ratio > 7 ? "Now drag the pane over the blue circle." : "That is close to the limit of 4.5."}`
+          : `At the weakest spot the contrast of the text is only ${formatRatio(ratio)} to 1, and it needs 4.5. Add white fill, switch the text color or move the pane.`}
         {blur < 4 && " With this little blur, the shapes behind also compete with the words."}
       </Verdict>
     </div>

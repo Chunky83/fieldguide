@@ -105,7 +105,8 @@ export default function AoDemo() {
       </p>
       <div className="flex flex-col gap-2">
         <p id={countId} className="fg-note">
-          Rays that meet nothing within {reach.toFixed(1)} units.
+          Each spot sends out {rays} rays to test how open it is. Those that hit nothing within{" "}
+          {reach.toFixed(1)} units get away.
           {rays <= FEW_RAYS &&
             ` With so few, each count is a rough guess: at the foot of the wall it is ${count(foot)} of ${rays}, ` +
               `when about ${Math.round(truth * 100)}% really get away.`}

@@ -110,7 +110,7 @@ function Workbench({ entry }: { entry: TermEntry }) {
           <h3 id="workbench-heading" className="fg-label">
             Try it
           </h3>
-          <p className="fg-note">Every control changes the demo and the prompt together.</p>
+          <p className="fg-note">The controls change the demo, and the prompt follows.</p>
         </div>
         <Button variant="outline" size="sm" onClick={shuffle}>
           <Shuffle aria-hidden />

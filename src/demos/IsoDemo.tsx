@@ -42,7 +42,7 @@ export default function IsoDemo() {
       <StageCanvas
         key={view}
         label={`A block city in ${flat ? "isometric" : "perspective"} view.`}
-        hint="Click a block to add a floor, or use the arrow keys and Enter"
+        hint="Click a block to change its floors, or use the arrow keys and Enter"
         orthographic={flat}
         shadows
         camera={flat ? { position: [8, 9.1, 8], zoom: 46 } : { position: [4.6, 4.8, 4.6], fov: 48 }}
@@ -95,7 +95,7 @@ export default function IsoDemo() {
       </StageCanvas>
       <p className="fg-note">
         {flat
-          ? "Isometric view has no vanishing point. A block at the back is drawn exactly as big as one at the front, so you can compare any two of them."
+          ? "Isometric view has no vanishing point, the spot in the distance where train tracks seem to meet. A block at the back is drawn exactly as big as one at the front, so you can compare any two of them."
           : "In perspective, blocks shrink as they get farther away. It looks natural, but you can no longer compare their sizes. Drag to turn the city."}
       </p>
     </div>

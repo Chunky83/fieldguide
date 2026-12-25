@@ -100,8 +100,8 @@ describe("FieldGuide shell", () => {
   it("names affordance and signifiers on the affordance specimen", async () => {
     renderAt("/t/affordance");
     expect(await screen.findByRole("heading", { name: "Affordance" })).toBeInTheDocument();
-    expect(screen.getByText(/An affordance is an action/)).toBeInTheDocument();
-    expect(screen.getByText(/Signifiers are the perceivable cues/)).toBeInTheDocument();
+    expect(screen.getByText(/What you can really do with a thing/)).toBeInTheDocument();
+    expect(screen.getByText(/are called signifiers/)).toBeInTheDocument();
     expect(screen.getByTestId("prompt")).toHaveTextContent(/Separate affordance from signifiers/);
   });
 

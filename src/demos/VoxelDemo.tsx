@@ -68,7 +68,7 @@ export default function VoxelDemo() {
         {size === 8
           ? "A cell gets a cube when its center is inside the shape. With so few cells, only the rough form is left."
           : size >= 28
-            ? "The steps are smaller and the shape is clearer, but you can still count the cubes. Much finer, and an ordinary mesh does the job."
+            ? "The steps are smaller and the shape is clearer, but you can still see each cube. Much finer, and an ordinary 3D model does the job."
             : "A cell gets a cube when its center is inside the shape. A finer grid keeps more of the shape."}
       </p>
     </div>

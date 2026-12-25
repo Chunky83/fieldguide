@@ -74,8 +74,8 @@ export default function StaggerDemo() {
           Replay
         </Button>
         <p className="fg-note">
-          {still && "Reduced motion is on, so the items are simply there. "}
-          Each bar is one item moving for {duration} ms.{" "}
+          {still && "Your system asks for less motion, so the items are simply there. "}
+          Each bar is one item moving for {duration} ms (a second has 1000 ms).{" "}
           {delay === 0
             ? "With no delay they all start at once."
             : `The next ${waves ? "wave" : "one"} starts ${delay} ms later.`}
