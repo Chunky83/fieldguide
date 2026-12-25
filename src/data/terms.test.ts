@@ -36,6 +36,14 @@ describe("specimen registry", () => {
     }
   });
 
+  it("links each term to at most four others, none twice and never to itself", () => {
+    for (const { id, related } of listSpecimens()) {
+      expect(related, id).not.toContain(id);
+      expect(new Set(related).size, id).toBe(related.length);
+      expect(related.length, id).toBeLessThanOrEqual(4);
+    }
+  });
+
   it("names each concept in its definition and prompt recipe", () => {
     const required: Record<string, string[]> = {
       wireframe: ["wireframe"],
