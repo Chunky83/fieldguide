@@ -17,12 +17,16 @@ function Segments({
   return (
     <SegmentedControl
       className={cn(
-        "relative isolate grid auto-cols-fr grid-flow-col rounded-lg bg-[var(--fg-well)] p-0.5",
+        "relative isolate grid rounded-lg bg-[var(--fg-well)] p-0.5",
+        // Four long names do not fit side by side in the panel.
+        options.length > 3 && options.some((option) => option.length > 8)
+          ? "grid-cols-2"
+          : "auto-cols-fr grid-flow-col",
         className
       )}
       {...props}
     >
-      <SegmentedControlIndicator className="absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) -z-1 h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) rounded-[calc(var(--radius-sm)-1px)] bg-[var(--fg-pill)] shadow-sm transition-[left,width] duration-200 ease-out not-data-visible:hidden data-[activation-direction=none]:transition-none" />
+      <SegmentedControlIndicator className="absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) -z-1 h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) rounded-[calc(var(--radius-sm)-1px)] bg-[var(--fg-pill)] shadow-sm transition-[top,left,width] duration-200 ease-out not-data-visible:hidden data-[activation-direction=none]:transition-none" />
       {options.map((option) => (
         <SegmentedControlItem
           key={option}
