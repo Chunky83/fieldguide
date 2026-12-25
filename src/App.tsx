@@ -277,7 +277,6 @@ function SpecimenMenu({ items, selectedId }: { items: TermEntry[]; selectedId: s
                   </span>
                   <span className="hidden text-xs text-[var(--fg-muted)] lg:block">
                     {CATEGORY_LABELS[item.category]}
-                    {item.fromPost ? " · from the post" : ""}
                   </span>
                 </Link>
               </li>

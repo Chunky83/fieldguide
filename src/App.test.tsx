@@ -4,6 +4,7 @@ import { MemoryRouter, useNavigate } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "@/App";
 import { registry, specimenOrder } from "@/data/terms";
+import { CATEGORY_LABELS } from "@/types/fieldguide";
 
 function renderAt(path: string) {
   render(
@@ -29,6 +30,13 @@ describe("FieldGuide shell", () => {
     const { menu } = renderAt("/t/sandbox");
     expect(menu.getAllByRole("link")).toHaveLength(specimenOrder.length);
     expect(menu.getByRole("link", { current: "page" })).toHaveAccessibleName(/^Sandbox/);
+  });
+
+  it("says under each name in the menu where the term belongs, and nothing else", () => {
+    const { menu } = renderAt("/t/wireframe");
+    const said = menu.getAllByRole("link").map((link) => link.textContent);
+    const meant = specimenOrder.map((id) => registry[id].name + CATEGORY_LABELS[registry[id].category]);
+    expect(said).toEqual(meant);
   });
 
   it("filters the specimen list by search", async () => {

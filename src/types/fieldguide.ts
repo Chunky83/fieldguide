@@ -37,7 +37,6 @@ export interface TermEntry {
     renderer: DemoRendererKind;
     module: string;
   };
-  fromPost?: boolean;
   status: "draft" | "reviewed";
 }
 
