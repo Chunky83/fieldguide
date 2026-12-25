@@ -1140,6 +1140,7 @@ async function workLostDemo(_, page) {
   const again = alert.getByRole("button", { name: "Try again" });
   const loading = stage.getByText("Loading the demo");
   const focus = () => page.evaluate(() => document.activeElement.textContent || document.activeElement.ariaLabel);
+  const onStage = () => stage.evaluate((box) => box === document.activeElement);
   const top = () => page.evaluate(() => window.scroller().scrollTop);
 
   // A button that has just scrolled into sight sits on the lower edge, in a window of any height.
@@ -1197,9 +1198,61 @@ async function workLostDemo(_, page) {
   await alert.waitFor();
   check((await top()) === scrolled, "a late failure scrolls the page back up");
 
+  // The page scrolls in a box below the header, so a button can be inside the window and still hidden.
+  await page.setViewportSize({ width: 1280, height: 600 });
+  const place = await again.evaluate((button) => {
+    const box = window.scroller();
+    box.scrollBy(0, button.getBoundingClientRect().bottom - box.getBoundingClientRect().top + 20);
+    return box.scrollTop;
+  });
+  holdBack();
+  await again.press("Enter");
+  await loading.waitFor();
+  await page.evaluate((to) => window.scroller().scrollTo(0, to), place);
+  release();
+  await alert.waitFor();
+  const hidden = await again.evaluate((button) => {
+    const { top, bottom } = button.getBoundingClientRect();
+    return top >= 0 && bottom <= window.scroller().getBoundingClientRect().top;
+  });
+  check(hidden, "Try again is not inside the window and above the box that scrolls, so this proves nothing");
+  check(await onStage(), "the message gives the focus to a button that is scrolled out of sight in the page's box");
+  check((await top()) === place, "a message whose button is out of sight in the page's box scrolls the page");
+
+  // Playwright tells every page that it has the focus. Only without that can another tab take it away.
+  await page.setViewportSize({ width: 1280, height: 760 });
+  await page.evaluate(() => window.scroller().scrollTo(0, 0));
+  const chrome = await page.context().newCDPSession(page);
+  await chrome.send("Emulation.setFocusEmulationEnabled", { enabled: false });
+  const other = await page.context().newPage();
+  const show = async (tab) => {
+    await tab.bringToFront();
+    const settled = async () => (await page.evaluate(() => document.hasFocus())) === (tab === page);
+    await until(settled, `the window does not ${tab === page ? "come back to the front" : "go behind another one"}`);
+  };
+  await show(page);
+  holdBack();
+  await again.press("Enter");
+  await loading.waitFor();
+  await show(other);
+  release();
+  await alert.waitFor();
+  check(await onStage(), "a message in a window that is behind moves the focus");
+  await show(page);
+  await until(async () => (await focus()) === "Try again", "back in the window, the keyboard is not on Try again");
+  const ring = await again.evaluate((button) => button.matches(":focus-visible"));
+  check(ring, "back in the window, Try again has the focus and does not show it");
+  // The reader clicks on plain text and goes on by keyboard, so a button that took the focus would show it.
+  await alert.getByText("This demo didn’t load").click();
+  await page.keyboard.press("ArrowDown");
+  await show(other);
+  await show(page);
+  check(await onStage(), "the message reaches for the focus again when the window is back a second time");
+  await other.close();
+  await chrome.send("Emulation.setFocusEmulationEnabled", { enabled: true });
+
   // A mouse click leaves no ring on what it focuses. A button that got such a focus from the
   // message would be pressed by Space, where the reader means to scroll on.
-  await page.setViewportSize({ width: 1280, height: 760 });
   await page.evaluate(() => window.scroller().scrollTo(0, 0));
   holdBack();
   await again.click();
@@ -1207,7 +1260,7 @@ async function workLostDemo(_, page) {
   release();
   await alert.waitFor();
   const unseen = "after a mouse click, the message gives the focus to a button that does not show it";
-  check(await stage.evaluate((box) => box === document.activeElement), unseen);
+  check(await onStage(), unseen);
   const [tries, from] = [asked, await top()];
   await page.keyboard.press("Space");
   await until(async () => (await top()) > from, "Space on a message the mouse brought up does not scroll the page");
@@ -1217,12 +1270,13 @@ async function workLostDemo(_, page) {
   await again.click();
   await loading.waitFor({ state: "detached" });
   await alert.waitFor({ state: "detached" });
-  const held = await stage.evaluate((box) => box === document.activeElement);
-  check(held, "the demo that came back does not hold the focus");
+  check(await onStage(), "the demo that came back does not hold the focus");
   // Two lines for each try that failed, and no third one that merely names the same file.
   await until(() => reports >= 2 * dropped, "a try that failed left the console short of its two lines");
+  // A line can also come from the demo that is back, some time after it is drawn.
+  await page.waitForTimeout(800);
   check(reports === 2 * dropped, `the console names the demo's file ${reports} times, for ${dropped} failed tries`);
-  return "message, buttons in reach, keyboard, mouse, another try";
+  return "message, buttons in reach, keyboard, page's own box, window behind, mouse, another try, console";
 }
 // The browser reports the request that failed, and React the error that came of it.
 workLostDemo.expects = (text, from) =>

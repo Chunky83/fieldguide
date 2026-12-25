@@ -265,6 +265,68 @@ it.each([
   expect(button ? screen.getByRole("button", { name: button }) : screen.getByTestId("home")).toHaveFocus();
 });
 
+it("asks once when the window is back, and not again the next time", async () => {
+  const user = userEvent.setup();
+  render(<Part fault={broken()} />);
+  const { away, ring } = inBackground();
+  await user.click(screen.getByRole("button", { name: "Try again" }));
+  away.mockRestore();
+  ring.mockRestore();
+  fireEvent.focus(window);
+  const again = screen.getByRole("button", { name: "Try again" });
+  expect(again).toHaveFocus();
+
+  // The reader clicks on plain text and reads on. Later the window gets the focus a second time.
+  again.blur();
+  fireEvent.focus(window);
+  expect(document.body).toHaveFocus();
+});
+
+it("leaves Space to scroll when the window is back and the message came up with the keyboard nowhere", () => {
+  const fault: Fault = { current: null };
+  const { rerender } = render(<Part fault={fault} />);
+  const { away, ring } = inBackground();
+  fault.current = new Error("It broke later.");
+  rerender(<Part fault={fault} />);
+  expect(screen.getByRole("alert")).toBeInTheDocument();
+
+  away.mockRestore();
+  ring.mockRestore();
+  fireEvent.focus(window);
+  expect(document.body).toHaveFocus();
+});
+
+it("leaves the keyboard where it was in use before the window went away", () => {
+  const fault: Fault = { current: null };
+  const { rerender } = render(<Part fault={fault} />);
+  const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
+  elsewhere.focus();
+  const { away, ring } = inBackground();
+  fault.current = new Error("It broke later.");
+  rerender(<Part fault={fault} />);
+  expect(screen.getByRole("alert")).toBeInTheDocument();
+
+  away.mockRestore();
+  ring.mockRestore();
+  fireEvent.focus(window);
+  expect(elsewhere).toHaveFocus();
+});
+
+it("leaves the keyboard alone when it moved on before the window is back", async () => {
+  const user = userEvent.setup();
+  render(<Part fault={broken()} />);
+  const { away, ring } = inBackground();
+  await user.click(screen.getByRole("button", { name: "Try again" }));
+  expect(screen.getByTestId("home")).toHaveFocus();
+  const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
+  elsewhere.focus();
+
+  away.mockRestore();
+  ring.mockRestore();
+  fireEvent.focus(window);
+  expect(elsewhere).toHaveFocus();
+});
+
 it("stops waiting for the window when the message goes away", async () => {
   const user = userEvent.setup();
   const fault = broken();
