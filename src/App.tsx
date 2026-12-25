@@ -133,7 +133,7 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
 
   return (
     <div className="mx-auto flex min-h-svh max-w-[1280px] flex-col px-2 py-2 sm:px-4 sm:py-5 md:px-6 shell:h-dvh print:min-h-0 print:py-0">
-      <div className="flex flex-1 flex-col gap-4 rounded-2xl border border-[var(--fg-border)] bg-[var(--fg-surface)] p-3 sm:p-4 md:p-5 shell:min-h-0 shell:overflow-clip">
+      <div className="flex flex-1 flex-col gap-4 rounded-2xl border border-[var(--fg-border)] bg-[var(--fg-surface)] p-3 sm:p-4 md:p-5 shell:min-h-0 shell:overflow-clip print:border-0 print:p-0">
         <header className="flex flex-col gap-3">
           <div className="flex flex-wrap items-start gap-3">
             <div className="min-w-0 flex-1">
