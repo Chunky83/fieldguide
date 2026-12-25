@@ -15,6 +15,17 @@ These terms have no page yet. Take one, or bring your own.
 - **Toast**: a short message that goes away by itself.
 - **Command Palette**: one search box that runs any action by name.
 - **Focus Ring**: the outline that shows where the keyboard is.
+- **Scrim**: a dark, see-through layer that pushes the page back behind an open panel.
+- **Light Dismiss**: a menu that closes when you click anywhere outside it.
+- **Hit Slop**: an invisible margin around a small control where a click still counts.
+- **Touch Slop**: how far a finger or a mouse may drift before a press turns into a drag.
+- **Container Query**: a component that arranges itself by the room it gets, not by the size of the window.
+- **Grid Blowout**: one long item that widens its column and pushes the page off the screen.
+- **Live Region**: a part of the page that a screen reader reads out when it changes.
+- **Orthogonal Connector**: a line between two boxes that runs only straight across and straight down.
+- **Marching Ants**: a dashed outline that keeps moving around whatever is selected.
+- **Scrubbing**: dragging along a timeline or a chart to read each point as you pass it.
+- **Detent**: a set position where a dial or a slider catches and comes to rest.
 
 ### UX & Flow
 
@@ -25,6 +36,14 @@ These terms have no page yet. Take one, or bring your own.
 - **Dead Zone**: the small movement of a stick or a pointer that a control ignores.
 - **Screen Shake**: a short jolt of the whole picture that makes a hit land.
 - **Infinite Scroll and Pagination**: one endless list against numbered pages.
+- **Layout Shift**: things on the page jump because something above them loaded late.
+- **Poka-yoke**: a design that makes the wrong action impossible, instead of scolding you for it.
+- **Preattentive Attributes**: the color, size or tilt that makes one item stand out before you look for it.
+- **Flash of Unstyled Content**: the plain page that shows for a moment before its design has loaded.
+- **Scroll Anchoring**: the line you are reading stays put when something above it changes size.
+- **Reward Early, Punish Late**: a form that shows an error when you leave the field, and clears it as soon as you fix it.
+- **Minimum Display Time**: a loading sign that, once it shows, stays long enough not to look like a flicker.
+- **Safe Triangle**: a submenu that stays open while the pointer cuts across other items to reach it.
 
 ### Shaders
 
@@ -38,6 +57,15 @@ These terms have no page yet. Take one, or bring your own.
 - **Depth of Field**: sharp at one distance, blurred before and behind it.
 - **Voronoi Noise**: cells around scattered points, for stone, scales and cracks.
 - **Outline**: inked edges around shapes, drawn from the mesh or from the picture.
+- **Color Ramp**: a strip of colors that turns gray values into any palette.
+- **Smoothstep**: a soft, S-shaped step between two values, for edges that fade instead of cutting off.
+- **Contact Shadow**: the small dark patch where a thing touches the floor, so that it does not seem to float.
+- **Domain Warping**: noise bent by more noise, for swirls like marble or ink in water.
+- **Metaballs**: round blobs that stretch toward each other and melt into one.
+- **MatCap**: one picture of a lit ball that gives a model its material and its light.
+- **Halation**: the thin red-orange ring that film shows around bright lights.
+- **Reaction-Diffusion**: two made-up chemicals that spread and react until they form spots or stripes.
+- **Moiré**: wavy bands that appear where two fine patterns overlap, slightly out of line.
 
 ### Visual Styles
 
@@ -59,6 +87,7 @@ These terms have no page yet. Take one, or bring your own.
 - **Risograph**: a few grainy spot colors, printed slightly out of line.
 - **ASCII Art**: pictures made of text characters.
 - **Cross-hatching**: shading from crossing lines, denser where it is darker.
+- **Guilloché**: the fine, looping line pattern on banknotes and certificates.
 
 ### Motion
 
@@ -69,18 +98,51 @@ These terms have no page yet. Take one, or bring your own.
 - **Motion Blur**: a smear along the direction of fast movement.
 - **Morphing**: one shape that turns into another.
 - **Reduced Motion**: the calmer version for people who ask for less movement.
+- **Anchor Point**: the one spot that stays still while a shape turns or grows around it.
+- **Delta Time**: movement counted per second instead of per frame, so that it runs equally fast on every screen.
+- **Trim Path**: showing only part of a line, so that it can draw itself.
+- **Exponential Smoothing**: closing a fixed share of the gap at every step, quick at first and softer toward the end.
+- **FLIP**: items that slide to their new places when the layout changes, instead of jumping there.
+- **Interruptible Animation**: a move that can turn around halfway, without finishing first and without a jump.
+- **Line Boil**: drawn lines that keep wobbling while the picture stands still, as in old cartoons.
+- **Animating on Twos**: each drawing held for two frames, for the look of a hand-drawn cartoon.
+
+### Typography
+
+- **Tabular Figures**: digits that all take the same width, so that a running number does not jitter.
+- **Widows and Orphans**: a single word or line of a paragraph that ends up alone.
+- **Measure**: how long a line of text is, comfortable at about 45 to 75 characters.
+- **Fluid Typography**: text that grows and shrinks smoothly with the window, without sudden jumps.
+- **Copyfitting**: picking the type size so that a text exactly fills its space.
+
+### Charts
+
+- **Redundant Encoding**: the same fact shown twice, such as by color and by shape, for anyone who misses one of them.
+- **Direct Labeling**: each name written at the end of its own line, instead of in a legend.
+- **Text Halo**: a thin edge in the background color around letters, so that they stay readable on a map.
+- **Small Multiples**: a grid of little charts with the same scale, one for each part of the data.
+
+### Color
+
+- **Tinted Neutrals**: grays with a drop of one color mixed in, often the color of the brand.
+- **Perceptual Uniformity**: a color space where equal steps in the numbers look like equal steps to the eye.
+- **Split Toning**: one color in the dark parts of a picture and another in the bright parts.
+
+### Film & Photo
+
+- **Rolling Shutter**: a camera that reads the picture line by line, so that fast things lean, bend or wobble.
 
 ### Code, for later
 
 Parked while FieldGuide stays about creative work. Each page would show, beside the picture, the code that its demo runs.
 
 - **Build first**: Race Condition, Event Loop, Big O Notation, Hash Table, Memoization, Idempotency, Retry with Backoff and Jitter, Rate Limiting, Database Index, N+1 Query, Merge and Rebase, SQL Injection.
-- **Code basics**: Closure, Value and Reference, Shallow and Deep Copy, Immutability, Pure Function and Side Effect, Recursion and Stack Overflow, Map/Filter/Reduce, Regular Expression, Floating-point Error, Integer Overflow, Off-by-one Error, Character Encoding, Time Zones and UTC.
+- **Code basics**: Closure, Value and Reference, Shallow and Deep Copy, Immutability, Pure Function and Side Effect, Recursion and Stack Overflow, Map/Filter/Reduce, Regular Expression, Floating-point Error, Integer Overflow, Off-by-one Error, Character Encoding, Time Zones and UTC, Rising Edge, Hysteresis, Monotonic Clock.
 - **Data and algorithms**: Array and Linked List, Stack and Queue, Binary Search, Sorting, Binary Tree, Heap and Priority Queue, Breadth-first and Depth-first Search, Shortest Path, Trie, Dynamic Programming, LRU Cache, Bloom Filter.
-- **Async and concurrency**: Promise and async/await, Mutex and Semaphore, Deadlock, Concurrency and Parallelism, Process and Thread, Backpressure, Cancellation and Stale Responses.
-- **Web and network**: HTTP Status Codes, Latency and Throughput, HTTP Caching, CDN, CORS, Cookies and Local Storage, Polling vs Server-sent Events vs WebSocket, Server Rendering and Hydration, Code Splitting and Lazy Loading, Tree Shaking, List Virtualization, DNS Lookup, TLS Handshake.
+- **Async and concurrency**: Promise and async/await, Mutex and Semaphore, Deadlock, Concurrency and Parallelism, Process and Thread, Backpressure, Cancellation and Stale Responses, Single-flight, Time of Check to Time of Use.
+- **Web and network**: HTTP Status Codes, Latency and Throughput, HTTP Caching, CDN, CORS, Cookies and Local Storage, Polling vs Server-sent Events vs WebSocket, Server Rendering and Hydration, Code Splitting and Lazy Loading, Tree Shaking, List Virtualization, DNS Lookup, TLS Handshake, Stale-while-revalidate.
 - **Databases**: Joins, Primary and Foreign Key, Transaction and ACID, Isolation Levels, Optimistic and Pessimistic Locking, Normalization, Replication Lag, Eventual Consistency, Sharding, Consistent Hashing, CAP Theorem.
-- **Reliability and architecture**: Timeout, Circuit Breaker, Load Balancer, Message Queue and Dead Letter Queue, Publish and Subscribe, Feature Flag, Canary and Blue-green Deployment, Dependency Injection, Observer and Strategy.
+- **Reliability and architecture**: Timeout, Circuit Breaker, Load Balancer, Message Queue and Dead Letter Queue, Publish and Subscribe, Feature Flag, Canary and Blue-green Deployment, Dependency Injection, Observer and Strategy, Fail-open and Fail-closed, Version Skew.
 - **Testing, Git and workflow**: Cherry-pick, Reset vs Revert vs Restore, Merge Conflict, Semantic Versioning, Unit vs Integration vs End-to-end Tests, Mock vs Stub vs Fake, Flaky Test, Code Coverage, Stack Trace, CI/CD Pipeline.
 - **Security**: Cross-site Scripting, Cross-site Request Forgery, Authentication and Authorization, Hashing vs Encryption vs Encoding, Password Salt, JSON Web Token, Least Privilege.
 - **Team slang**, which needs another kind of page: Technical Debt, Code Smell, Refactoring, Yak Shaving, Bikeshedding, Rubber Duck Debugging, Heisenbug, Footgun, Leaky Abstraction, YAGNI, DRY.
