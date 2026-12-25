@@ -213,6 +213,35 @@ describe("FieldGuide shell", () => {
     }
   });
 
+  it("jumps for a key that is held down, each time from where the last one ended", () => {
+    renderAt("/t/wireframe");
+    const page = inItsOwnBox();
+    const theme = screen.getByRole("button", { name: "Switch to dark mode" });
+    fireEvent.keyDown(theme, { key: "ArrowDown" });
+    expect(page.scrollTo).toHaveBeenLastCalledWith({ top: 40, behavior: "smooth" });
+    // The first repeat can come while that scroll still runs. It goes on from its goal.
+    fireEvent.keyDown(theme, { key: "ArrowDown", repeat: true });
+    expect(page.scrollTo).toHaveBeenLastCalledWith({ top: 80, behavior: "instant" });
+    page.scrollTop = 80;
+    fireEvent.keyDown(theme, { key: "ArrowDown", repeat: true });
+    expect(page.scrollTo).toHaveBeenLastCalledWith({ top: 120, behavior: "instant" });
+    page.scrollTop = 120;
+    fireEvent.keyDown(theme, { key: "PageDown" });
+    expect(page.scrollTo).toHaveBeenLastCalledWith({ top: 470, behavior: "smooth" });
+  });
+
+  it("remembers no goal for a key that has nowhere to go", () => {
+    renderAt("/t/wireframe");
+    const page = inItsOwnBox();
+    const theme = screen.getByRole("button", { name: "Switch to dark mode" });
+    page.scrollTop = 500;
+    fireEvent.keyDown(theme, { key: "End" });
+    // Nothing scrolls, so no end of a scroll would ever clear a goal. A move of the focus scrolls next.
+    page.scrollTop = 100;
+    fireEvent.keyDown(theme, { key: "ArrowDown" });
+    expect(page.scrollTo).toHaveBeenLastCalledWith({ top: 140, behavior: "smooth" });
+  });
+
   it.each<[string, (page: HTMLElement) => void]>([
     ["the scroll has ended", (page) => fireEvent(page, new Event("scrollend"))],
     ["a turn of the wheel over the page", (page) => fireEvent.wheel(page.firstElementChild!, { deltaY: 9 })],

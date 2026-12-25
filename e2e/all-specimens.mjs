@@ -1288,6 +1288,37 @@ async function workFrame(_, page) {
     check(Math.abs(passed.end - own.end) <= 1, ends);
   }
 
+  // A held key repeats faster than a glide gets going. The page has to keep pace with the key and
+  // stop with it: one that crawls at first runs on long after the key is up.
+  await page.evaluate(() => {
+    const room = document.createElement("div");
+    room.id = "room";
+    room.style.height = "3000px";
+    window.scroller().append(room);
+  });
+  async function hold(from, key, repeats) {
+    await place(0);
+    await rest();
+    await from.focus();
+    for (let i = 0; i <= repeats; i++) {
+      await page.keyboard.down(key);
+      await page.waitForTimeout(30);
+    }
+    const up = await top();
+    await page.keyboard.up(key);
+    const end = await rest();
+    return { end, on: end - up };
+  }
+  for (const [key, repeats] of [["ArrowDown", 30], ["PageDown", 6]]) {
+    const own = await hold(page.locator("main"), key, repeats);
+    const passed = await hold(theme, key, repeats);
+    const said = `${key} held on the theme button`;
+    check(Math.abs(passed.end - own.end) <= 1, `${said} ends at ${passed.end}px, and at ${own.end}px in the page`);
+    const late = `${said} runs on ${passed.on}px after the key is up, and ${own.on}px in the page`;
+    check(passed.on <= own.on + 40, late);
+  }
+  await page.evaluate(() => document.getElementById("room").remove());
+
   // A key's scroll that is still running must not run on into the page that opens next.
   const parallax = menu.getByRole("link", { name: /^Parallax/ });
   for (const [from, focus] of [["the page", page.locator("main")], ["the theme button", theme]]) {

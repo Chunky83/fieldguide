@@ -84,10 +84,11 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
     };
     // A key adds to the scroll that still runs, as in Chrome. Without scrollend nobody can tell
     // whether one does, so such a browser jumps.
-    function glide(node: HTMLElement, distance: number) {
+    function glide(node: HTMLElement, distance: number, held: boolean) {
       const end = node.scrollHeight - node.clientHeight;
       const top = Math.min(end, Math.max(0, (goal.current ?? node.scrollTop) + distance));
-      const smooth = "onscrollend" in node && !wantsCalm();
+      // A held key repeats before a smooth scroll is up to speed: the page would crawl, then run on.
+      const smooth = !held && "onscrollend" in node && !wantsCalm();
       // A scroll to where the box already is never ends, because it never starts.
       goal.current = smooth && Math.abs(top - node.scrollTop) >= 1 ? top : null;
       node.scrollTo({ top, behavior: smooth ? "smooth" : "instant" });
@@ -104,7 +105,7 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
         node.focus({ preventScroll: true });
       } else if (!keepsKey(from, event.key)) {
         event.preventDefault();
-        glide(node, keyDistance(event.key, event.shiftKey, node));
+        glide(node, keyDistance(event.key, event.shiftKey, node), event.repeat);
       }
     }
     function turn(event: WheelEvent) {
@@ -246,7 +247,7 @@ function SpecimenMenu({ items, selectedId }: { items: TermEntry[]; selectedId: s
     >
       <ul
         ref={list}
-        className="fg-scroll relative flex min-h-0 gap-1 overflow-auto p-2 [--fg-bar-inset:6px] lg:flex-col"
+        className="fg-scroll relative flex min-h-0 scroll-p-2 gap-1 overflow-auto p-2 [--fg-bar-inset:6px] lg:flex-col"
       >
         {items.length === 0 ? (
           <li className="px-2 py-3 text-sm text-[var(--fg-secondary)]">
