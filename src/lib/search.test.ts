@@ -3,7 +3,8 @@ import { listSpecimens } from "@/data/catalog";
 import type { SpecimenId } from "@/data/terms";
 import { createSearch } from "@/lib/search";
 
-// What someone types who has seen it and does not know the word.
+// What someone types who has seen it and does not know the word. An AI wrote these without seeing the pages.
+// The words of a real person are worth more, so put those in when you hear some.
 const described: Record<SpecimenId, string> = {
   wireframe: "rough sketch of a page",
   "visual-hierarchy": "make the title stand out",
