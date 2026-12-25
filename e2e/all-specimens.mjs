@@ -12,6 +12,9 @@ const ONLY = process.env.FIELDGUIDE_ONLY?.split(",");
 const WINDOWS = 4;
 const DESKTOP = { width: 1280, height: 1500 };
 const PHONE = { width: 390, height: 844 };
+// An A4 sheet on its side, less the margins that Chrome gives it.
+const SHEET = { width: 1046, height: 717 };
+const MARGIN = { top: "0.4in", right: "0.4in", bottom: "0.4in", left: "0.4in" };
 
 // A graphics card draws WebGL many times faster, but Linux build servers have none.
 const GRAPHICS =
@@ -320,6 +323,18 @@ async function turnTheView({ page, picture, redraws }) {
   await redraws(() => page.getByRole("application").press("ArrowLeft"));
 }
 
+// The two tallest pictures give way in a short window, and still show whole before any scrolling.
+async function fitsShortWindow({ page, picture }) {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const hidden = await picture.evaluate((canvas) => {
+    window.scroller().scrollTo(0, 0);
+    // Three.js gives the canvas its new size a little later. The box around it has it already.
+    return Math.round(canvas.parentElement.getBoundingClientRect().bottom - window.floor());
+  });
+  check(hidden <= 0, `at 1280 by 720 the window hides ${hidden}px of the picture`);
+  await page.setViewportSize(DESKTOP);
+}
+
 const BY_HAND = {
   async wireframe({ stage, rewrites }) {
     await rewrites(() => stage.getByTestId("wireframe-chart").click());
@@ -570,6 +585,7 @@ const BY_HAND = {
 
   async shader(visit) {
     const { page, stage } = visit;
+    await fitsShortWindow(visit);
     await stage.getByRole("button", { name: "Shader code" }).click();
     for (const part of ["Models", "Ground", "Sky"]) {
       await stage.getByRole("radio", { name: part }).click();
@@ -661,7 +677,10 @@ const BY_HAND = {
     await until(async () => !(await picture.screenshot()).equals(before), "the lamp does not move");
   },
 
-  bloom: turnTheView,
+  async bloom(visit) {
+    await fitsShortWindow(visit);
+    await turnTheView(visit);
+  },
 
   async "cubemap-skybox"(visit) {
     const side = visit.stage.getByRole("button", { name: "Look at +X" });
@@ -946,7 +965,13 @@ async function workShell(_, page) {
   // Nothing may fade while the theme changes: the selected term would show the words of one theme
   // on the chip of the other. So from the first frame of the new theme its chip has one color.
   const paper = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const look = () =>
+    page.evaluate(() => {
+      const { color, backgroundColor, colorScheme } = getComputedStyle(document.documentElement);
+      return `${color} on ${backgroundColor}, ${colorScheme}`;
+    });
   const before = await paper();
+  const daylight = await look();
   await page.getByLabel("Search specimens").fill("");
   await menu.locator("[aria-current]").waitFor();
   await page.evaluate(() => {
@@ -968,18 +993,66 @@ async function workShell(_, page) {
   // The theme is saved as dark by now, and a page that loads must never show itself light first.
   await page.addInitScript(() => {
     window.light = 0;
+    window.pale = 0;
     let frames = 0;
     const watch = () => {
-      if (document.body && !document.documentElement.classList.contains("dark")) window.light += 1;
+      const root = document.documentElement;
+      if (document.body && !root.classList.contains("dark")) window.light += 1;
+      else if (document.body) {
+        // The class alone paints nothing: its color may still be on the way.
+        const [red, green, blue, solid = 1] = getComputedStyle(root).backgroundColor.match(/[\d.]+/g).map(Number);
+        if (solid < 1 || Math.max(red, green, blue) > 60) window.pale += 1;
+      }
       if (++frames < 240) requestAnimationFrame(watch);
     };
     watch();
   });
   await page.goto(`${BASE}/t/nothing-here`);
   await page.getByText("No specimen named nothing-here").waitFor();
-  const light = await page.evaluate(() => window.light);
+  const [light, pale] = await page.evaluate(() => [window.light, window.pale]);
   check(light === 0, `with dark saved, a page that loads is light for ${light} frames`);
-  return "search, history, copy, theme";
+  check(pale === 0, `with dark saved, a page that loads has no dark background yet for ${pale} frames`);
+
+  // Paper is white, so a page prints in the light theme whatever is saved, and without the menu.
+  await page.setViewportSize(SHEET);
+  await open(page, "stagger", "reduce");
+  await page.emulateMedia({ media: "print" });
+  const printed = await look();
+  check(printed === daylight, `with dark saved, a page prints ${printed}, and not ${daylight}`);
+  check(!(await menu.isVisible()), "the menu is printed");
+  const narrow = await page.evaluate(() => {
+    const width = (name) => document.querySelector(name).getBoundingClientRect().width;
+    return width("header") - width("main");
+  });
+  check(narrow === 0, `on paper the page is ${narrow}px narrower than its frame`);
+  // Columns the size of a sheet break the page up as paper does, and tell where each piece lands.
+  const cut = await page.evaluate(({ width, height }) => {
+    const root = document.getElementById("root");
+    root.style.cssText = `columns: ${width}px; column-gap: 0; column-fill: auto; height: ${height}px; min-height: 0`;
+    const card = document.querySelector("[data-testid=prompt]").closest("section");
+    const end = [...card.getClientRects()].at(-1);
+    let most = 0;
+    for (let box = card.parentElement; box !== root; box = box.parentElement) {
+      if (getComputedStyle(box).overflowY === "visible") continue;
+      const piece = [...box.getClientRects()].find(({ left, right }) => left <= end.left && end.right <= right);
+      most = Math.max(most, end.bottom - (piece?.bottom ?? 0));
+    }
+    return Math.round(most);
+  }, SHEET);
+  check(cut === 0, `a sheet on its side loses the last ${cut}px of the prompt`);
+
+  // Chrome lists the fonts of every sheet, so one without any has no word on it.
+  await open(page, "bloom", "reduce");
+  for (const landscape of [false, true]) {
+    const pdf = (await page.pdf({ format: "A4", landscape, margin: MARGIN })).toString("latin1");
+    const sheets = pdf.split(/\/Type \/Page\b/).slice(1).map((sheet) => sheet.split("/MediaBox")[0]);
+    const empty = sheets.filter((sheet) => !sheet.includes("/Font")).length;
+    const way = landscape ? "on its side" : "upright";
+    check(sheets.length > 0, `Bloom on A4 ${way} prints no sheet that can be read`);
+    check(empty === 0, `Bloom on A4 ${way} prints ${sheets.length} sheets, ${empty} of them empty`);
+  }
+  await page.emulateMedia({ media: null });
+  return "search, history, copy, theme, paper";
 }
 
 // A big window keeps the header and the menu where they are, and the page scrolls between them.

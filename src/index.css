@@ -20,7 +20,7 @@
 
 /* A tall picture gives way in a short window, so that it still shows whole under the header. */
 @utility fg-tall {
-  height: clamp(20rem, calc(100dvh - 27.5rem), 26rem);
+  height: clamp(17rem, calc(100dvh - 27.5rem), 26rem);
 }
 
 /*
@@ -81,55 +81,58 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-.dark,
-[data-mode="dark"] {
-  --fg-canvas: #0b0c0f;
-  --fg-surface: #12141a;
-  --fg-subtle: #16181f;
-  --fg-elevated: rgba(255, 255, 255, 0.05);
-  --fg-fill: rgba(255, 255, 255, 0.05);
-  --fg-fill-strong: rgba(255, 255, 255, 0.09);
-  --fg-text: #f4f4f5;
-  --fg-secondary: #a1a1aa;
-  --fg-muted: #92929c;
-  --fg-border: rgba(255, 255, 255, 0.08);
-  --fg-border-strong: rgba(255, 255, 255, 0.16);
-  --fg-edge: #676b76;
-  --fg-track: rgba(255, 255, 255, 0.22);
-  --fg-control: #6b6f79;
-  --fg-well: rgba(255, 255, 255, 0.07);
-  --fg-pill: #2c2f38;
-  --fg-accent: #3b82f6;
-  --fg-accent-2: #60a5fa;
-  --fg-accent-fill: #2563eb;
-  --fg-live: #93c5fd;
-  --fg-live-bg: rgba(59, 130, 246, 0.18);
-  --fg-live-flash: rgba(59, 130, 246, 0.55);
-  --fg-hero: rgba(59, 130, 246, 0.18);
-  --fg-on-accent: #ffffff;
-  --fg-ok: #4ade80;
-  --fg-ok-bg: rgba(74, 222, 128, 0.16);
-  --fg-bad: #f87171;
-  --fg-bad-bg: rgba(248, 113, 113, 0.16);
-  --fg-amber: #fbbf24;
-  --background: var(--fg-canvas);
-  --foreground: var(--fg-text);
-  --card: var(--fg-surface);
-  --card-foreground: var(--fg-text);
-  --popover: var(--fg-surface);
-  --popover-foreground: var(--fg-text);
-  --primary: var(--fg-accent-fill);
-  --primary-foreground: var(--fg-on-accent);
-  --secondary: var(--fg-fill-strong);
-  --secondary-foreground: var(--fg-text);
-  --muted: var(--fg-fill);
-  --muted-foreground: var(--fg-secondary);
-  --accent: var(--fg-fill-strong);
-  --accent-foreground: var(--fg-text);
-  --destructive: var(--fg-bad);
-  --border: var(--fg-border);
-  --input: var(--fg-edge);
-  --ring: var(--fg-accent);
+/* On screen only: paper is white, so a page prints in the light colors whatever is saved. */
+@media screen {
+  .dark,
+  [data-mode="dark"] {
+    --fg-canvas: #0b0c0f;
+    --fg-surface: #12141a;
+    --fg-subtle: #16181f;
+    --fg-elevated: rgba(255, 255, 255, 0.05);
+    --fg-fill: rgba(255, 255, 255, 0.05);
+    --fg-fill-strong: rgba(255, 255, 255, 0.09);
+    --fg-text: #f4f4f5;
+    --fg-secondary: #a1a1aa;
+    --fg-muted: #92929c;
+    --fg-border: rgba(255, 255, 255, 0.08);
+    --fg-border-strong: rgba(255, 255, 255, 0.16);
+    --fg-edge: #676b76;
+    --fg-track: rgba(255, 255, 255, 0.22);
+    --fg-control: #6b6f79;
+    --fg-well: rgba(255, 255, 255, 0.07);
+    --fg-pill: #2c2f38;
+    --fg-accent: #3b82f6;
+    --fg-accent-2: #60a5fa;
+    --fg-accent-fill: #2563eb;
+    --fg-live: #93c5fd;
+    --fg-live-bg: rgba(59, 130, 246, 0.18);
+    --fg-live-flash: rgba(59, 130, 246, 0.55);
+    --fg-hero: rgba(59, 130, 246, 0.18);
+    --fg-on-accent: #ffffff;
+    --fg-ok: #4ade80;
+    --fg-ok-bg: rgba(74, 222, 128, 0.16);
+    --fg-bad: #f87171;
+    --fg-bad-bg: rgba(248, 113, 113, 0.16);
+    --fg-amber: #fbbf24;
+    --background: var(--fg-canvas);
+    --foreground: var(--fg-text);
+    --card: var(--fg-surface);
+    --card-foreground: var(--fg-text);
+    --popover: var(--fg-surface);
+    --popover-foreground: var(--fg-text);
+    --primary: var(--fg-accent-fill);
+    --primary-foreground: var(--fg-on-accent);
+    --secondary: var(--fg-fill-strong);
+    --secondary-foreground: var(--fg-text);
+    --muted: var(--fg-fill);
+    --muted-foreground: var(--fg-secondary);
+    --accent: var(--fg-fill-strong);
+    --accent-foreground: var(--fg-text);
+    --destructive: var(--fg-bad);
+    --border: var(--fg-border);
+    --input: var(--fg-edge);
+    --ring: var(--fg-accent);
+  }
 }
 
 @theme inline {
@@ -175,9 +178,11 @@
     caret-color: var(--fg-accent);
   }
 
-  html.dark,
-  html[data-mode="dark"] {
-    color-scheme: dark;
+  @media screen {
+    html.dark,
+    html[data-mode="dark"] {
+      color-scheme: dark;
+    }
   }
 
   body {

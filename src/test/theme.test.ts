@@ -5,6 +5,7 @@ import { STORAGE_KEY, useThemeMode } from "@/hooks/useThemeMode";
 const pages = import.meta.glob<string>("/index.html", { query: "?raw", import: "default", eager: true });
 // The one script of the page that runs before the app does.
 const early = /<script>([\s\S]*?)<\/script>/.exec(pages["/index.html"])?.[1] ?? "";
+const styles = import.meta.glob<string>("/src/index.css", { query: "?raw", import: "default", eager: true });
 const root = document.documentElement;
 
 afterEach(() => {
@@ -21,6 +22,13 @@ it("colors the page dark before the app starts, from the place where the app sav
   new Function(early)();
   expect(root.classList.contains("dark")).toBe(true);
   expect(root.dataset.mode).toBe("dark");
+});
+
+it("paints the first dark frame in the color that the stylesheet gives the page", () => {
+  const canvas = /\[data-mode="dark"\] \{[^}]*--fg-canvas: (#\w+);/.exec(styles["/src/index.css"])?.[1];
+  const first = /html\.dark \{ background: (#\w+); \}/.exec(pages["/index.html"])?.[1];
+  expect(canvas).toMatch(/^#[0-9a-f]{6}$/);
+  expect(first, "the background of html.dark in index.html").toBe(canvas);
 });
 
 it("leaves the page light with nothing saved, and in a browser that blocks site data", () => {

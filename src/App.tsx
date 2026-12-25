@@ -100,7 +100,7 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
   }, []);
 
   return (
-    <div className="mx-auto flex min-h-svh max-w-[1280px] flex-col px-2 py-2 sm:px-4 sm:py-5 md:px-6 shell:h-dvh">
+    <div className="mx-auto flex min-h-svh max-w-[1280px] flex-col px-2 py-2 sm:px-4 sm:py-5 md:px-6 shell:h-dvh print:min-h-0 print:py-0">
       <div className="flex flex-1 flex-col gap-4 rounded-2xl border border-[var(--fg-border)] bg-[var(--fg-surface)] p-3 sm:p-4 md:p-5 shell:min-h-0 shell:overflow-clip">
         <header className="flex flex-col gap-3">
           <div className="flex flex-wrap items-start gap-3">
@@ -148,7 +148,7 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
           </SegmentedControl>
         </header>
 
-        <div className="grid flex-1 gap-4 lg:grid-cols-[240px_minmax(0,1fr)] shell:min-h-0 shell:grid-rows-[minmax(0,1fr)]">
+        <div className="grid flex-1 gap-4 lg:grid-cols-[240px_minmax(0,1fr)] shell:min-h-0 shell:grid-rows-[minmax(0,1fr)] print:block">
           <SpecimenMenu items={shown} selectedId={selected.id} />
           <div className="min-w-0 shell:@container shell:relative">
             {/* The page scrolls from the header's rule to the frame's edge. Its bar lies in the frame's margin. */}
@@ -209,7 +209,7 @@ function SpecimenMenu({ items, selectedId }: { items: TermEntry[]; selectedId: s
     <nav
       aria-label="Specimen list"
       // The box takes its height from the list and stops at the frame's edge, so the two always match.
-      className="flex min-w-0 flex-col self-start rounded-lg border border-dashed border-[var(--fg-border-strong)] bg-[var(--fg-surface)] p-2 lg:sticky lg:top-4 lg:max-h-80 shell:max-h-full"
+      className="flex min-w-0 flex-col self-start rounded-lg border border-dashed border-[var(--fg-border-strong)] bg-[var(--fg-surface)] p-2 lg:sticky lg:top-4 lg:max-h-80 shell:max-h-full print:hidden"
     >
       <ul
         ref={list}

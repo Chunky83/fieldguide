@@ -100,7 +100,7 @@ function Workbench({ entry }: { entry: TermEntry }) {
   return (
     <section
       aria-labelledby="workbench-heading"
-      className="overflow-clip rounded-xl border border-[var(--fg-border-strong)] bg-[var(--fg-surface)]"
+      className="overflow-clip rounded-xl border border-[var(--fg-border-strong)] bg-[var(--fg-surface)] print:overflow-visible"
     >
       <div className="flex flex-wrap items-center gap-2 border-b border-[var(--fg-border)] px-4 py-2.5">
         <div className="mr-auto flex min-w-0 flex-wrap items-baseline gap-x-3">
