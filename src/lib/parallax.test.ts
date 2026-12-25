@@ -38,7 +38,7 @@ describe("parallax offsets", () => {
     stack(5, 60).forEach((moved, i) => expect(moved).toBeCloseTo([40, 55, 70, 85, 100][i]));
   });
 
-  it("moves every layer further than the one behind it, at any depth above 0", () => {
+  it("moves every layer farther than the one behind it, at any depth above 0", () => {
     for (const count of COUNTS) {
       for (const setting of DEPTHS.slice(1)) {
         const offsets = stack(count, setting);

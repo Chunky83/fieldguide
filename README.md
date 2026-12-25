@@ -311,7 +311,7 @@ How things get from one place to another.
 <a href="http://127.0.0.1:4173/t/easing-curve" title="A curve that describes how an animation's speed changes over time."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/easing-curve-dark.webp"><img src="docs/readme/index/easing-curve-light.webp" width="144" alt="Easing Curve"></picture></a>
 <a href="http://127.0.0.1:4173/t/stagger" title="Items animate one after another, or in waves, instead of all at once."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/stagger-dark.webp"><img src="docs/readme/index/stagger-light.webp" width="144" alt="Stagger"></picture></a>
 <a href="http://127.0.0.1:4173/t/squash-and-stretch" title="A moving shape stretches along its path when it is fast and squashes flat when it hits something, which makes it feel soft and alive instead of stiff."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/squash-and-stretch-dark.webp"><img src="docs/readme/index/squash-and-stretch-light.webp" width="144" alt="Squash and Stretch"></picture></a>
-<a href="http://127.0.0.1:4173/t/parallax" title="Layers that are meant to be near move further than layers that are far when the view moves."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/parallax-dark.webp"><img src="docs/readme/index/parallax-light.webp" width="144" alt="Parallax"></picture></a>
+<a href="http://127.0.0.1:4173/t/parallax" title="Layers that are meant to be near move farther than layers that are far when the view moves."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/parallax-dark.webp"><img src="docs/readme/index/parallax-light.webp" width="144" alt="Parallax"></picture></a>
 
 <details>
 <summary><b>All 42 in words, each with a prompt to copy</b></summary>
@@ -918,7 +918,7 @@ to a perfect circle at the top of each arc. One bounce takes 0.9 s.
 <summary>Parallax</summary>
 <br>
 
-Layers that are meant to be near move further than layers that are far when the view moves. The difference in speed is what the eye reads as depth.
+Layers that are meant to be near move farther than layers that are far when the view moves. The difference in speed is what the eye reads as depth.
 
 ```text
 Add parallax with 4 layers: when the view moves, the nearest layer moves the full

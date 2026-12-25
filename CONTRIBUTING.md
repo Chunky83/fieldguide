@@ -74,7 +74,7 @@ These terms have no page yet. Take one, or bring your own.
 
 A specimen is one term with its page, and it takes five steps:
 
-1. In `src/data/terms.ts`, add the id to `specimenOrder` and an entry to `terms`: name, meaning, when to use it, related terms.
+1. In `src/data/terms.ts`, add the id to `specimenOrder`, at the end of its category, and an entry to `terms`: name, meaning, when to use it, related terms.
 2. In `src/data/sandboxes.ts`, add its settings and its prompt.
 3. Build the demo in `src/demos/`, read the settings with `useSandbox("<id>")`, and list the file in `src/demos/registry.ts`. Start the demo with its picture, so that it shows before anyone scrolls.
 4. In `e2e/all-specimens.mjs`, add a step to `BY_HAND` for whatever you can do on the stage itself.

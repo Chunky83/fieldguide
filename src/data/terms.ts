@@ -137,9 +137,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "skeleton-screen": {
     id: "skeleton-screen",
     name: "Skeleton Screen",
-    aliases: ["skeleton loader", "content placeholder", "shimmer"],
+    aliases: ["skeleton loader", "content placeholder"],
     category: "ui",
-    tags: ["loading", "layout", "perceived speed"],
+    tags: ["loading", "layout", "perceived speed", "shimmer"],
     meaning:
       "Gray shapes in the layout of the content, shown while it loads. The page keeps its shape, so nothing jumps when the real content arrives.",
     useWhen: [
@@ -376,7 +376,7 @@ const terms: Record<SpecimenId, TermSource> = {
     category: "motion",
     tags: ["motion", "depth", "layers"],
     meaning:
-      "Layers that are meant to be near move further than layers that are far when the view moves. The difference in speed is what the eye reads as depth.",
+      "Layers that are meant to be near move farther than layers that are far when the view moves. The difference in speed is what the eye reads as depth.",
     useWhen: [
       "A flat scene should feel deep: game backgrounds, hero pictures, cards that tilt",
       "The movement follows the person's own scroll or pointer",
@@ -494,9 +494,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "normal-mapping": {
     id: "normal-mapping",
     name: "Normal Mapping",
-    aliases: ["bump mapping", "normal map", "tangent-space normals"],
+    aliases: ["normal map", "tangent-space normals"],
     category: "shaders",
-    tags: ["lighting", "texture", "detail"],
+    tags: ["lighting", "texture", "detail", "bump mapping"],
     meaning:
       "A texture that stores a direction for every pixel, so light reacts as if the surface had dents and ridges. The shape itself stays flat, which shows at its outline.",
     useWhen: [
@@ -539,9 +539,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "ambient-occlusion": {
     id: "ambient-occlusion",
     name: "Ambient Occlusion",
-    aliases: ["AO", "SSAO", "baked AO"],
+    aliases: ["AO"],
     category: "shaders",
-    tags: ["lighting", "3d", "depth"],
+    tags: ["lighting", "3d", "depth", "SSAO", "baked AO"],
     meaning:
       "Darkens creases, corners and contact points, because nearby surfaces block part of the surrounding light there. It is what makes an object sit on the ground instead of floating above it.",
     useWhen: ["Objects look like they float above the ground", "A scene lit by soft sky light needs depth"],

@@ -13,6 +13,11 @@ describe("specimen registry", () => {
     );
   });
 
+  it("lists the menu category by category, in the order of the tabs", () => {
+    const categories = listSpecimens().map((item) => item.category);
+    expect(categories.filter((category, i) => category !== categories[i - 1])).toEqual(CATEGORY_ORDER);
+  });
+
   it("includes the required named specimens", () => {
     expect(registry.wireframe.name).toBe("Wireframe");
     expect(registry["nine-patch"].name).toBe("Nine-patch");
