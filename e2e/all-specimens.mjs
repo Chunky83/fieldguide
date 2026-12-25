@@ -1186,6 +1186,8 @@ async function workFrame(_, page) {
   const late = await page.evaluate(() => (cancelAnimationFrame(window.watching), window.late));
   check(late === 0, `frames that show a new page where the old one was left: ${late}`);
 
+  // The page grows when its demo arrives, and the browser moves the place along with it.
+  await page.waitForFunction(() => !/Loading the demo/.test(document.querySelector("main").textContent));
   const left = await place(1e6);
   const related = page.locator("main a[href^='/t/']").last();
   const name = await related.textContent();
@@ -1199,6 +1201,126 @@ async function workFrame(_, page) {
   await page.goForward();
   const forward = async () => (await heading()) === name && (await top()) === 120;
   await until(forward, "Forward does not return to the place that was left");
+
+  // A key that is passed on to the page has to feel like the browser's own: the same glide to the same place.
+  // A low window has more to scroll, so that the end of the page hides no distance that got lost.
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await open(page, "visual-hierarchy", "no-preference");
+  const theme = page.getByRole("button", { name: /^Switch to/ });
+  // At rest is a third of a second in one place: a key takes a frame or two before it moves anything.
+  const rest = () =>
+    page.evaluate(
+      () =>
+        new Promise((done) => {
+          const box = window.scroller();
+          let [last, same] = [box.scrollTop, 0];
+          const watch = () => {
+            same = box.scrollTop === last ? same + 1 : 0;
+            last = box.scrollTop;
+            if (same < 20) requestAnimationFrame(watch);
+            else done(last);
+          };
+          watch();
+        }),
+    );
+  // Presses the keys from the top of the page, and tells each step the page took and where it ended.
+  async function press(from, keys) {
+    await place(0);
+    await rest();
+    await from.focus();
+    await page.evaluate(() => {
+      const box = window.scroller();
+      window.steps = [];
+      let last = box.scrollTop;
+      const watch = () => {
+        if (box.scrollTop !== last) window.steps.push(Math.abs(box.scrollTop - last));
+        last = box.scrollTop;
+        window.watching = requestAnimationFrame(watch);
+      };
+      watch();
+    });
+    for (const key of keys) {
+      await page.keyboard.down(key);
+      // Chrome drops a key that points up while the page is still at its top.
+      await page.waitForFunction(() => window.steps.length > 0);
+      await page.waitForTimeout(40);
+    }
+    for (const key of new Set(keys)) await page.keyboard.up(key);
+    const end = await rest();
+    return { end, steps: await page.evaluate(() => (cancelAnimationFrame(window.watching), window.steps)) };
+  }
+  for (const keys of [
+    ["PageDown"],
+    ["PageDown", "ArrowDown", "ArrowDown"],
+    Array(12).fill("ArrowDown"),
+    ["End", "PageUp"],
+    ["PageDown", "PageUp"],
+    ["PageDown", "Home"],
+  ]) {
+    const said = keys.length === 12 ? "a held ArrowDown" : keys.join(" then ");
+    const own = await press(page.locator("main"), keys);
+    const passed = await press(theme, keys);
+    if (keys.length === 1) {
+      const [most, count] = [Math.max(...passed.steps), passed.steps.length];
+      const glides = count > 5 && most < own.end / 2;
+      check(glides, `${said} on the theme button jumps: ${count} steps, the longest ${most} of ${own.end}px`);
+    }
+    const ends = `${said} ends at ${passed.end}px from the theme button and at ${own.end}px in the page`;
+    check(Math.abs(passed.end - own.end) <= 1, ends);
+  }
+
+  // A key's scroll that is still running must not run on into the page that opens next.
+  const parallax = menu.getByRole("link", { name: /^Parallax/ });
+  for (const [from, focus] of [["the page", page.locator("main")], ["the theme button", theme]]) {
+    await open(page, "visual-hierarchy", "no-preference");
+    await place(200);
+    await parallax.click();
+    await until(async () => (await heading()) === "Parallax", "the Parallax page does not open from the menu");
+    await focus.focus();
+    await page.keyboard.press("PageDown");
+    await until(async () => (await top()) > 0, `PageDown on ${from} does not scroll the page`);
+    await page.evaluate(() => history.back());
+    await until(async () => (await heading()) === "Visual Hierarchy", "Back does not open the page before");
+    const at = await rest();
+    check(at === 200, `Back right after PageDown on ${from} opens the page at ${at}px, and it was left at 200px`);
+
+    await place(0);
+    await rest();
+    await parallax.hover();
+    await focus.focus();
+    await page.keyboard.press("End");
+    await until(async () => (await top()) > 0, `End on ${from} does not scroll the page`);
+    await page.mouse.down();
+    await page.mouse.up();
+    await until(async () => (await heading()) === "Parallax", "the Parallax page does not open from the menu");
+    const start = await rest();
+    check(start === 0, `a menu click right after End on ${from} opens the new page ${start}px down`);
+  }
+
+  // With Shift the wheel means sideways. The turn after it, without Shift, tells that both have arrived.
+  await place(0);
+  const { x, y, width: across, height: tall } = await page.locator("header").first().boundingBox();
+  await page.mouse.move(x + across / 2, y + tall / 2);
+  await page.keyboard.down("Shift");
+  await page.mouse.wheel(0, 200);
+  await page.keyboard.up("Shift");
+  await page.mouse.wheel(0, 50);
+  await until(async () => (await top()) > 0, "the wheel over the header does not scroll the page");
+  const both = await rest();
+  check(both === 50, `Shift with the wheel over the header scrolls the page, by ${both - 50}px`);
+
+  // The list fills the menu's frame, so its edge belongs to the list as much as its middle does.
+  const frame = await menu.boundingBox();
+  const names = menu.getByRole("list");
+  for (const [side, at] of [["left", 4], ["right", frame.width - 4]]) {
+    await names.evaluate((list) => list.scrollTo(0, 0));
+    await place(0);
+    await page.mouse.move(frame.x + at, frame.y + frame.height / 2);
+    await page.mouse.wheel(0, 200);
+    const either = async () => (await top()) > 0 || (await names.evaluate((list) => list.scrollTop)) > 0;
+    await until(either, `the wheel at the ${side} edge of the menu scrolls nothing`);
+    check((await rest()) === 0, `the wheel at the ${side} edge of the menu scrolls the page and not the menu`);
+  }
 
   // A window that is too small for that scrolls as a whole, and still reaches the end of the page.
   for (const [width, height] of [[900, 700], [1280, 440]]) {
@@ -1214,7 +1336,7 @@ async function workFrame(_, page) {
     check(whole, `at ${size} the page still scrolls in a box of its own`);
     check(short <= 0, `at ${size} the end of the page stays ${short}px below the window`);
   }
-  return "window, keys, wheel, menu, focus, Back, small windows";
+  return "window, keys, wheel, menu, focus, Back, glide, small windows";
 }
 
 // What a phone does to a 3D picture: a finger on it, and graphics that go away in the background.

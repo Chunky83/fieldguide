@@ -270,7 +270,8 @@
 }
 
 .fg-scroll::-webkit-scrollbar-track {
-  margin-block-end: var(--fg-bar-end, 0);
+  margin: var(--fg-bar-inset, 0);
+  margin-block-end: var(--fg-bar-end, var(--fg-bar-inset, 0));
 }
 
 .fg-scroll::-webkit-scrollbar-thumb {

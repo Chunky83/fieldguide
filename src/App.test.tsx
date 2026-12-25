@@ -66,7 +66,7 @@ describe("FieldGuide shell", () => {
     expect(await screen.findByRole("heading", { name: "Visual Hierarchy" })).toBeInTheDocument();
     expect(screen.getByLabelText("Search specimens")).toHaveValue("");
     expect(menu.getAllByRole("link")).toHaveLength(specimenOrder.length);
-    expect(screen.getByRole("main")).toHaveFocus();
+    expect(screen.getByRole("main", { name: "Visual Hierarchy" })).toHaveFocus();
   });
 
   // A link picked with the pointer hands the focus on. Only a browser can tell, so that is tried there.
@@ -106,6 +106,7 @@ describe("FieldGuide shell", () => {
     Object.defineProperty(page, "scrollHeight", { value: 900 });
     Object.defineProperty(page, "clientHeight", { value: 400 });
     page.scrollBy = vi.fn();
+    page.scrollTo = vi.fn();
     return page;
   }
 
@@ -166,17 +167,101 @@ describe("FieldGuide shell", () => {
     const theme = screen.getByRole("button", { name: "Switch to dark mode" });
     theme.focus();
     fireEvent.keyDown(theme, { key: "PageDown" });
-    expect(page.scrollBy).toHaveBeenLastCalledWith(0, 350);
+    expect(page.scrollTo).toHaveBeenLastCalledWith({ top: 350, behavior: "smooth" });
+    page.scrollTop = 350;
+    fireEvent(page, new Event("scrollend"));
     fireEvent.keyDown(theme, { key: "ArrowUp" });
-    expect(page.scrollBy).toHaveBeenLastCalledWith(0, -40);
+    expect(page.scrollTo).toHaveBeenLastCalledWith({ top: 310, behavior: "smooth" });
     expect(theme).toHaveFocus();
 
+    page.scrollTop = 420;
+    fireEvent(page, new Event("scrollend"));
     const link = menu.getByRole("link", { name: /^Sandbox/ });
     link.focus();
     const left = fireEvent.keyDown(link, { key: " ", shiftKey: true });
-    expect(page.scrollBy).toHaveBeenLastCalledWith(0, -350);
+    expect(page.scrollTo).toHaveBeenLastCalledWith({ top: 70, behavior: "smooth" });
     expect(left).toBe(false);
     expect(link).toHaveFocus();
+  });
+
+  it("adds a key to the scroll that is still running, and stops at either end of the page", () => {
+    renderAt("/t/wireframe");
+    const page = inItsOwnBox();
+    const theme = screen.getByRole("button", { name: "Switch to dark mode" });
+    page.scrollTop = 20;
+    for (const [key, top] of [
+      ["ArrowDown", 60],
+      ["ArrowDown", 100],
+      ["PageDown", 450],
+      ["PageDown", 500],
+      ["PageUp", 150],
+      ["End", 500],
+      ["ArrowUp", 460],
+      ["Home", 0],
+      ["ArrowDown", 40],
+    ] as const) {
+      fireEvent.keyDown(theme, { key });
+      expect(page.scrollTo, key).toHaveBeenLastCalledWith({ top, behavior: "smooth" });
+    }
+  });
+
+  it.each<[string, (page: HTMLElement) => void]>([
+    ["the scroll has ended", (page) => fireEvent(page, new Event("scrollend"))],
+    ["a turn of the wheel over the page", (page) => fireEvent.wheel(page.firstElementChild!, { deltaY: 9 })],
+    ["a turn of the wheel outside the page", () => fireEvent.wheel(document.body, { deltaY: 9 })],
+    ["the pointer took hold of its bar", (page) => fireEvent.pointerDown(page)],
+    ["a key inside the page", (page) => fireEvent.keyDown(page, { key: "End" })],
+    ["a key with nothing in focus", () => fireEvent.keyDown(document.body, { key: "End" })],
+  ])("takes the next key from where the page is after %s", (_, act) => {
+    renderAt("/t/wireframe");
+    const page = inItsOwnBox();
+    const theme = screen.getByRole("button", { name: "Switch to dark mode" });
+    fireEvent.keyDown(theme, { key: "PageDown" });
+    page.scrollTop = 90;
+    act(page);
+    fireEvent.keyDown(theme, { key: "ArrowDown" });
+    expect(page.scrollTo).toHaveBeenLastCalledWith({ top: 130, behavior: "smooth" });
+  });
+
+  it("takes the next key from the top of a page that was just opened", async () => {
+    const { menu } = renderAt("/t/wireframe");
+    const page = inItsOwnBox();
+    const link = menu.getByRole("link", { name: /^Sandbox/ });
+    fireEvent.keyDown(link, { key: "PageDown" });
+    page.scrollTop = 90;
+    fireEvent.click(link);
+    expect(await screen.findByRole("heading", { name: "Sandbox" })).toBeInTheDocument();
+    fireEvent.keyDown(link, { key: "ArrowDown" });
+    expect(page.scrollTo).toHaveBeenLastCalledWith({ top: 40, behavior: "smooth" });
+  });
+
+  it("jumps for a reader who wants less motion", () => {
+    const system = window.matchMedia;
+    vi.spyOn(window, "matchMedia").mockImplementation((query) => ({ ...system(query), matches: true }));
+    renderAt("/t/wireframe");
+    const page = inItsOwnBox();
+    const theme = screen.getByRole("button", { name: /^Switch to/ });
+    fireEvent.keyDown(theme, { key: "PageDown" });
+    expect(page.scrollTo).toHaveBeenLastCalledWith({ top: 350, behavior: "instant" });
+    page.scrollTop = 90;
+    fireEvent.keyDown(theme, { key: "ArrowDown" });
+    expect(page.scrollTo).toHaveBeenLastCalledWith({ top: 130, behavior: "instant" });
+  });
+
+  it("jumps in a browser that does not tell when a scroll has ended", () => {
+    const tells = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "onscrollend")!;
+    Reflect.deleteProperty(HTMLElement.prototype, "onscrollend");
+    try {
+      renderAt("/t/wireframe");
+      const page = inItsOwnBox();
+      const theme = screen.getByRole("button", { name: "Switch to dark mode" });
+      fireEvent.keyDown(theme, { key: "PageDown" });
+      page.scrollTop = 90;
+      fireEvent.keyDown(theme, { key: "ArrowDown" });
+      expect(page.scrollTo).toHaveBeenLastCalledWith({ top: 130, behavior: "instant" });
+    } finally {
+      Object.defineProperty(HTMLElement.prototype, "onscrollend", tells);
+    }
   });
 
   it("leaves a key to the control that needs it", () => {
@@ -192,10 +277,10 @@ describe("FieldGuide shell", () => {
     all.focus();
     fireEvent.keyDown(all, { key: "ArrowDown" });
     fireEvent.keyDown(search, { key: "PageDown", ctrlKey: true });
-    expect(page.scrollBy).not.toHaveBeenCalled();
+    expect(page.scrollTo).not.toHaveBeenCalled();
 
     fireEvent.keyDown(search, { key: "PageDown" });
-    expect(page.scrollBy).toHaveBeenCalledTimes(1);
+    expect(page.scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 350, behavior: "smooth" });
   });
 
   it("scrolls the page for a turn of the wheel outside it, unless a list there scrolls itself", () => {
@@ -208,6 +293,7 @@ describe("FieldGuide shell", () => {
 
     fireEvent.wheel(within(page).getByRole("heading", { name: "Wireframe" }), { deltaY: 120 });
     fireEvent.wheel(screen.getByRole("heading", { name: "FieldGuide" }), { deltaY: 120, ctrlKey: true });
+    fireEvent.wheel(screen.getByRole("heading", { name: "FieldGuide" }), { deltaY: 120, shiftKey: true });
     const list = menu.getByRole("list");
     list.style.overflowY = "auto";
     Object.defineProperty(list, "scrollHeight", { value: 900 });

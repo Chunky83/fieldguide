@@ -25,6 +25,8 @@ import { cn } from "cn";
 
 const SCROLL_KEYS = new Set([" ", "PageDown", "PageUp", "Home", "End", "ArrowDown", "ArrowUp"]);
 
+const wantsCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
   const specimens = useMemo(() => listSpecimens(), []);
   const { mode, toggle } = useThemeMode();
@@ -38,6 +40,8 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
   const detail = useRef<HTMLElement>(null);
   const followed = useRef(false);
   const places = useRef(new Map<string, number>());
+  // Where the scroll of a passed-on key is headed, for as long as it runs.
+  const goal = useRef<number | null>(null);
   const shown = filterSpecimens(specimens, { query, category });
   const otherMode = mode === "dark" ? "light" : "dark";
 
@@ -45,7 +49,11 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
   // the reader left it. A browser does that for a window, but not for a box inside it.
   useLayoutEffect(() => {
     const node = detail.current;
-    if (node) node.scrollTop = (arrival === "POP" && places.current.get(visit)) || 0;
+    if (!node) return;
+    goal.current = null;
+    // Chrome runs a key's scroll on past a jump, into the new page. Only another smooth one ends it.
+    node.scrollTo({ top: node.scrollTop, behavior: "smooth" });
+    node.scrollTop = (arrival === "POP" && places.current.get(visit)) || 0;
   }, [visit, arrival]);
 
   useEffect(() => {
@@ -60,8 +68,7 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
     if (!node) return;
     const { top } = node.getBoundingClientRect();
     if (top >= 0 && top < window.innerHeight / 2) return;
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    node.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    node.scrollIntoView({ behavior: wantsCalm() ? "auto" : "smooth", block: "start" });
   }, [selected, recovered, visit]);
 
   useEffect(() => {
@@ -72,6 +79,19 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
       if (!node || !(from instanceof Element) || node.contains(from)) return null;
       return getComputedStyle(node).overflowY !== "visible" && node.scrollHeight > node.clientHeight ? node : null;
     }
+    const forget = () => {
+      goal.current = null;
+    };
+    // A key adds to the scroll that still runs, as in Chrome. Without scrollend nobody can tell
+    // whether one does, so such a browser jumps.
+    function glide(node: HTMLElement, distance: number) {
+      const end = node.scrollHeight - node.clientHeight;
+      const top = Math.min(end, Math.max(0, (goal.current ?? node.scrollTop) + distance));
+      const smooth = "onscrollend" in node && !wantsCalm();
+      // A scroll to where the box already is never ends, because it never starts.
+      goal.current = smooth && Math.abs(top - node.scrollTop) >= 1 ? top : null;
+      node.scrollTo({ top, behavior: smooth ? "smooth" : "instant" });
+    }
     function hand(event: KeyboardEvent) {
       if (!SCROLL_KEYS.has(event.key) || event.defaultPrevented) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -79,21 +99,33 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
       const from = event.target as Element;
       if (!node) return;
       // With nothing in focus the box takes the focus, and the browser scrolls it in its own way.
-      if (from === document.body) node.focus({ preventScroll: true });
-      else if (!keepsKey(from, event.key)) {
+      if (from === document.body) {
+        forget();
+        node.focus({ preventScroll: true });
+      } else if (!keepsKey(from, event.key)) {
         event.preventDefault();
-        node.scrollBy(0, keyDistance(event.key, event.shiftKey, node));
+        glide(node, keyDistance(event.key, event.shiftKey, node));
       }
     }
     function turn(event: WheelEvent) {
       const node = box(event.target);
-      if (!node || event.ctrlKey || event.defaultPrevented || ownScroller(event.target as Element)) return;
+      // Ctrl makes it a zoom, and Shift a turn sideways.
+      if (!node || event.ctrlKey || event.shiftKey || event.defaultPrevented) return;
+      if (ownScroller(event.target as Element)) return;
       const { deltaY, deltaMode } = event;
+      forget();
       node.scrollBy(0, deltaY * (deltaMode === 1 ? 40 : deltaMode === 2 ? node.clientHeight : 1));
     }
+    // Whatever else scrolls the page starts with one of these on it.
+    const page = detail.current;
+    const taken = ["keydown", "wheel", "pointerdown"];
+    for (const type of taken) page?.addEventListener(type, forget, { capture: true, passive: true });
+    page?.addEventListener("scrollend", forget);
     window.addEventListener("keydown", hand);
     window.addEventListener("wheel", turn, { passive: true });
     return () => {
+      for (const type of taken) page?.removeEventListener(type, forget, { capture: true });
+      page?.removeEventListener("scrollend", forget);
       window.removeEventListener("keydown", hand);
       window.removeEventListener("wheel", turn);
     };
@@ -156,6 +188,7 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
               ref={detail}
               id="specimen-detail"
               tabIndex={-1}
+              aria-label={selected.name}
               onScroll={(event) => places.current.set(visit, event.currentTarget.scrollTop)}
               className="fg-scroll scroll-mt-4 outline-none shell:absolute shell:-top-4 shell:-right-5 shell:-bottom-5 shell:-left-1 shell:scroll-py-2 shell:overflow-y-auto shell:pt-4 shell:pb-5 shell:pl-1 shell:[--fg-bar-end:0.75rem]"
             >
@@ -209,11 +242,11 @@ function SpecimenMenu({ items, selectedId }: { items: TermEntry[]; selectedId: s
     <nav
       aria-label="Specimen list"
       // The box takes its height from the list and stops at the frame's edge, so the two always match.
-      className="flex min-w-0 flex-col self-start rounded-lg border border-dashed border-[var(--fg-border-strong)] bg-[var(--fg-surface)] p-2 lg:sticky lg:top-4 lg:max-h-80 shell:max-h-full print:hidden"
+      className="flex min-w-0 flex-col self-start rounded-lg border border-dashed border-[var(--fg-border-strong)] bg-[var(--fg-surface)] lg:sticky lg:top-4 lg:max-h-80 shell:max-h-full print:hidden"
     >
       <ul
         ref={list}
-        className="fg-scroll relative flex min-h-0 gap-1 overflow-auto lg:flex-col"
+        className="fg-scroll relative flex min-h-0 gap-1 overflow-auto p-2 [--fg-bar-inset:6px] lg:flex-col"
       >
         {items.length === 0 ? (
           <li className="px-2 py-3 text-sm text-[var(--fg-secondary)]">
