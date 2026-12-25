@@ -59,6 +59,10 @@ describe("neumorph shadows", () => {
     }
   });
 
+  it("keeps the accent blue where a blue reads", () => {
+    expect(accentOn(SURFACE)).toBe("#1d4ed8");
+  });
+
   it("turns both shadows inward when pressed", () => {
     const pair = { light: "#fff", dark: "#000" };
     expect(softShadow({ distance: 8, blur: 16 }, pair, false)).toBe("8px 8px 16px #000, -8px -8px 16px #fff");

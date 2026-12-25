@@ -101,7 +101,7 @@ export function narrate({ items, last }: Todo): string {
 }
 
 // A little longer than the slowest server, so that what follows the answer still shows.
-export const CHART_SECONDS = 3.5;
+const CHART_SECONDS = 3.5;
 
 export const chartPercent = (seconds: number) => Math.round((seconds / CHART_SECONDS) * 1000) / 10;
 

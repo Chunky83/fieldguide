@@ -47,6 +47,11 @@ describe("squash and stretch", () => {
     expect(onFloor(15).length).toBeLessThan(onFloor(30).length);
   });
 
+  it("stays on the floor no longer above 30% than at 30%", () => {
+    const moments = (amount: number) => keyPoses(amount).map(({ at }) => at);
+    expect(moments(60)).toEqual(moments(30));
+  });
+
   it("shows the full stretch and the full squash in the key poses at every amount", () => {
     for (const amount of [5, 15, 30, 60]) {
       const tall = keyPoses(amount).map(({ at }) => pose(at, amount, true).tall);

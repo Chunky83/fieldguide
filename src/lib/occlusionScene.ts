@@ -36,7 +36,7 @@ function box(id: string, color: string, [x, z]: [number, number], [width, height
 }
 
 // A wall, a box pushed against it, a second box that leaves a narrow gap, and a ball.
-export const PARTS: readonly Part[] = [
+const PARTS: readonly Part[] = [
   { id: "ground", color: "#efebe3", solid: { kind: "plane", height: 0 } },
   box("wall", "#c3cddd", [-0.4, -0.7], [3, 1.9, 0.5]),
   box("box", "#e8a87c", [-1.15, 0], [0.9, 0.9, 0.9]),

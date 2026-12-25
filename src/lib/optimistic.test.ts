@@ -75,6 +75,12 @@ describe("optimistic update", () => {
     expect(narrate(state)).toContain("already is the way");
   });
 
+  it("offers no second try for an older press when both are refused, the newest one first", () => {
+    const state = run(press(1, { fails: true }), press(2, { target: false, fails: true }), answer(2), answer(1));
+    expect(view(state)).toEqual({ waiting: false, optimistic: false, busy: false, retry: null });
+    expect(narrate(state)).toContain("already is the way");
+  });
+
   it("does not let a late answer undo a newer one", () => {
     const state = run(press(1), press(2, { target: false }), answer(2));
     expect(view(state)).toEqual({ waiting: false, optimistic: false, busy: false, retry: null });

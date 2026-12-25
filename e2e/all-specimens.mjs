@@ -335,7 +335,21 @@ const BY_HAND = {
     await panel.getByRole("radio", { name: "Match the content" }).click();
     await stage.getByText("Nothing moves when the content arrives.").waitFor();
     // However long the wait is, it ends loaded.
-    await stage.getByRole("button", { name: "Load again" }).press("Enter");
+    const again = stage.getByRole("button", { name: "Load again" });
+    await again.press("Enter");
+    await stage.locator("[data-phase=loaded]").waitFor();
+    for (const name of ["Pulse", "Shimmer"]) {
+      await panel.getByRole("radio", { name }).click();
+      // The movement ends with the wait, so one call starts the wait and looks.
+      const moves = () =>
+        again.evaluate(async (button, wanted) => {
+          button.click();
+          await new Promise(requestAnimationFrame);
+          const running = document.querySelector("[data-testid=stage]").getAnimations({ subtree: true });
+          return running.some((one) => one.animationName === wanted && one.playState === "running");
+        }, `skeleton-${name.toLowerCase()}`);
+      await until(moves, `with ${name}, nothing on the skeleton moves while the page loads`);
+    }
     await stage.locator("[data-phase=loaded]").waitFor();
   },
 
@@ -762,8 +776,24 @@ const BY_HAND = {
   async stagger({ stage }) {
     const items = stage.getByTestId("stagger-items");
     const first = await items.locator("li").first().elementHandle();
-    await stage.getByRole("button", { name: "Replay" }).click();
+    const replay = stage.getByRole("button", { name: "Replay" });
+    await replay.click();
     await until(() => first.evaluate((item) => !item.isConnected), "Replay does not play the entrance again");
+    // The entrance can be over before Playwright looks, so one call plays it and follows it.
+    const leads = () =>
+      replay.evaluate((button) => {
+        button.click();
+        return new Promise((resolve) => {
+          requestAnimationFrame(function look() {
+            const items = [...document.querySelectorAll("[data-testid=stagger-items] li")];
+            const shown = items.map((item) => Number(getComputedStyle(item).opacity));
+            if (shown[0] > shown.at(-1) + 0.5) resolve(true);
+            else if (shown.every((opacity) => opacity === 1)) resolve(false);
+            else requestAnimationFrame(look);
+          });
+        });
+      });
+    await until(leads, "after Replay the first item is never ahead of the last one");
     const arrived = (all) => all.every((item) => getComputedStyle(item).opacity === "1");
     await until(() => items.locator("li").evaluateAll(arrived), "an item never arrives");
   },
@@ -775,12 +805,32 @@ const BY_HAND = {
   },
 
   async "squash-and-stretch"({ stage }) {
+    const ball = stage.getByTestId("squash-ball");
+    // On a busy computer the bounce slows down with the frames, so the time alone is no limit.
+    const { travel, bend } = await ball.evaluate(
+      (node) =>
+        new Promise((resolve) => {
+          const end = performance.now() + 2000;
+          const bottoms = [];
+          let bend = 0;
+          (function look() {
+            const [cy, rx, ry] = ["cy", "rx", "ry"].map((name) => Number(node.getAttribute(name)));
+            bottoms.push(cy + ry);
+            bend = Math.max(bend, Math.abs(rx - ry));
+            const travel = Math.max(...bottoms) - Math.min(...bottoms);
+            const over = performance.now() > end && bottoms.length > 60;
+            if (over || (travel > 50 && bend > 5)) resolve({ travel, bend });
+            else requestAnimationFrame(look);
+          })();
+        }),
+    );
+    check(travel > 50, `the ball does not bounce: its height changes by only ${travel.toFixed(1)}`);
+    check(bend > 5, `the ball stays round while it bounces: its two radii differ by only ${bend.toFixed(1)}`);
     await stage.getByRole("button", { name: "Pause" }).click();
     await stage.getByRole("button", { name: "Play", exact: true }).waitFor();
     await stage.getByRole("button", { name: "Play one bounce" }).press("Enter");
     // One bounce ends at the top of the arc, where the ball is round again.
     await stage.locator("[data-testid=squash-scene][data-mode=rest]").waitFor();
-    const ball = stage.getByTestId("squash-ball");
     check((await ball.getAttribute("rx")) === (await ball.getAttribute("ry")), "the ball does not end round");
   },
 };
@@ -1360,7 +1410,15 @@ const jobs = [
   ["every page in one load", workWalk],
   ...(await findTerms(windows[0])).map((id) => [id, workTerm]),
 ];
-const queue = ONLY ? jobs.filter(([id]) => ONLY.includes(id)) : [...jobs];
+const known = jobs.map(([id]) => id);
+const wanted = ONLY?.map((name) => name.trim()) ?? known;
+const unknown = wanted.filter((name) => !known.includes(name));
+if (unknown.length > 0) {
+  const list = (names) => names.map((name) => `"${name}"`).join(", ");
+  console.error(`FIELDGUIDE_ONLY has names that no job has: ${list(unknown)}\nThe jobs are: ${list(known)}`);
+  process.exit(1);
+}
+const queue = jobs.filter(([id]) => wanted.includes(id));
 let failures = 0;
 
 async function runJobs(context) {

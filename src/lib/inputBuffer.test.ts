@@ -101,6 +101,11 @@ describe("input buffering", () => {
     expect(message).toMatch(/^Ordinary jump/);
   });
 
+  it("takes a press that comes in just past the end as one at the end", () => {
+    const late = advanceDrop(newDrop(false), DROP.end + 50, 120).drop;
+    expect(pressJump(late, 120).drop.jumpAt).toBe(DROP.end);
+  });
+
   it("goes stale when a real drop has landed, never while it falls or shows examples", () => {
     expect(isStale(playWithPress(500, 120).drop)).toBe(true);
     expect(isStale(advanceDrop(newDrop(false), 500, 120).drop)).toBe(false);

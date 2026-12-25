@@ -44,7 +44,7 @@ export const INKS: Record<InkSet, Ink[]> = {
   ],
 };
 
-export function screenAngle(angle: number, offset: number): number {
+function screenAngle(angle: number, offset: number): number {
   return (angle + offset + 180) % 180;
 }
 

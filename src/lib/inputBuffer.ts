@@ -71,7 +71,7 @@ export function isStale(drop: Drop) {
   return drop.landed && !drop.example;
 }
 
-export function dropMessage(at: number, windowMs: number): string {
+function dropMessage(at: number, windowMs: number): string {
   const kind = pressKind(at, DROP.landing, windowMs);
   const early = Math.round(DROP.landing - at);
   if (kind === "ground") {

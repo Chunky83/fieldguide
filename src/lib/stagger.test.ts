@@ -56,5 +56,6 @@ describe("the total", () => {
     expect(spell(2800)).toBe("2.8 s");
     expect(axisEnd(600)).toBe(1000);
     expect(axisEnd(2800)).toBe(3000);
+    expect(axisEnd(2200)).toBe(2500);
   });
 });
