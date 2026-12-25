@@ -864,7 +864,7 @@ const terms: Record<SpecimenId, TermSource> = {
       "city builder", "strategy game", "diamond tiles", "parallel lines",
     ],
     meaning:
-      "3D objects seen from above and from a corner, as in many diagrams and games. Nothing gets smaller with distance: a block at the back is as big as one in front. Upright edges stay upright and the others slant at 30 degrees, a bit less in most games.",
+      "3D objects seen from above and from a corner, as in many diagrams and games. Nothing gets smaller with distance: a block at the back is as big as one in front. Upright edges stay upright and the others slant at 30 degrees, or a bit less.",
     useWhen: ["Diagrams, game scenes, pictures that show what a product does"],
     avoidWhen: ["Real depth or perspective matters"],
     related: ["low-poly", "voxel", "bento-grid", "spatial-flow"],

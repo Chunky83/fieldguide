@@ -23,10 +23,7 @@
   height: clamp(17rem, calc(100dvh - 27.5rem), 26rem);
 }
 
-/*
-  FieldGuide theme tokens. Light is the default, dark keeps the same blue accent.
-  Text colors reach 4.5:1 on every surface here. Edge and control colors reach 3:1.
-*/
+/* Text colors reach 4.5:1 on every surface here. Edge and control colors reach 3:1. */
 :root,
 [data-mode="light"] {
   --fg-canvas: #ffffff;

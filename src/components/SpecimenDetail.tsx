@@ -129,6 +129,8 @@ function Workbench({ entry }: { entry: TermEntry }) {
             tabIndex={-1}
             className={cn(
               "order-1 min-w-0 bg-[var(--fg-subtle)] p-3 outline-none sm:p-4",
+              // A caption keeps its words in place while a slider changes the number in it.
+              "[&_.fg-note]:tabular-nums",
               wide && "md:col-span-2",
             )}
           >

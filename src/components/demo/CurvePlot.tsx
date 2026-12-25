@@ -54,8 +54,8 @@ export function CurvePlot({
 
   return (
     <figure className="flex flex-col gap-2 pt-1">
-      <figcaption className="fg-note flex flex-wrap items-baseline gap-x-4 gap-y-0.5 tabular-nums">
-        <span className="font-medium text-[var(--fg-text)]">{title}</span>
+      <figcaption className="fg-note flex flex-wrap items-baseline gap-x-4 gap-y-0.5">
+        <span className="font-medium text-[var(--fg-text)] normal-nums">{title}</span>
         {compare && label && (
           <>
             <Key className="bg-[var(--fg-accent)]">{label}</Key>
@@ -121,7 +121,7 @@ function Line({ path, color, width }: { path: string; color: string; width: numb
 
 function Key({ className, children }: { className: string; children: string }) {
   return (
-    <span className="inline-flex items-baseline gap-1.5">
+    <span className="inline-flex items-baseline gap-1.5 normal-nums">
       <span aria-hidden className={cn("h-0.5 w-3.5 self-center rounded-full", className)} />
       {children}
     </span>

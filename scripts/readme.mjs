@@ -182,5 +182,5 @@ for (const [name, text] of Object.entries(BLOCKS)) {
 }
 readme = readme.replace(/https?:\/\/[^\s"'()<>]+(?=\/t\/[a-z0-9-])/g, homepage);
 await writeFile(at("README.md"), file.includes("\r\n") ? readme.replaceAll("\n", "\r\n") : readme);
-// Leaving also stops Chrome. Closing it first can take a minute on Windows.
+// A Chrome that is still closing would keep this script open.
 process.exit();

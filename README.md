@@ -788,7 +788,7 @@ together). Keep text on it at 4.5 to 1 at its weakest spot.
 <summary>Isometric</summary>
 <br>
 
-3D objects seen from above and from a corner, as in many diagrams and games. Nothing gets smaller with distance: a block at the back is as big as one in front. Upright edges stay upright and the others slant at 30 degrees, a bit less in most games.
+3D objects seen from above and from a corner, as in many diagrams and games. Nothing gets smaller with distance: a block at the back is as big as one in front. Upright edges stay upright and the others slant at 30 degrees, or a bit less.
 
 ```text
 Illustrate a 4 by 4 block scene in #3b82f6 with these floors, row by row: 1 3 1 3, 4 2 4

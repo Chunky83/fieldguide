@@ -37,7 +37,7 @@ const CARDS = {
     pose: (page) => drag(page, page.getByTestId("ninepatch-handle"), 30, 60),
   },
   "rice-the-design": { crop: [12, 12, 322] },
-  "type-scale": { window: DESKTOP, crop: [17, 78, 408] },
+  "type-scale": { window: DESKTOP, crop: [17, 58, 408] },
   "skeleton-screen": { crop: [29, 136, 288] },
   "empty-state": { crop: [12, 90, 322] },
   affordance: {
@@ -81,6 +81,7 @@ const CARDS = {
     },
   },
   "easing-curve": { crop: [32, 80, 264] },
+  stagger: { crop: [12, 2, 322] },
   "squash-and-stretch": { crop: [13, 150, 320] },
   parallax: { crop: [59, 12, 228] },
 };
@@ -212,13 +213,16 @@ async function visit(browser, id, { mode, width, height = 1700, scale = 2, movin
   await page.goto(`${APP}/t/${id}`, { waitUntil: "commit" });
   await page.waitForFunction(() => {
     const stage = document.querySelector("[data-testid=stage]");
-    return stage?.querySelector("canvas, svg, button") && !/Loading the demo/.test(stage.textContent);
+    return stage?.firstElementChild && !/Loading the demo/.test(stage.textContent);
   });
   await page.evaluate(async () => {
     await document.fonts.ready;
     const frame = () => new Promise(requestAnimationFrame);
-    const canvas = document.querySelector("[data-testid=stage] canvas:not([data-testid])");
-    while (canvas && !canvas.dataset.engine) await frame();
+    const canvas = document.querySelector("[data-testid=stage] [aria-roledescription='3D view'] canvas");
+    for (let i = 0; canvas && !canvas.dataset.engine; i++) {
+      if (i > 600) throw new Error("the 3D view never starts");
+      await frame();
+    }
     for (let i = 0; i < 6; i++) await frame();
   });
   // The hint on a 3D view is for people who can turn it, and a picture does not turn.
@@ -467,9 +471,14 @@ export async function takePictures(terms, names, tour) {
     // screen: anywhere else its letters have colored edges.
     args: [...GRAPHICS, "--ignore-gpu-blocklist", "--disable-gpu-rasterization", "--disable-lcd-text"],
   });
-  await Promise.all(
-    Array.from({ length: WINDOWS }, async () => {
-      for (let take = jobs.shift(); take; take = jobs.shift()) await take(browser);
-    }),
-  );
+  try {
+    await Promise.all(
+      Array.from({ length: WINDOWS }, async () => {
+        for (let take = jobs.shift(); take; take = jobs.shift()) await take(browser);
+      }),
+    );
+  } finally {
+    // Only a Chrome that is closed clears its profile folder, which can take over a minute on a busy computer.
+    await Promise.race([browser.close(), new Promise((late) => setTimeout(late, 90_000))]);
+  }
 }

@@ -1,5 +1,6 @@
 import { OrbitControls, type OrbitControlsProps } from "@react-three/drei";
 import { Canvas, type CanvasProps } from "@react-three/fiber";
+import { useReducedMotion } from "motion/react";
 import {
   useEffect,
   useMemo,
@@ -174,10 +175,13 @@ export function StageCanvas({
 }
 
 function Orbit({ controls, ...props }: OrbitControlsProps & { controls: RefObject<OrbitHandle | null> }) {
+  const still = useReducedMotion();
   // The controls note where to go back to before their target is set, so note it again here.
   useEffect(() => controls.current?.saveState(), [controls]);
 
-  return <OrbitControls ref={controls} enablePan={false} enableZoom={false} {...props} />;
+  return (
+    <OrbitControls ref={controls} enableDamping={!still} enablePan={false} enableZoom={false} {...props} />
+  );
 }
 
 function WebGLFallback() {
