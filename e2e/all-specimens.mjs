@@ -219,7 +219,7 @@ async function checkSources(page, when) {
         end.setStart(word, word.length - 1);
         end.setEnd(word, word.length);
         return {
-          name: node.firstChild.textContent + word.textContent,
+          name: node.textContent.replace(", opens in a new tab", ""),
           href: node.getAttribute("href"),
           apart: node.target === "_blank" && ["noopener", "noreferrer"].every((rel) => node.relList.contains(rel)),
           alone: arrow.getBoundingClientRect().top >= end.getBoundingClientRect().bottom,
@@ -232,8 +232,57 @@ async function checkSources(page, when) {
     check(apart, `${when} the source "${name}" does not open apart from the app`);
     check(!alone, `${when} the arrow of the source "${name}" stands on a line of its own`);
   }
-  const address = sourcesOf(page).getByText(links[0].href, { exact: true });
-  check(!(await address.isVisible()), `${when} a source shows its address, which is for paper`);
+  for (const { name, href } of links) {
+    const shown = await sourcesOf(page).getByText(href, { exact: true }).isVisible();
+    check(!shown, `${when} the source "${name}" shows its address, which is for paper`);
+  }
+}
+
+// How bright a color is to the eye, from 0 to 1, as the contrast rules of WCAG count it.
+function brightness(red, green, blue) {
+  const [r, g, b] = [red, green, blue].map((level) => {
+    const share = level / 255;
+    return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+// The share of each side of a link that its focus mark really paints, 3:1 against what was there before.
+async function markSides(page, link) {
+  const ROOM = 8;
+  await page.mouse.move(0, 0);
+  await page.keyboard.press("Tab");
+  await page.evaluate(() => document.activeElement.blur());
+  await link.scrollIntoViewIfNeeded();
+  const box = await link.boundingBox();
+  check(box.height < 30, "the source looked at takes two lines, so its focus mark is no plain box");
+  const clip = { x: box.x - ROOM, y: box.y - ROOM, width: box.width + 2 * ROOM, height: box.height + 2 * ROOM };
+  // Colors fade in, the mark's own included, so each picture waits until nothing moves.
+  const around = { screenshot: () => page.screenshot({ clip }) };
+  const plain = await still(around);
+  await link.evaluate((node) => node.focus({ preventScroll: true }));
+  const marked = await still(around);
+  const [before, after] = await Promise.all(
+    [plain, marked].map((png) => sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true })),
+  );
+  const { width, height } = after.info;
+  const edge = Math.round((ROOM * width) / clip.width);
+  const sides = { left: 0, right: 0, top: 0, bottom: 0 };
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const i = (y * width + x) * 3;
+      const was = brightness(before.data[i], before.data[i + 1], before.data[i + 2]);
+      const is = brightness(after.data[i], after.data[i + 1], after.data[i + 2]);
+      if ((Math.max(was, is) + 0.05) / (Math.min(was, is) + 0.05) < 3) continue;
+      if (x < edge) sides.left += 1;
+      if (x >= width - edge) sides.right += 1;
+      if (y < edge) sides.top += 1;
+      if (y >= height - edge) sides.bottom += 1;
+    }
+  }
+  const tall = height - 2 * edge;
+  const wide = width - 2 * edge;
+  return { left: sides.left / tall, right: sides.right / tall, top: sides.top / wide, bottom: sides.bottom / wide };
 }
 
 async function drag(page, target, right, down) {
@@ -1083,6 +1132,85 @@ async function workShell(_, page) {
   check(mark.shown, "a source that the keyboard reaches shows no focus mark");
   const fits = `reaches ${mark.reach}px out, and the page box cuts it at ${mark.room}px`;
   check(mark.reach <= mark.room, `the focus mark of a source ${fits}`);
+  // A mark can be asked for and still not show: no width, no color, or cut off by a box around the link.
+  const papers = new Set();
+  for (const theme of ["light", "dark"]) {
+    await page.getByRole("button", { name: `Switch to ${theme} mode` }).click();
+    papers.add(await paper());
+    const sides = await markSides(page, source);
+    const faint = Object.entries(sides).filter(([, share]) => share < 1);
+    const seen = faint.map(([side, share]) => `${side} ${Math.round(share * 100)}%`).join(", ");
+    check(faint.length === 0, `in the ${theme} theme the focus mark of a source does not show all around: ${seen}`);
+  }
+  check(papers.size === 2, "the focus mark of a source was looked at in one theme only");
+
+  // Whoever opens a source keeps their place here, and the site that opens learns nothing about this app.
+  await page.getByTestId("panel").getByRole("radio", { name: "Product" }).click();
+  const place = () =>
+    page.evaluate(() => {
+      const prompt = document.querySelector("[data-testid=prompt]").textContent;
+      return [location.href, scrollY, document.querySelector("main").scrollTop, prompt].join("\n");
+    });
+  const outside = await source.getAttribute("href");
+  const there = (url) => url.href === outside;
+  // No other site may answer in this test, so the page that opens is written here.
+  await page.context().route(there, (route) => route.fulfill({ contentType: "text/html", body: "A source" }));
+  for (const how of ["the Enter key", "a click"]) {
+    await source.focus();
+    await source.scrollIntoViewIfNeeded();
+    const before = await place();
+    const asks = (request) => there(new URL(request.url()));
+    const asking = page.context().waitForEvent("request", { predicate: asks, timeout: 5_000 });
+    const opening = page.waitForEvent("popup", { timeout: 5_000 });
+    const both = Promise.all([asking, opening]).catch(() => [null, null]);
+    await (how === "a click" ? source.click() : page.keyboard.press("Enter"));
+    const [asked, opened] = await both;
+    check(opened, `with ${how}, a source does not open in a tab of its own`);
+    await opened.waitForLoadState();
+    check(!("referer" in asked.headers()), `with ${how}, a source tells its site where the reader came from`);
+    check(await opened.evaluate(() => window.opener === null), `with ${how}, the site of a source can reach back`);
+    await opened.close();
+    await page.bringToFront();
+    check((await place()) === before, `with ${how}, opening a source moves the reader on the page they were on`);
+  }
+  await page.context().unroute(there);
+
+  // Where the window itself scrolls, Tab brings a control in at the window's edge, and its mark needs room there.
+  for (const [width, height, id] of [[1024, 470, "isometric"], [960, 600, "shader"]]) {
+    await page.setViewportSize({ width, height });
+    await open(page, id, "no-preference");
+    const tight = [];
+    let stops = 0;
+    for (const key of ["Tab", "Shift+Tab"]) {
+      await page.evaluate((down) => {
+        scrollTo(0, down ? 0 : document.documentElement.scrollHeight);
+        const inside = document.querySelectorAll("main a[href], main button, main input, main [tabindex]");
+        (down ? document.querySelector("main") : inside[inside.length - 1]).focus({ preventScroll: true });
+      }, key === "Tab");
+      for (let turn = 0; turn < 80; turn += 1) {
+        await page.keyboard.press(key);
+        const stop = await page.evaluate(async () => {
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          const control = document.activeElement;
+          if (!control.closest("main") || control.matches("main")) return null;
+          const { top, bottom } = control.getBoundingClientRect();
+          const page = document.documentElement;
+          return {
+            name: control.getAttribute("aria-label") ?? control.textContent.trim().slice(0, 30),
+            above: scrollY > 0 ? top : Infinity,
+            below: scrollY + innerHeight < page.scrollHeight - 1 ? innerHeight - bottom : Infinity,
+          };
+        });
+        if (!stop) break;
+        stops += 1;
+        const room = Math.min(stop.above, stop.below);
+        if (room < 6) tight.push(`"${stop.name}" ${Math.round(room)}px after ${key}`);
+      }
+    }
+    check(stops > 20, `Tab went through ${stops} controls of ${id}, too few to mean much`);
+    const where = `on ${id}, ${width} by ${height}`;
+    check(tight.length === 0, `${where}, a control has no room for its focus mark: ${tight.join(", ")}`);
+  }
 
   // Paper is white, so a page prints in the light theme whatever is saved, and without the menu.
   await page.setViewportSize(SHEET);
@@ -1092,9 +1220,16 @@ async function workShell(_, page) {
   check(printed === daylight, `with dark saved, a page prints ${printed}, and not ${daylight}`);
   check(!(await menu.isVisible()), "the menu is printed");
   // Nobody can click on paper, so there a source says where it is.
-  const [address] = await sourcesOf(page).getByRole("link").evaluateAll((links) => links.map((link) => link.href));
-  check(await sourcesOf(page).getByText(address, { exact: true }).isVisible(), "on paper a source has no address");
-  check(!(await sourcesOf(page).locator("a svg").first().isVisible()), "on paper a source keeps its arrow");
+  const onPaper = await sourcesOf(page).getByRole("link").evaluateAll((links) => links.map((link) => link.href));
+  check(onPaper.length >= 2, `the page printed here lists ${onPaper.length} sources, too few to tell them apart`);
+  for (const address of onPaper) {
+    const there = await sourcesOf(page).getByText(address, { exact: true }).isVisible();
+    check(there, `on paper the source at ${address} has no address`);
+  }
+  const arrows = await sourcesOf(page)
+    .locator("a svg")
+    .evaluateAll((icons) => icons.filter((icon) => getComputedStyle(icon).display !== "none").length);
+  check(arrows === 0, `on paper ${arrows} sources keep their arrow`);
   const narrow = await page.evaluate(() => {
     const width = (name) => document.querySelector(name).getBoundingClientRect().width;
     return width("header") - width("main");
@@ -1752,6 +1887,13 @@ const browser = await chromium.launch({
 });
 const windows = await Promise.all(Array.from({ length: WINDOWS }, () => openWindow(browser)));
 
+// Only a Chrome that is closed clears its profile folder out of the temp folder. Leaving without that
+// kept one folder per run. Closing can take long on Windows, so it gets ten seconds and no more.
+async function leave(code) {
+  await Promise.race([browser.close(), new Promise((done) => setTimeout(done, 10_000))]);
+  process.exit(code);
+}
+
 const started = Date.now();
 const jobs = [
   ["the app itself", workShell],
@@ -1767,7 +1909,7 @@ const unknown = wanted.filter((name) => !known.includes(name));
 if (unknown.length > 0) {
   const list = (names) => names.map((name) => `"${name}"`).join(", ");
   console.error(`FIELDGUIDE_ONLY has names that no job has: ${list(unknown)}\nThe jobs are: ${list(known)}`);
-  process.exit(1);
+  await leave(1);
 }
 const queue = jobs.filter(([id]) => wanted.includes(id));
 let failures = 0;
@@ -1802,5 +1944,4 @@ async function runJobs(context) {
 
 await Promise.all(windows.map(runJobs));
 console.log(`${failures === 0 ? "All good" : `${failures} failed`} in ${Math.round((Date.now() - started) / 1000)}s`);
-// Leaving also stops Chrome. Closing it first can take half a minute on Windows.
-process.exit(failures === 0 ? 0 : 1);
+await leave(failures === 0 ? 0 : 1);

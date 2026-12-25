@@ -74,8 +74,8 @@ These terms have no page yet. Take one, or bring your own.
 
 A specimen is one term with its page, and it takes six steps:
 
-1. In `src/data/terms.ts`, add the id to `specimenOrder`, at the end of its category, and an entry to `terms`: name, meaning, when to use it, related terms.
-2. In `src/data/sources.ts`, add one to three sources for it. [Give sources](#give-sources) says which.
+1. In `src/data/terms.ts`, add the id to `specimenOrder`, at the end of its category, and an entry to `terms`: name, meaning, when to use it, related terms. In `src/data/terms.test.ts`, add the id to the `required` list, with a word that its text has to hold.
+2. In `src/data/sources.ts`, add one to three sources for it, at the same place as in `specimenOrder`. [Give sources](#give-sources) says which.
 3. In `src/data/sandboxes.ts`, add its settings and its prompt.
 4. Build the demo in `src/demos/`, read the settings with `useSandbox("<id>")`, and list the file in `src/demos/registry.ts`. Start the demo with its picture, so that it shows before anyone scrolls.
 5. In `e2e/all-specimens.mjs`, add a step to `BY_HAND` for whatever you can do on the stage itself.
@@ -99,7 +99,7 @@ Everything inside `${...}` is highlighted in the prompt. Give a setting `view: t
 
 Does your demo have its own shader? Put `<ShaderCode parts={{ Shape: yourShader }} />` below the stage, and people can read and copy the code that runs.
 
-Search, categories, and related links all read from `terms`.
+Search, categories, and related links all read from `terms`. The page shows `aliases` as "also called", so list only other names that people really use for the same thing, and that a source shows. A part of it, a tool for it, one kind of it or a looser word goes in `tags`, which only the search reads.
 
 ## Give sources
 
@@ -107,11 +107,12 @@ Every page ends with one to three sources, so that a reader can go deeper. Each 
 
 - Pick a page that explains the term well. Add the paper or the post the term comes from, when you can find it.
 - Open the page and read it before you list it. If it says something else than our page does, find out which is right and fix ours.
-- Write the title and the names the way the page shows them. Leave the year out when the page gives none.
-- Use the page's own `https` address: no link shortener, and none of the tracking parts some sites add after a `?`.
-- Write the note yourself, in one sentence of at most 110 characters. Say what the reader finds there, and do not quote the page.
+- Write the title and the names the way the page shows them. End the names without a full stop or a comma, so `Adobe` and not `Adobe Inc.`: the page writes those itself. Leave the year out when the page gives none, and for a manual or a specification that keeps changing.
+- Use the page's own `https` address, copied from the address bar: no link shortener, and none of the tracking parts some sites add after a `?`.
+- Write the note yourself: one sentence of at most 110 characters, that starts with a capital letter or a digit and ends with a full stop. Say what the reader finds there, and do not quote the page. Name no section or page number of a page that keeps changing.
+- Say that a work was the first, or that it named something, only when another source says so too. A page cannot prove that about itself.
 
-`npm test` checks the form of every entry. `npm run sources` opens every address and lists the pages that are gone, that have moved to another site, or that no longer show the title we give them. It needs the internet. Some sites turn a script away, and it lists those as shut: open them by hand.
+`npm test` checks the form of every entry. `npm run sources` opens every address and lists the pages that are gone, that have moved to another site, or that no longer show the title we give them. It reads titles only, so whether a note or a year still holds is for you to read. It needs the internet, and says so when no address answers. Some sites turn a script away, and it lists those as shut: open them by hand.
 
 ## Keep it self-contained
 

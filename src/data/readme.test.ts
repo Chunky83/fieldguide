@@ -32,6 +32,14 @@ describe("README", () => {
     );
   });
 
+  it.each(specimenOrder)("says what %s means in the words of the app", (id) => {
+    const { meaning } = registry[id];
+    const first = meaning.split(/(?<=\.) /)[0].replaceAll('"', "&quot;");
+    const hint = 'Run "npm run readme" to write the meanings again.';
+    expect(readme.includes(`<a href="${homepage}/t/${id}" title="${first}">`), hint).toBe(true);
+    expect(readme.includes(`\n\n${meaning}\n\n`), hint).toBe(true);
+  });
+
   it("shows the prompt that belongs to each setting you can pick", () => {
     const picks = [
       ...readme.matchAll(/<details name="([a-z-]+)".*>\n<summary><b>(.+)<\/b>[^]*?\n> (.+)\n/g),

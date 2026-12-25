@@ -92,7 +92,10 @@ describe("specimen registry", () => {
 
     for (const entry of listSpecimens()) {
       const haystack = `${entry.name} ${entry.meaning} ${entry.prompt.phrase} ${entry.prompt.fullPrompt}`.toLowerCase();
-      for (const token of required[entry.id]) {
+      const tokens: string[] | undefined = required[entry.id];
+      const missing = `Add ${entry.id} to the list above, with a word that its text must hold.`;
+      expect(tokens, missing).toBeDefined();
+      for (const token of tokens ?? []) {
         expect(haystack).toContain(token);
       }
     }

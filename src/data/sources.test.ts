@@ -2,14 +2,22 @@ import { describe, expect, it } from "vitest";
 import { sources } from "@/data/sources";
 import { specimenOrder } from "@/data/terms";
 
-const all = specimenOrder.flatMap((id) => sources[id].map((source) => ({ id, ...source })));
+const FILE = "src/data/sources.ts";
+const all = specimenOrder.flatMap((id) => (sources[id] ?? []).map((source) => ({ id, ...source })));
 
-const TRACKER = /^(utm_|fbclid$|gclid$|mc_|ref$|ref_src$|source$)/;
-const SHORTENERS = ["bit.ly", "t.co", "goo.gl", "tinyurl.com", "ow.ly", "buff.ly", "is.gd"];
+const TRACKER = /^(utm_|fbclid$|gclid$|mc_|ref$|ref_src$|source$)/i;
+const SHORTENERS = [
+  ...["bit.ly", "t.co", "goo.gl", "tinyurl.com", "ow.ly", "buff.ly", "is.gd"],
+  ...["lnkd.in", "rebrand.ly", "t.ly", "shorturl.at", "cutt.ly", "rb.gy", "tiny.cc"],
+];
 
 describe("sources", () => {
   it("gives every term one to three, and none twice", () => {
-    expect(Object.keys(sources)).toEqual([...specimenOrder]);
+    const listed = Object.keys(sources);
+    expect([...listed].sort(), `${FILE} has an entry for every term, and for nothing else`).toEqual(
+      [...specimenOrder].sort(),
+    );
+    expect(listed, `${FILE} lists the terms in the order of specimenOrder`).toEqual([...specimenOrder]);
     for (const id of specimenOrder) {
       const addresses = sources[id].map((source) => source.href);
       expect(addresses.length, id).toBeGreaterThanOrEqual(1);
@@ -22,10 +30,10 @@ describe("sources", () => {
     for (const { id, href } of all) {
       const address = new URL(href);
       expect(address.protocol, href).toBe("https:");
-      expect(address.href, `${id}: ${href}`).toBe(href);
+      expect(address.href, `${id}: copy ${href} from the address bar, where it reads ${address.href}`).toBe(href);
       expect(address.username + address.password, href).toBe("");
       expect([...address.searchParams.keys()].filter((key) => TRACKER.test(key)), href).toEqual([]);
-      expect(SHORTENERS, href).not.toContain(address.hostname);
+      expect(SHORTENERS, `${id}: ${href} is a short link`).not.toContain(address.hostname.replace(/^www\./, ""));
     }
   });
 
@@ -34,9 +42,16 @@ describe("sources", () => {
     for (const { id, title, by, year, note } of all) {
       for (const text of [title, by, note]) expect(text, id).toMatch(/^\S(.*\S)?$/);
       // The page writes the comma, the year and the full stop after it.
-      expect(by, `${id}: ${by}`).not.toMatch(/[.,;:]$/);
-      expect(note, `${id}: ${note}`).toMatch(/^[A-Z0-9].*\.$/);
-      expect(note.length, `${id}: ${note}`).toBeLessThanOrEqual(110);
+      expect(by, `${id}: end "${by}" without a full stop or a comma`).not.toMatch(/[.,;:]$/);
+      // A quotation mark or a bracket may stand before the first letter and after the full stop.
+      expect(note, `${id}: start with a capital or a digit, and end with a full stop: "${note}"`).toMatch(
+        /^["“‘(]?[\p{Lu}\p{N}].*\.["”’)]?$/u,
+      );
+      const inside = note.replace(/\.["”’)]?$/, "");
+      expect(inside, `${id}: one sentence, and not "${note}"`).not.toMatch(
+        /(?<!\b(?:vs|e\.g|i\.e|cf|St|Dr|Mr|Mrs|Ms|Jr|Inc|No))[.!?]["”’)]?\s+["“‘(]?\p{Lu}/u,
+      );
+      expect(note.length, `${id}: at most 110 characters, and not "${note}"`).toBeLessThanOrEqual(110);
       if (year !== undefined) {
         expect(Number.isInteger(year), `${id}: ${year}`).toBe(true);
         expect(year, id).toBeGreaterThanOrEqual(1800);
