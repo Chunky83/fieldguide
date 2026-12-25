@@ -46,6 +46,8 @@ export interface TermEntry {
     renderer: DemoRendererKind;
     module: string;
   };
+  // The module of a drawing that shows the same idea. It gets a tab beside the demo.
+  illustration?: string;
   status: "draft" | "reviewed";
 }
 

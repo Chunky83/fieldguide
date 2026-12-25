@@ -2,8 +2,12 @@ import type { SpecimenId } from "@/data/terms";
 import { countSizes, type TileSize } from "@/lib/bento";
 import { fillNames } from "@/lib/brutal";
 import { hslToHex } from "@/lib/color";
+import { brokenParts } from "@/lib/degradation";
 import { describeEasing } from "@/lib/easing";
 import { INKS, screenAngles } from "@/lib/halftone";
+import { inFrames } from "@/lib/hitstop";
+import { flashTime } from "@/lib/impactFrame";
+import { wayTo } from "@/lib/scent";
 import { EMPTY_CAUSES, EMPTY_TONES, emptyPrompt, shuffleEmpty } from "@/lib/emptyState";
 import { describeMaterial } from "@/lib/material";
 import { MESH_HOME, placeName } from "@/lib/meshGradient";
@@ -372,6 +376,142 @@ export const sandboxes = {
         : live`Add input buffering to the jump: remember a jump press for ${t.window}. If the character lands within that time, jump on the first frame on the ground. Forget the press once that time has passed, or once it has been used.`,
   }),
 
+  hitstop: sandbox({
+    wide: true,
+    params: {
+      light: range("Stop on a light hit", { min: 0, max: 150, step: 10, initial: 60, unit: " ms" }),
+      heavy: range("Stop on a heavy hit", { min: 0, max: 500, step: 10, initial: 160, unit: " ms" }),
+      who: choice("What stands still", ["Attacker and target", "Whole picture"], "Attacker and target"),
+      shiver: toggle("Shake the one who is hit", true),
+      speed: choice("Playback speed", ["Slow motion", "Full speed"], "Full speed", { view: true }),
+    },
+    presets: {
+      None: { light: 0, heavy: 0 },
+      Snappy: { light: 40, heavy: 90 },
+      Heavy: { light: 70, heavy: 240 },
+      "Too long": { light: 150, heavy: 500 },
+    },
+    prompt: (v, t) => {
+      if (v.light === 0 && v.heavy === 0) {
+        return live`Use ${"no hitstop"} in this fight: when a hit lands, ${"nothing pauses"}, and the swing goes straight through.`;
+      }
+      const long = (ms: number, text: string) => live`${`${text} (about ${inFrames(ms)})`}`;
+      const both = v.light > 0 && v.heavy > 0;
+      const times = both
+        ? live`${long(v.light, t.light)} on a light hit and ${long(v.heavy, t.heavy)} on a heavy one`
+        : v.heavy > 0
+          ? live`${long(v.heavy, t.heavy)} on a heavy hit, and ${"not at all on a light one"}`
+          : live`${long(v.light, t.light)} on a light hit, and ${"not at all on a heavy one"}`;
+      const who =
+        v.who === "Whole picture"
+          ? live`${"the whole picture, background and sparks too,"}`
+          : live`${"the attacker and the target"}`;
+      const rest = v.who === "Whole picture" ? live`` : live` ${"Everything around them keeps moving."}`;
+      const shiver = v.shiver ? live` ${"Shake the one who is hit a little, side to side, while it is frozen."}` : live``;
+      return live`Add hitstop to the hits in this game, which runs at 60 frames a second. The moment a hit lands, freeze ${who} for ${times}. Then carry on at full speed.${rest}${shiver} Remember a button pressed during the stop, so that no press is lost.`;
+    },
+  }),
+
+  "information-scent": sandbox({
+    params: {
+      goal: choice("What you came for", ["Send shoes back", "Find a late parcel", "Clean muddy shoes"], "Send shoes back"),
+      naming: choice("Link names", ["Vague", "Clever", "Clear"], "Clear"),
+      lines: toggle("A line under each link", true),
+      marks: toggle("Mark the words that help", false, { view: true }),
+    },
+    presets: {
+      "Strong scent": { naming: "Clear", lines: true },
+      "Names only": { naming: "Clear", lines: false },
+      "Office words": { naming: "Vague", lines: false },
+      "Too funny": { naming: "Clever", lines: false },
+    },
+    prompt: (v) => {
+      const { section, example } = wayTo(v.goal);
+      const { Clear, Vague, Clever } = section.names;
+      const line = v.lines
+        ? live`${`Put one line under each link that names what is behind it, like “${section.line}”`}`
+        : live`${"Show the names alone, with no line under them."}`;
+      const test = live`Then test it: ${example} must see where to click ${"at a glance"}.`;
+      if (v.naming === "Vague") {
+        return live`Give the links of this help center ${v.lines ? "names with no information scent" : "no information scent"}: use ${`broad names that would fit anything, like “${Vague}” for ${Clear.toLowerCase()}`}. ${line} Expect ${example} to ${v.lines ? "read every line" : "guess, open a page and go back"}.`;
+      }
+      if (v.naming === "Clever") {
+        return live`Give the links of this help center ${v.lines ? "names with a weak information scent" : "a weak information scent"}: use ${`playful names that make sense only afterwards, like “${Clever}” for ${Clear.toLowerCase()}`}. ${line} Expect ${example} to ${v.lines ? "read every line" : "guess, open a page and go back"}.`;
+      }
+      return live`Give the links of this help center a strong information scent. Name each one ${`after what people find behind it, in the words they would use, like “${Clear}” and not “${Vague}”`}. Put the word that matters first, and repeat it in the heading of the page behind the link. ${line} ${test}`;
+    },
+  }),
+
+  "graceful-degradation": sandbox({
+    params: {
+      plan: choice("When a part fails", ["Error page", "Leave a hole", "Step down"], "Step down"),
+      booking: toggle("Booking is down", true),
+      map: toggle("Map is down", true),
+      photo: toggle("Photo is down", false),
+      reviews: toggle("Reviews are down", false),
+    },
+    presets: {
+      "All is well": { booking: false, map: false, photo: false, reviews: false },
+      "One bad day": { plan: "Step down", booking: true, map: false, photo: false, reviews: true },
+      "Everything is down": { plan: "Step down", booking: true, map: true, photo: true, reviews: true },
+      "No plan": { plan: "Error page", booking: false, map: true, photo: false, reviews: false },
+    },
+    prompt: (v) => {
+      const down = brokenParts(v).map(({ name }) => name);
+      const now = down.length
+        ? live`Right now ${`${list.format(down)} ${down.length > 1 || v.reviews ? "are" : "is"} down`}.`
+        : live`Right now ${"every part works"}.`;
+      if (v.plan === "Error page") {
+        return live`Build this restaurant page ${"without graceful degradation"}: when any part fails, ${"replace the whole page with an error message"}. ${now}`;
+      }
+      if (v.plan === "Leave a hole") {
+        return live`Build this restaurant page ${"without graceful degradation"}: load every part on its own, and ${"leave an empty box where one fails"}. ${now}`;
+      }
+      const simpler = [
+        v.booking && "For the booking form, show the phone number and until when someone answers.",
+        v.map && "For the map, show the address and a button that copies it.",
+        v.photo && "For the photo, say in words what it shows.",
+        v.reviews && "For the reviews, show the last score you saved, with its date.",
+      ].filter((line): line is string => Boolean(line));
+      const plan = simpler.length ? live`${simpler.join(" ")}` : live`${"Prepare one for each part before it is needed."}`;
+      return live`Build this restaurant page with graceful degradation. Load every part on its own, so that one failure never takes the others down. When a part fails, ${"put something simpler in its place that does the same job"}, and say in a few words what is missing. ${now} ${plan} Never show old data as if it were new.`;
+    },
+  }),
+
+  "perceived-latency": sandbox({
+    params: {
+      seconds: range("The search takes", { min: 0.2, max: 12, step: 0.2, initial: 3, unit: " s" }),
+      answers: toggle("Button answers at once", true),
+      sign: choice("While it works", ["Nothing", "Spinner", "Progress bar", "Skeleton"], "Progress bar"),
+      pieces: toggle("Show flights as they come", true),
+    },
+    presets: {
+      Silent: { seconds: 3, answers: false, sign: "Nothing", pieces: false },
+      "Spinner only": { seconds: 3, answers: true, sign: "Spinner", pieces: false },
+      "Keeps talking": { seconds: 6, answers: true, sign: "Progress bar", pieces: true },
+      "Quick already": { seconds: 0.6, answers: true, sign: "Nothing", pieces: false },
+    },
+    prompt: (v, t) => {
+      const wait = live`The real wait is about ${t.seconds}`;
+      if (!v.answers && v.sign === "Nothing" && !v.pieces) {
+        return live`Do ${"nothing about the perceived latency"} of this flight search. ${wait}, and ${"nothing changes on screen until every flight is there"}.`;
+      }
+      const answer = v.answers
+        ? live`${"Answer the press within 0.1 seconds: the button changes to “Searching…”."}`
+        : live`${"The button itself does not change."}`;
+      const sign = {
+        Nothing: "Show no sign of the work itself.",
+        Spinner: "Show a spinner with a few words while it works.",
+        "Progress bar": "Show a progress bar that counts the airlines that have answered. It must never run ahead of the real work.",
+        Skeleton: "Show gray shapes where the flights will be.",
+      }[v.sign];
+      const flights = v.pieces
+        ? "Add each flight the moment it arrives, below the others so that nothing jumps, and let people pick it right away."
+        : "Show the flights together once the last one is in.";
+      return live`Lower the perceived latency of this flight search. ${wait} and cannot get shorter. ${answer} ${sign} ${flights} If the search fails, take the waiting sign away, say so, and offer Try again.`;
+    },
+  }),
+
   "spatial-flow": sandbox({
     params: {
       depth: range("Shrink per layer", {
@@ -489,6 +629,46 @@ export const sandboxes = {
             : live`the nearest layer moves the full distance and each layer behind it less, down to ${slowest} times for the farthest`;
       const way = v.axis === "Sideways" ? "sideways only" : "both sideways and up and down";
       return live`Add parallax with ${t.layers} layers: when the view moves, ${rule}. Move the layers ${way}. Tie the movement to the person's own scroll or pointer, never to a timer, and turn it off for people who ask for reduced motion.`;
+    },
+  }),
+
+  "impact-frame": sandbox({
+    params: {
+      frames: range("Impact frames", { min: 0, max: 3, step: 1, initial: 1 }),
+      look: choice("Look of the hit", ["Black and white", "Flipped colors", "Two colors"], "Black and white"),
+      lines: toggle("Speed lines", true),
+      bids: toggle("Also on every bid", false),
+      speed: choice("Playback", ["Slow motion", "Full speed"], "Full speed", { view: true }),
+    },
+    presets: {
+      "One frame": { frames: 1, look: "Black and white", lines: true, bids: false },
+      Comic: { frames: 2, look: "Two colors", lines: true, bids: false },
+      "No impact": { frames: 0, bids: false },
+      "Too much": { frames: 3, bids: true },
+    },
+    // Without a frame there is no look to talk about, and two draws in a row could ask for the same thing.
+    shuffle: (random) => ({
+      frames: 1 + Math.floor(random() * 3),
+      look: (["Black and white", "Flipped colors", "Two colors"] as const)[Math.floor(random() * 3)],
+      lines: random() < 0.5,
+      bids: random() < 0.5,
+    }),
+    prompt: (v) => {
+      if (v.frames === 0) {
+        const bids = v.bids ? "The same goes for every new bid." : "On a new bid only the number jumps.";
+        return live`Bring the “SOLD” stamp down on this auction card ${"without an impact frame"}: ${"the card gives way a little when it lands, and keeps its normal colors all the time"}. ${bids}`;
+      }
+      const count = v.frames === 1 ? "1 frame" : `${v.frames} frames`;
+      const look = {
+        "Black and white": "in pure black and white, with light and dark swapped",
+        "Flipped colors": "with every color flipped, like a photo negative",
+        "Two colors": "in two flat colors, black on yellow",
+      }[v.look];
+      const lines = v.lines ? "with thin lines that point at the stamp" : "with no extra lines";
+      const bids = v.bids
+        ? "Do the same on every new bid."
+        : "Keep it for the sale: on a new bid only the number jumps.";
+      return live`Add an impact frame when the “SOLD” stamp lands on this auction card. For ${`${count} at 24 a second, about ${flashTime(v.frames)} ms`}, show the whole card ${look}, ${lines}. Let nothing move while it shows, then go straight back to normal and let the card settle. ${bids} Never flash more than three times in a second, and leave the flash out for people who ask for less motion.`;
     },
   }),
 

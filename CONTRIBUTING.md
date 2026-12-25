@@ -23,7 +23,7 @@ These terms have no page yet. Take one, or bring your own.
 - **Undo over Confirm**: let people take an action back instead of asking "Are you sure?".
 - **Debounce and Throttle**: two ways to act less often than the events come in.
 - **Dead Zone**: the small movement of a stick or a pointer that a control ignores.
-- **Hit Stop and Screen Shake**: a short freeze and a jolt that make a hit land.
+- **Screen Shake**: a short jolt of the whole picture that makes a hit land.
 - **Infinite Scroll and Pagination**: one endless list against numbered pages.
 
 ### Shaders
@@ -96,6 +96,8 @@ blob: sandbox({
 ```
 
 Everything inside `${...}` is highlighted in the prompt. Give a setting `view: true` when it only changes how you look at the demo. There are also `choice`, `color`, and `text` settings, and `stage` for values you change on the demo itself.
+
+A page can also have an illustration: a playful drawing in a second tab, for someone who has never met the idea. The demo stays the real thing, built from working parts, and always comes first. An illustration is one web page, `src/illustrations/<id>.html`, with its styles and its script inside. List it in `src/demos/registry.ts` next to the demo, and give that name as `illustration` in the entry. The app adds its fonts, and sets `data-theme` on its `<html>` to `light` or `dark`, also while the page is open. Like a demo, it stands still for people who ask for less motion.
 
 Does your demo have its own shader? Put `<ShaderCode parts={{ Shape: yourShader }} />` below the stage, and people can read and copy the code that runs.
 

@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Impact Frame, a drawing</title>
+<style>
+/* The app's colors and type. Layout: the picture with its slider, the steps and settings beside it, then all 24 frames. */
+:root {
+  color-scheme: light;
+  --canvas: #ffffff; --surface: #ffffff; --subtle: #f9fafb; --well: #eceef1; --pill: #ffffff;
+  --text: #111827; --secondary: #555d6b; --border: #e5e7eb; --border-strong: #d4d4d8; --edge: #868d9a;
+  --accent: #2563eb; --fill: #2563eb; --live: #1d4ed8; --live-bg: #e8f1fb;
+  --ok: #15803d; --ok-bg: #dcfce7;
+  --scene: #eef0f3; --scene-line: #8b93a1; --bag: #334155; --bag-band: #1e293b;
+  --glove: #dc4a2d; --glove-shade: #a83521; --sleeve: #94a3b8; --spark: #111827;
+  --sans: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --canvas: #0b0c0f; --surface: #12141a; --subtle: #16181f; --well: #22242b; --pill: #2c2f38;
+    --text: #f4f4f5; --secondary: #a1a1aa; --border: #24262d; --border-strong: #363942; --edge: #676b76;
+    --accent: #60a5fa; --live: #93c5fd; --live-bg: #1b2a45;
+    --ok: #4ade80; --ok-bg: #17301f;
+    --scene: #1b1e26; --scene-line: #676b76; --bag: #8391a7; --bag-band: #5b677d;
+    --glove: #f0593f; --glove-shade: #b93a25; --sleeve: #cbd5e1; --spark: #f4f4f5;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0b0c0f; --surface: #12141a; --subtle: #16181f; --well: #22242b; --pill: #2c2f38;
+  --text: #f4f4f5; --secondary: #a1a1aa; --border: #24262d; --border-strong: #363942; --edge: #676b76;
+  --accent: #60a5fa; --live: #93c5fd; --live-bg: #1b2a45;
+  --ok: #4ade80; --ok-bg: #17301f;
+  --scene: #1b1e26; --scene-line: #676b76; --bag: #8391a7; --bag-band: #5b677d;
+  --glove: #f0593f; --glove-shade: #b93a25; --sleeve: #cbd5e1; --spark: #f4f4f5;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+::selection { background: var(--live-bg); color: var(--live); }
+body { margin: 0; background: var(--subtle); color: var(--text); font: 14px/1.5 var(--sans); }
+h1, h2, h3, p, ul, ol { margin: 0; }
+h2, h3 { font-size: 13px; font-weight: 600; }
+.note { color: var(--secondary); font-size: 13px; }
+.button { font: 500 13px/1 var(--sans); color: var(--text); background: var(--surface); border: 1px solid var(--edge); border-radius: 8px; padding: 9px 12px; cursor: pointer; }
+.button:hover:not([aria-disabled="true"]) { border-color: var(--accent); }
+.button[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+.button.primary { background: var(--fill); border-color: var(--fill); color: #ffffff; }
+.button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main, .stage { display: flex; flex-direction: column; gap: 16px; }
+main { padding: 16px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.bar h2 { font-size: 15px; }
+.bar #reset { margin-left: auto; }
+
+.play { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "guide" "deck" "set"; }
+@media (min-width: 860px) {
+  .play { grid-template-columns: minmax(0, 1fr) 250px; grid-template-rows: auto 1fr; grid-template-areas: "deck guide" "deck set"; }
+}
+.guide { grid-area: guide; display: flex; flex-direction: column; gap: 12px; }
+.deck { grid-area: deck; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.settings { grid-area: set; display: flex; flex-direction: column; gap: 14px; }
+
+.steps { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px; counter-reset: step; }
+.steps li { position: relative; padding-left: 30px; color: var(--secondary); counter-increment: step; }
+.steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 21px; height: 21px; border-radius: 50%; border: 1px solid var(--edge); display: grid; place-items: center; font-size: 12px; font-weight: 600; line-height: 1; }
+.steps li.now { color: var(--text); }
+.steps li.now::before { background: var(--fill); border-color: var(--fill); color: #ffffff; }
+.steps li.done::before { content: "\2713"; border-color: var(--ok); color: var(--ok); }
+/* Two lines above the picture, three beside it. The room is there from the start: no button moves when the words come. */
+.result { min-height: 58px; display: grid; align-items: center; border-radius: 8px; padding: 8px 12px; font-weight: 600; background: var(--ok-bg); color: var(--ok); }
+.result:empty { background: none; }
+@media (min-width: 860px) { .result { min-height: 79px; } .steps li:last-child { min-height: 63px; } }
+@media (max-width: 719px) { .steps li + li { min-height: 42px; } }
+
+.screen { border: 1px solid var(--border-strong); border-radius: 10px; overflow: hidden; aspect-ratio: 16 / 9; background: var(--scene); }
+.scene { display: block; width: 100%; height: 100%; }
+.scene .bg { fill: var(--scene); }
+.scene .rail { fill: var(--scene-line); }
+.scene .chain { stroke: var(--scene-line); fill: none; stroke-linecap: round; }
+.scene .bag { fill: var(--bag); }
+.scene .band { fill: var(--bag-band); }
+.scene .arm { stroke: var(--sleeve); fill: none; stroke-linecap: round; }
+.scene .cuff { stroke: var(--glove-shade); fill: none; }
+.scene .glove { fill: var(--glove); }
+.scene .thumb { fill: var(--glove-shade); }
+.scene .spark { stroke: var(--spark); fill: none; stroke-linecap: round; }
+.scene .shade { fill: #000000; opacity: 0.14; }
+.scene .shine { fill: #ffffff; opacity: 0.18; }
+.scene .flip { filter: invert(1) contrast(1.2); }
+.stark .a { fill: var(--a); }
+.stark .b { fill: var(--b); }
+.stark .la { stroke: var(--a); fill: none; }
+.stark .lb { stroke: var(--b); fill: none; }
+
+.transport { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.transport input { flex: 1 1 140px; min-width: 0; height: 32px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.transport input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.nudge { display: grid; place-items: center; width: 36px; padding: 8px 0; }
+/* Everything in this row keeps its room while it is out of sight. Otherwise the row would wrap when the words "impact
+   frame" come, the buttons below would move, and the next press would land on the wrong one. */
+.where { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 22px; font-variant-numeric: tabular-nums; }
+#where { min-width: 13ch; white-space: nowrap; }
+.ask { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 8px; }
+.either { display: inline-grid; } /* two texts in one place, one of them on show */
+.either > span { grid-area: 1 / 1; }
+.off { visibility: hidden; }
+.chip { display: inline-block; border-radius: 999px; padding: 0 8px; font-size: 12px; font-weight: 600; background: var(--text); color: var(--canvas); }
+
+.group { display: flex; flex-direction: column; gap: 6px; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg.stack { flex-direction: column; }
+.seg label { position: relative; flex: 1 1 auto; }
+.seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.seg span { display: block; text-align: center; font: 500 13px/1 var(--sans); padding: 9px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--surface); }
+.seg input:hover + span { border-color: var(--accent); }
+.seg input:checked + span { background: var(--live-bg); border-color: var(--accent); color: var(--live); }
+.seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.reel { display: flex; flex-direction: column; gap: 8px; }
+.reel-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.sheet { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+@media (max-width: 620px) { .sheet { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.cell { aspect-ratio: 16 / 9; border: 1px solid var(--border-strong); border-radius: 5px; overflow: hidden; background: var(--well); display: grid; place-items: center; color: var(--secondary); font-size: 11px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.cell.now { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar">
+    <h2 id="try">Find it</h2>
+    <p class="note">24 frames, one second</p>
+    <button type="button" class="button" id="reset">Start over</button>
+  </div>
+
+  <div class="stage">
+    <p class="task">Animation is a row of still drawings called frames. This punch is 24 of them, shown in one second. One of them is not like the others.</p>
+
+    <div class="play">
+      <div class="guide">
+        <ol class="steps" id="steps">
+          <li data-step="watch"><strong>Watch.</strong> Press Play and watch the hit.</li>
+          <li data-step="find"><strong>Find.</strong> <span id="find-text"></span></li>
+          <li data-step="compare"><strong>Compare.</strong> <span id="compare-text"></span></li>
+        </ol>
+        <p class="result" id="status" role="status"></p>
+      </div>
+
+      <div class="deck">
+        <div class="screen"><svg id="view" class="scene" viewBox="0 0 640 360" role="img"></svg></div>
+        <div class="where">
+          <span id="where"></span>
+          <span class="chip off" id="tag">impact frame</span>
+          <span class="ask" id="ask">
+            <span class="note either" id="warn"><span>Careful: Play makes the picture flash.</span><span hidden>Less motion is on: Play shows 3 still pictures, no flash.</span></span>
+            <button type="button" class="button either" id="flash" hidden><span>Show the flash</span><span>Skip the flash</span></button>
+          </span>
+        </div>
+        <div class="transport">
+          <button type="button" class="button primary" id="play">Play</button>
+          <button type="button" class="button" id="slow">Play slowly</button>
+          <button type="button" class="button nudge" id="back" aria-label="Back one frame">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <input type="range" id="scrub" min="1" max="24" step="1" value="1" aria-label="Frame" autocomplete="off">
+          <button type="button" class="button nudge" id="forward" aria-label="Forward one frame">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="settings">
+        <div class="group" role="radiogroup" aria-labelledby="count-name">
+          <h3 id="count-name">Impact frames</h3>
+          <div class="seg">
+            <label><input type="radio" name="count" value="0" autocomplete="off"><span>None</span></label>
+            <label><input type="radio" name="count" value="1" autocomplete="off" checked><span>1</span></label>
+            <label><input type="radio" name="count" value="2" autocomplete="off"><span>2</span></label>
+            <label><input type="radio" name="count" value="3" autocomplete="off"><span>3</span></label>
+          </div>
+        </div>
+        <div class="group" role="radiogroup" aria-labelledby="look-name">
+          <h3 id="look-name">Look</h3>
+          <div class="seg stack">
+            <label><input type="radio" name="look" value="bw" autocomplete="off" checked><span>Black and white</span></label>
+            <label><input type="radio" name="look" value="flip" autocomplete="off"><span>Flipped colors</span></label>
+            <label><input type="radio" name="look" value="duo" autocomplete="off"><span>Two colors</span></label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="reel">
+      <div class="reel-head">
+        <h3>All 24 frames</h3>
+        <p class="note" id="sheet-note"></p>
+      </div>
+      <div class="sheet" id="sheet" aria-hidden="true"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+const FRAMES = 24;
+const RATE = 24; // frames a second
+const HIT = 10; // the frame where the glove lands
+const AWAY = 14; // the frame where the bag has swung away
+const STILL = 900; // milliseconds that each picture stays when less motion is asked for
+const AT = { x: 398, y: 165 }; // where it lands
+// How far right the glove is on each frame: a slow pull back, a fast jab, a slow way home.
+const GLOVE = [170, 167, 158, 144, 128, 117, 113, 196, 304, 378, 384, 380, 366, 344, 318, 292, 266, 242, 220, 203, 190, 180, 174, 170];
+const PHASES = [[7, "The glove pulls back."], [9, "The glove flies at the bag."], [10, "The glove lands on the bag."], [24, "The bag swings away and settles."]];
+const swap = (n, what) => (n > 1 ? `, with ${what} trading places on each frame` : "");
+const LOOKS = {
+  bw: { ink: ["#000000", "#ffffff"], say: (n) => `a stark black-and-white drawing: black shapes against a white burst from the point of contact${swap(n, "black and white")}` },
+  flip: { say: () => "the same picture with every color flipped, like a photo negative" },
+  duo: { ink: ["#0b1020", "#ffd60a"], say: (n) => `a drawing in two flat colors, near-black and bright yellow: dark shapes against a yellow burst from the point of contact${swap(n, "the two colors")}` },
+};
+
+const PLAIN = { chain: "chain", bag: "bag", arm: "arm", cuff: "cuff", glove: "glove" };
+const RIM = { chain: "lb", bag: "b", arm: "lb", cuff: "lb", glove: "b" };
+const BODY = { chain: "la", bag: "a", arm: "la", cuff: "la", glove: "a" };
+
+const byId = (id) => document.getElementById(id);
+const fix = (n, places = 1) => Number(n.toFixed(places));
+const view = byId("view");
+const scrub = byId("scrub");
+const sheet = byId("sheet");
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const seen = new Set();
+const did = { watch: false, find: false, compare: false };
+let allowed = false; // whether a viewer who asked for less motion chose to see the flash anyway
+let first = ""; // which punch was played first, "flash" or "bare": the other one is the comparison
+let frame = 1;
+let count = 1;
+let look = "bw";
+let running = false;
+let flashed = false; // whether the run that plays now, or the last one, has shown an impact frame
+let runId = 0;
+let dwell = 0;
+let said = "";
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+// Where everything is on one frame. The glove stretches while it flies and flattens when it lands.
+function pose(n) {
+  const x = GLOVE[n - 1];
+  const speed = n > 1 ? x - GLOVE[n - 2] : 0;
+  const stretch = n < HIT ? Math.min(Math.max(speed / 100, 0), 1) : 0;
+  const press = [1, 0.45, 0.15][n - HIT] ?? 0;
+  const since = Math.max(n - HIT, 0) / RATE;
+  const rx = 30 * (1 + 0.55 * stretch) * (1 - 0.2 * press);
+  return {
+    x: x - Math.max(rx - 30, 0),
+    y: 186 - (x - 113) * 0.08,
+    rx,
+    ry: 30 * (1 - 0.2 * stretch) * (1 + 0.22 * press),
+    stretch,
+    press,
+    swing: -28 * Math.sin((2 * Math.PI * since) / 0.6) * Math.exp(-3.2 * since),
+  };
+}
+
+// "fat" thickens every shape. A stark frame draws the fat shapes first, as a rim around the thin ones.
+function bag(p, paint, fat = 0, trim = "") {
+  const squash = `translate(42 148) scale(${fix(1 - 0.12 * p.press, 3)} ${fix(1 + 0.04 * p.press, 3)}) translate(-42 -148)`;
+  return `<g transform="translate(430 12) rotate(${fix(p.swing, 2)})"><line class="${paint.chain}" y2="50" stroke-width="${3 + fat}"/>` +
+    `<g transform="${squash}"><rect class="${paint.bag}" x="${-42 - fat / 2}" y="${48 - fat / 2}" width="${84 + fat}" height="${200 + fat}" rx="${22 + fat / 2}"/>${trim}</g></g>`;
+}
+
+function arm(p, paint, fat = 0, trim = "") {
+  return `<line class="${paint.arm}" x1="${fix(p.x - 420)}" y1="${fix(p.y + 46)}" x2="${fix(p.x)}" y2="${fix(p.y)}" stroke-width="${30 + fat}"/>` +
+    `<line class="${paint.cuff}" x1="${fix(p.x - p.rx + 4)}" y1="${fix(p.y + 3)}" x2="${fix(p.x - p.rx - 20)}" y2="${fix(p.y + 6)}" stroke-width="${38 + fat}"/>` +
+    `<ellipse class="${paint.glove}" cx="${fix(p.x)}" cy="${fix(p.y)}" rx="${fix(p.rx + fat / 2)}" ry="${fix(p.ry + fat / 2)}"/>${trim}`;
+}
+
+const ray = (reach, angle) => [fix(AT.x + reach * Math.cos(angle)), fix(AT.y + reach * Math.sin(angle))];
+
+function scene(n) {
+  const p = pose(n);
+  const foot = 430 - 248 * Math.sin((p.swing * Math.PI) / 180);
+  const tail = p.x - p.rx - 14;
+  const lines = p.stretch < 0.3 ? "" : [[-40, 90], [-26, 56], [44, 70]].map(([dy, long]) =>
+    `<line class="chain" x1="${fix(tail - long * p.stretch)}" x2="${fix(tail)}" y1="${fix(p.y + dy)}" y2="${fix(p.y + dy)}" stroke-width="3"/>`).join("");
+  const after = n - HIT;
+  const sparks = after < 0 || after > 2 ? "" : [110, 130, 152, 208, 230, 250].map((degrees) => {
+    const angle = (-degrees * Math.PI) / 180;
+    const [x1, y1] = ray(30 + 16 * after, angle);
+    const [x2, y2] = ray(50 + 22 * after, angle);
+    return `<line class="spark" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="${3 - 0.5 * after}" opacity="${fix(1 - 0.3 * after)}"/>`;
+  }).join("");
+  const straps = '<rect class="band" x="-42" y="72" width="84" height="10"/><rect class="band" x="-42" y="214" width="84" height="10"/>' +
+    '<rect class="shine" x="-30" y="94" width="9" height="104" rx="4.5"/>';
+  const thumb = `<ellipse class="thumb" cx="${fix(p.x - p.rx * 0.15)}" cy="${fix(p.y + p.ry * 0.42)}" rx="${fix(p.rx * 0.5)}" ry="${fix(p.ry * 0.3)}"/>` +
+    `<ellipse class="shine" cx="${fix(p.x + p.rx * 0.2)}" cy="${fix(p.y - p.ry * 0.45)}" rx="${fix(p.rx * 0.45)}" ry="${fix(p.ry * 0.2)}"/>`;
+  return '<rect class="bg" width="640" height="360"/><rect class="rail" width="640" height="8"/><rect class="rail" x="418" y="6" width="24" height="8" rx="2"/>' +
+    `<line class="chain" x1="24" x2="616" y1="322" y2="322" stroke-width="2"/><ellipse class="shade" cx="${fix(foot)}" cy="330" rx="44" ry="5"/>` +
+    lines + bag(p, PLAIN, 0, straps) + sparks + arm(p, PLAIN, 0, thumb);
+}
+
+// The same numbers come out for the same frame, so a frame looks the same every time it is shown.
+const noise = (i, k) => {
+  const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+
+// One impact frame: two flat colors, a burst from where the glove lands, and the shapes cut out against it.
+function stark(n, k, [dark, light]) {
+  const p = pose(n);
+  const [a, b] = k % 2 ? [light, dark] : [dark, light];
+  const grow = 1 + 0.2 * k;
+  const burst = Array.from({ length: 36 }, (_, i) =>
+    ray((i % 2 ? 56 + 30 * noise(i, k) : 170 + 200 * noise(i, k)) * grow, (i * Math.PI) / 18 + 0.19 * k).join()).join(" ");
+  const streaks = Array.from({ length: 10 }, (_, i) => {
+    const angle = 2 * Math.PI * noise(i, k + 9);
+    return `<polygon class="b" points="${ray(250 + 60 * noise(i, k + 3), angle)} ${ray(800, angle - 0.012)} ${ray(800, angle + 0.012)}"/>`;
+  }).join("");
+  const shards = Array.from({ length: 7 }, (_, i) => {
+    const [cx, cy] = ray((95 + 110 * noise(i, k + 21)) * grow, 1.7 + 3 * noise(i, k + 20));
+    const size = 7 + 9 * noise(i, k + 22);
+    const spin = 6 * noise(i, k + 23);
+    const points = [0, 2.1, 4.2].map((turn) => `${fix(cx + size * Math.cos(spin + turn))},${fix(cy + size * Math.sin(spin + turn))}`);
+    return `<polygon class="a" points="${points.join(" ")}"/>`;
+  }).join("");
+  const straps = '<rect class="b" x="-42" y="72" width="84" height="6"/><rect class="b" x="-42" y="218" width="84" height="6"/>';
+  const gleam = `<ellipse class="b" cx="${fix(p.x + p.rx * 0.15)}" cy="${fix(p.y - p.ry * 0.42)}" rx="${fix(p.rx * 0.42)}" ry="${fix(p.ry * 0.15)}"/>`;
+  return `<g class="stark" style="--a:${a};--b:${b}"><rect class="a" width="640" height="360"/><polygon class="b" points="${burst}"/>${streaks}${shards}` +
+    `${bag(p, RIM, 10)}${arm(p, RIM, 10)}${bag(p, BODY, 0, straps)}${arm(p, BODY, 0, gleam)}</g>`;
+}
+
+const impact = (n) => n >= HIT && n < HIT + count;
+const flashes = () => !calm.matches || allowed;
+// Whether the picture on the stage is an impact frame. Stopped on one, it always is. Playing, only if it may flash.
+const onStage = (n) => impact(n) && (!running || flashes());
+
+function drawing(n) {
+  if (!impact(n)) return scene(n);
+  if (look === "flip") return `<g class="flip">${scene(n)}</g>`;
+  return stark(n, n - HIT, LOOKS[look].ink);
+}
+
+// What steps 2 and 3 say. A viewer who asked for less motion starts with the bare punch, so they compare the other way round.
+function guide() {
+  const start = first || (flashes() ? "flash" : "bare");
+  const flash = flashes() ? "Press Play." : "Press Show the flash, then Play.";
+  return {
+    find: !count && !did.find ? "Set Impact frames to 1. Then drag the slider and stop on the frame that looks different."
+      : start === "flash" || did.compare ? "One frame was there for only a moment. Drag the slider under the picture and stop on it."
+      : "Play skips the flash. Drag the slider under the picture until you find it.",
+    compare: start === "flash" ? "Set Impact frames to None, then press Play. Same punch, without it."
+      : `${count ? "" : "Set Impact frames to 1. "}${flash} Same punch, with it.`,
+  };
+}
+
+function find() {
+  const which = [`frame ${HIT}. It lasts a 24th`, `frames ${HIT} and ${HIT + 1}. They last a 12th`, `frames ${HIT} to ${HIT + 2}. They last an 8th`];
+  return count ? `Found it: ${which[count - 1]} of a second, just long enough to feel.` : "";
+}
+
+function found() {
+  did.find = true;
+  for (let n = 1; n <= FRAMES; n += 1) seen.add(n);
+  said = find();
+  paint();
+}
+
+// how: "hand" for the slider and the arrows, "slow" and "play" for the two speeds.
+function show(n, how) {
+  frame = n;
+  flashed ||= Boolean(running) && onStage(frame);
+  scrub.value = frame;
+  view.innerHTML = onStage(frame) ? drawing(frame) : scene(frame);
+  clearTimeout(dwell);
+  if (how === "hand" || (how === "slow" && flashes())) {
+    seen.add(frame);
+    if (impact(frame) && !did.find) {
+      if (how === "slow") return found();
+      dwell = setTimeout(found, 350);
+    }
+  }
+  paint();
+}
+
+// Puts the first or the second of two texts on show.
+function say(id, second) {
+  [...byId(id).children].forEach((words, i) => words.classList.toggle("off", i !== Number(second)));
+}
+
+function paint() {
+  const stopped = onStage(frame) && running !== "play";
+  const what = PHASES.find(([last]) => frame <= last)[1];
+  const name = `Frame ${frame} of ${FRAMES}`;
+  byId("where").textContent = name;
+  byId("tag").classList.toggle("off", !stopped);
+  byId("ask").classList.toggle("off", !count);
+  byId("warn").lastElementChild.hidden = byId("flash").hidden = !calm.matches;
+  say("warn", !flashes());
+  say("flash", allowed);
+  const words = guide();
+  byId("find-text").textContent = words.find;
+  byId("compare-text").textContent = words.compare;
+  for (const id of ["play", "slow"]) {
+    if (count) byId(id).setAttribute("aria-describedby", "warn");
+    else byId(id).removeAttribute("aria-describedby");
+  }
+  view.setAttribute("aria-label", `${name}${stopped ? ", an impact frame" : ""}. ${what}`);
+  scrub.setAttribute("aria-valuetext", stopped ? `${name}, an impact frame` : name);
+  // Not really switched off, or the keyboard would lose its place each time.
+  const off = { back: frame === 1, forward: frame === FRAMES, play: Boolean(running), slow: Boolean(running) };
+  for (const [id, dead] of Object.entries(off)) byId(id).setAttribute("aria-disabled", dead);
+
+  const now = ["watch", "find", "compare"].find((step) => !did[step]);
+  for (const item of byId("steps").children) {
+    item.classList.toggle("done", did[item.dataset.step]);
+    item.classList.toggle("now", item.dataset.step === now);
+    if (item.dataset.step === now) item.setAttribute("aria-current", "step");
+    else item.removeAttribute("aria-current");
+  }
+  // Never hidden, only empty: a screen reader has to know this line before the first words appear in it.
+  const status = byId("status");
+  if (status.textContent !== said) status.textContent = said;
+
+  for (const cell of sheet.children) {
+    const n = Number(cell.dataset.frame);
+    const key = !seen.has(n) ? "blank" : impact(n) ? `${look}-${n - HIT}` : "plain";
+    if (cell.dataset.key !== key) {
+      cell.dataset.key = key;
+      cell.innerHTML = key === "blank" ? String(n) : `<svg class="scene" viewBox="0 0 640 360" focusable="false">${drawing(n)}</svg>`;
+    }
+    cell.classList.toggle("now", n === frame);
+  }
+  byId("sheet-note").textContent = !did.find ? "A frame shows up here once you stop on it."
+    : count === 1 ? "One second of animation. The odd one out is the impact frame."
+    : count ? `One second of animation. The ${count} odd ones are the impact frames.`
+    : "One second of animation, with no impact frame.";
+}
+
+function halt() {
+  runId += 1;
+  running = false;
+}
+
+// A finished run at full speed is what the steps count. A run that was cut short counts for nothing.
+function rest(how) {
+  running = false;
+  seen.add(frame);
+  if (how === "play") {
+    const kind = flashed ? "flash" : "bare"; // what was on the screen, even if a switch has changed since
+    if (first && kind !== first) did.compare = true;
+    if (count || flashed) {
+      did.watch = true;
+      first ||= kind;
+    }
+    said = verdict(kind);
+  }
+  paint();
+}
+
+function verdict(kind) {
+  if (kind === "flash" && first === "bare") return "Harder, right? That flash is the whole trick.";
+  if (kind === "flash") return did.find ? "There it was, for just a moment." : "Did the hit seem to flash? Something was there for a moment. Now find it.";
+  if (first === "flash") return `Softer, right? That flash is the whole trick.${did.find && flashes() ? " Now choose 2 or 3, then press Play." : ""}`;
+  if (count) return did.find ? "Same punch, with the flash left out." : "That is the punch without its flash. Now find the flash with the slider.";
+  return first ? "Same punch, with no impact frame."
+    : `That is the punch with no impact frame. Choose 1, ${flashes() ? "then press Play again." : "press Show the flash, then Play."}`;
+}
+
+// Which frames a run shows, and for how many milliseconds each.
+function film(speed) {
+  const long = 1000 / RATE / speed;
+  const row = (from, length) => Array.from({ length }, (_, i) => [from + i, long]);
+  if (!calm.matches) return row(1, FRAMES);
+  const hit = allowed && count ? row(HIT, count) : [[HIT, STILL]];
+  return [[1, STILL], ...hit, [AWAY, STILL]];
+}
+
+function run(speed) {
+  halt();
+  const id = runId;
+  const how = speed === 1 ? "play" : "slow";
+  const [[start, long], ...left] = film(speed);
+  let until = performance.now() + long;
+  running = how;
+  flashed = false;
+  show(start, how);
+  // One frame at a time, even when the browser falls behind: a skipped frame could be the impact frame.
+  const tick = () => {
+    if (id !== runId) return;
+    if (performance.now() >= until) {
+      if (!left.length) return rest(how);
+      const [next, stay] = left.shift();
+      until += stay;
+      show(next, how);
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+function move(n) {
+  halt();
+  show(Math.min(Math.max(n, 1), FRAMES), "hand");
+}
+
+function restart() {
+  halt();
+  count = 1;
+  look = "bw";
+  allowed = false;
+  first = "";
+  document.querySelector('input[name="count"][value="1"]').checked = true;
+  document.querySelector('input[name="look"][value="bw"]').checked = true;
+  Object.assign(did, { watch: false, find: false, compare: false });
+  seen.clear();
+  said = "";
+  show(1, "hand");
+}
+
+for (let n = 1; n <= FRAMES; n += 1) {
+  const cell = element("div", "cell");
+  cell.dataset.frame = n;
+  sheet.append(cell);
+}
+sheet.addEventListener("click", (event) => {
+  const cell = event.target.closest(".cell");
+  if (cell) move(Number(cell.dataset.frame));
+});
+scrub.addEventListener("input", () => move(Number(scrub.value)));
+const PRESSES = { back: () => move(frame - 1), forward: () => move(frame + 1), play: () => run(1), slow: () => run(0.25) };
+for (const [id, press] of Object.entries(PRESSES)) {
+  byId(id).addEventListener("click", () => byId(id).getAttribute("aria-disabled") === "true" || press());
+}
+byId("reset").addEventListener("click", restart);
+byId("flash").addEventListener("click", (event) => {
+  if (event.detail > 1) return; // a double click must not take back what its first click did
+  allowed = !allowed;
+  paint();
+});
+byId("flash").addEventListener("keydown", (event) => {
+  if (event.repeat) event.preventDefault(); // nor may a key held down
+});
+calm.addEventListener("change", paint);
+for (const input of document.querySelectorAll('input[name="count"]')) {
+  input.addEventListener("change", () => {
+    count = Number(input.value);
+    if (said.startsWith("Found it")) said = find(); // the sentence follows the number
+    show(frame, running || "hand");
+  });
+}
+for (const input of document.querySelectorAll('input[name="look"]')) {
+  input.addEventListener("change", () => {
+    look = input.value;
+    show(frame, running || "hand");
+  });
+}
+restart();
+</script>
+</body>
+</html>

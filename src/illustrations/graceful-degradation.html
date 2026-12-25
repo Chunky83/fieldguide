@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graceful Degradation, a drawing</title>
+<style>
+/* The app's colors and type. Layout: the stage, with steps, words and buttons beside it, then a shelf of every version
+   seen. */
+:root {
+  color-scheme: light;
+  --canvas: #ffffff; --surface: #ffffff; --subtle: #f9fafb; --well: #eceef1;
+  --text: #111827; --secondary: #555d6b; --border: #e5e7eb; --border-strong: #d4d4d8; --edge: #868d9a;
+  --accent: #2563eb; --fill: #2563eb; --live: #1d4ed8; --live-bg: #e8f1fb;
+  --ok: #15803d; --bad: #b91c1c; --bad-bg: #fee2e2;
+  --paper: #dbe7e2; --paper-line: #c3d3cd; --hill: #c5d6b0; --hill-near: #a9c28d;
+  --board: #cd9459; --board-line: #b57d45; --lip: #7f4d2b;
+  --red: #b9352f; --red-dark: #982722; --red-light: #cc4d43; --gold: #e4a93b; --dim: none;
+  --sans: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --canvas: #0b0c0f; --surface: #12141a; --subtle: #16181f; --well: #22242b;
+    --text: #f4f4f5; --secondary: #a1a1aa; --border: #24262d; --border-strong: #363942; --edge: #676b76;
+    --accent: #60a5fa; --live: #93c5fd; --live-bg: #1b2a45;
+    --ok: #4ade80; --bad: #f87171; --bad-bg: #3a1d21; --dim: brightness(0.8);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0b0c0f; --surface: #12141a; --subtle: #16181f; --well: #22242b;
+  --text: #f4f4f5; --secondary: #a1a1aa; --border: #24262d; --border-strong: #363942; --edge: #676b76;
+  --accent: #60a5fa; --live: #93c5fd; --live-bg: #1b2a45;
+  --ok: #4ade80; --bad: #f87171; --bad-bg: #3a1d21; --dim: brightness(0.8);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+::selection { background: var(--live-bg); color: var(--live); }
+body { margin: 0; background: var(--subtle); color: var(--text); font: 14px/1.5 var(--sans); }
+h1, h2, h3, p, ul, ol { margin: 0; }
+h2, h3 { font-size: 13px; font-weight: 600; }
+.note { color: var(--secondary); font-size: 13px; }
+.button { font: 500 13px/1 var(--sans); color: var(--text); background: var(--surface); border: 1px solid var(--edge); border-radius: 8px; padding: 9px 12px; cursor: pointer; }
+.button:hover { border-color: var(--accent); }
+.button.primary { background: var(--fill); border-color: var(--fill); color: #ffffff; }
+.button[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+.button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main, .stage { display: flex; flex-direction: column; gap: 16px; }
+main { padding: 16px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.bar h2 { font-size: 15px; }
+.bar #reset { margin-left: auto; }
+.task { min-height: 3em; }
+
+.play { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "guide" "deck" "next"; }
+.guide { grid-area: guide; }
+.next { grid-area: next; display: flex; flex-direction: column; gap: 12px; }
+.screen { grid-area: deck; border: solid var(--border-strong); border-width: 1px 0; margin: 0 -16px; overflow: clip; }
+@media (min-width: 860px) {
+  .play {
+    grid-template-columns: minmax(0, 1fr) 270px; grid-template-rows: auto 1fr;
+    grid-template-areas: "deck guide" "deck next";
+  }
+  .screen { border-width: 1px; border-radius: 10px; margin: 0; align-self: start; }
+}
+.theater { position: relative; aspect-ratio: 16 / 9; }
+.view { display: block; width: 100%; height: 100%; filter: var(--dim); }
+.ghost { position: absolute; inset: 0; pointer-events: none; }
+
+/* A button around each thing that can break. */
+.hit {
+  position: absolute; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer;
+  outline: 2px dashed #2b1d2b; box-shadow: 0 0 0 3px rgb(255 255 255 / 45%);
+}
+.quiet .hit { outline-color: transparent; box-shadow: none; }
+:not(.quiet) > .hit:hover, .hit:focus-visible { outline: 3px solid var(--fill); box-shadow: 0 0 0 6px #ffffff; }
+
+.steps { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; counter-reset: step; }
+.steps li { position: relative; padding-left: 30px; color: var(--secondary); counter-increment: step; }
+.steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 21px; height: 21px; border-radius: 50%; border: 1px solid var(--edge); display: grid; place-items: center; font-size: 12px; font-weight: 600; line-height: 1; }
+.steps li:not(.now) span { display: none; }
+.steps li.now { color: var(--text); }
+.steps li.now::before { background: var(--fill); border-color: var(--fill); color: #ffffff; }
+.steps li.done::before { content: "\2713"; border-color: var(--ok); color: var(--ok); }
+
+.status { display: flex; flex-direction: column; gap: 8px; }
+.result { border-radius: 8px; padding: 8px 12px; font-weight: 600; background: var(--well); }
+.result.bad { background: var(--bad-bg); color: var(--bad); }
+.verdict { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* The play's own web page. */
+.site { aspect-ratio: 16 / 9; background: var(--surface); }
+.chrome { display: flex; align-items: center; gap: 5px; padding: 7px 10px; background: var(--well); }
+.chrome i { width: 8px; height: 8px; border-radius: 50%; background: var(--edge); }
+.chrome b { flex: 1; height: 10px; margin-left: 6px; border-radius: 5px; background: var(--surface); }
+.leaf {
+  display: grid; grid-template-columns: 15fr 14fr; gap: 14px 20px; padding: 12px 18px 14px;
+  grid-template-areas: "title title" "photo map" "photo tickets";
+}
+.title { grid-area: title; }
+.title strong { display: block; font-size: 21px; line-height: 1.25; letter-spacing: -0.01em; }
+.frame { position: relative; }
+.frame .hit {
+  left: -5px; top: -5px; width: calc(100% + 10px); height: calc(100% + 10px);
+  outline-color: var(--secondary); box-shadow: none;
+}
+.frame > .hit:hover, .frame > .hit:focus-visible { outline: 3px solid var(--accent); box-shadow: none; }
+.hit.bare:not(:focus-visible) { outline-color: transparent; box-shadow: none; cursor: default; }
+.version { display: grid; place-items: center; border-radius: 8px; overflow: hidden; font-weight: 600; text-align: center; }
+.version svg { display: block; width: 100%; filter: var(--dim); }
+.version .lines { filter: none; }
+.version.simple { background: var(--subtle); border: 1px solid var(--border); padding: 0 12px; }
+[data-part="photo"] .version { aspect-ratio: 300 / 210; font-size: 19px; }
+[data-part="map"] .version { aspect-ratio: 280 / 130; font-size: 16px; }
+[data-part="tickets"] .version { height: 40px; font-size: 16px; }
+.version .book { width: 100%; height: 100%; display: grid; place-items: center; background: #b9352f; color: #ffffff; }
+.missing { min-height: 20px; margin-top: 9px; color: var(--secondary); font-size: 13px; }
+.falling { position: absolute; inset: 0 0 auto; }
+@media (max-width: 620px) {
+  .leaf { gap: 10px 16px; padding: 10px 16px 12px; }
+  .title strong { font-size: 17px; }
+  .missing { font-size: 11px; min-height: 17px; }
+  [data-part] .frame .version { font-size: 13px; line-height: 1.3; }
+  .version.simple { padding: 0 6px; }
+}
+
+/* Every version the reader has seen, from full to simplest. */
+.shelf { display: flex; flex-direction: column; gap: 6px; }
+.shelf-head { display: flex; align-items: baseline; gap: 12px; }
+.rows { display: grid; gap: 10px 24px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.row { display: grid; gap: 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; }
+.cell {
+  aspect-ratio: 4 / 3; border: 1px solid var(--border-strong); border-radius: 7px; overflow: hidden;
+  display: grid; place-items: center; background: var(--surface); font-size: 11px; font-weight: 600; line-height: 1.25;
+}
+.cell.words { padding: 0 6px; }
+.cell .book { padding: 5px 7px; border-radius: 5px; background: #b9352f; color: #ffffff; }
+.cell svg { display: block; width: 100%; height: 100%; filter: var(--dim); }
+.cell .lines { filter: none; padding: 6px; }
+.cell .scenic { background: var(--paper); }
+.cell.empty { background: none; border: 1px dashed var(--edge); color: var(--secondary); font-size: 14px; }
+.row .note { min-height: 20px; }
+
+
+/* A row of choices built on real radio buttons. */
+.seg { display: flex; gap: 6px; }
+.seg label { position: relative; }
+.seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.seg span { display: block; font: 500 13px/1 var(--sans); padding: 9px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--surface); }
+.seg input:hover + span { border-color: var(--accent); }
+.seg input:checked + span { background: var(--live-bg); border-color: var(--accent); color: var(--live); }
+.seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar">
+    <h2 id="try">Be the bad luck</h2>
+    <p class="note" id="where"></p>
+    <div class="seg" id="tabs" role="radiogroup" aria-label="What to break" hidden>
+      <label><input type="radio" name="tab" value="play" autocomplete="off" checked><span>The play</span></label>
+      <label><input type="radio" name="tab" value="page" autocomplete="off"><span>The web page</span></label>
+    </div>
+    <button type="button" class="button" id="reset">Start over</button>
+  </div>
+
+  <div class="stage">
+    <p class="task" id="task" aria-live="polite"></p>
+
+    <div class="play">
+      <ol class="steps guide" id="steps">
+        <li><strong>Break one thing.</strong> <span>Click the elephant, the sea or the sun.</span></li>
+        <li><strong>Come back tomorrow.</strong> <span>Break each thing twice. Then let them finish.</span></li>
+        <li><strong>Try a web page.</strong> <span>The same bad luck, on the play's own page. Break each thing twice.</span></li>
+      </ol>
+
+      <div class="screen">
+        <div class="theater" id="theater">
+          <svg class="view" id="view" viewBox="0 0 640 360" role="img"></svg>
+          <div id="hits">
+            <button type="button" class="hit" data-break="elephant" aria-label="Break the elephant"></button>
+            <button type="button" class="hit" data-break="sea" aria-label="Break the sea"></button>
+            <button type="button" class="hit" data-break="sun" aria-label="Break the sun"></button>
+          </div>
+        </div>
+        <div class="site" id="site" role="group" aria-label="The play's web page" hidden>
+          <div class="chrome" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+          <div class="leaf">
+            <p class="title"><strong>The Elephant Goes to Sea</strong> Tonight at 7 in the school hall.</p>
+            <div data-part="photo" style="grid-area: photo">
+              <div class="frame"><div class="version"></div><button type="button" class="hit" data-break="photo" aria-label="Break the photo"></button></div>
+              <p class="missing"></p>
+            </div>
+            <div data-part="map" style="grid-area: map">
+              <div class="frame"><div class="version"></div><button type="button" class="hit" data-break="map" aria-label="Break the map"></button></div>
+              <p class="missing"></p>
+            </div>
+            <div data-part="tickets" style="grid-area: tickets">
+              <div class="frame"><div class="version"></div><button type="button" class="hit" data-break="tickets" aria-label="Break the booking button"></button></div>
+              <p class="missing"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="next">
+        <div class="status" id="status" role="status"></div>
+        <div class="actions">
+          <button type="button" class="button primary" id="tomorrow">Come back tomorrow</button>
+          <button type="button" class="button" id="finish">Let them finish</button>
+          <button type="button" class="button primary" id="visit">Now try a web page</button>
+          <button type="button" class="button" id="replay">Play the second night again</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="shelf" id="shelf">
+      <div class="shelf-head"><h3>From full to simplest</h3><p class="note" id="count"></p></div>
+      <div class="rows" id="rows"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+/* ---------- drawing helpers ---------- */
+const fix = (n) => Number(n.toFixed(2));
+const mix = (a, b, t) => a + (b - a) * t;
+const list = (n, make) => Array.from({ length: n }, (_, i) => make(i));
+const each = (n, make) => list(n, make).join("");
+const line = (d, color, width, extra = "") => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" ` +
+  `stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
+const shape = (d, color, extra = "") => `<path d="${d}" fill="${color}" ${extra}/>`;
+const oval = (x, y, rx, ry, color, extra = "") =>
+  `<ellipse cx="${fix(x)}" cy="${fix(y)}" rx="${fix(rx)}" ry="${fix(ry)}" fill="${color}" ${extra}/>`;
+const dot = (x, y, r, color, extra = "") => oval(x, y, r, r, color, extra);
+const box = (x, y, w, h, color, extra = "") =>
+  `<rect x="${fix(x)}" y="${fix(y)}" width="${fix(w)}" height="${fix(h)}" fill="${color}" ${extra}/>`;
+const at = (x, y, body, turn = 0, size = 1) =>
+  `<g transform="translate(${fix(x)} ${fix(y)}) rotate(${fix(turn)}) scale(${size})">${body}</g>`;
+
+// Lines are lists of points. This draws one as a smooth curve: its two handles between points i and i + 1.
+function handles(points, i) {
+  const [a, b, c, d] = [i - 1, i, i + 1, i + 2].map((k) => points[Math.min(Math.max(k, 0), points.length - 1)]);
+  return [b, [0, 1].map((k) => b[k] + (c[k] - a[k]) / 6), [0, 1].map((k) => c[k] - (d[k] - b[k]) / 6), c];
+}
+function smooth(points) {
+  const turns = list(points.length - 1, (i) => `C${handles(points, i).slice(1).flat().map(fix).join(" ")}`);
+  return `M${points[0].map(fix).join(" ")}${turns.join("")}`;
+}
+// Where a smooth line is after a share t of its way, and which way it goes there.
+function along(points, t) {
+  const last = points.length - 1;
+  const i = Math.min(Math.floor(t * last), last - 1);
+  const u = t * last - i;
+  const v = 1 - u;
+  const [a, b, c, d] = handles(points, i);
+  const [x, y] = [0, 1].map((k) => v ** 3 * a[k] + 3 * v * v * u * b[k] + 3 * v * u * u * c[k] + u ** 3 * d[k]);
+  const [dx, dy] = [0, 1].map((k) => v * v * (b[k] - a[k]) + 2 * v * u * (c[k] - b[k]) + u * u * (d[k] - c[k]));
+  const size = Math.hypot(dx, dy) || 1;
+  return { x, y, dx: dx / size, dy: dy / size, turn: (Math.atan2(dy, dx) * 180) / Math.PI };
+}
+// A limb that gets thinner towards its end, as one filled shape.
+function taper(points, from, to, color, start = 0, end = 1) {
+  const sides = [[], []];
+  for (let i = 0; i <= 14; i += 1) {
+    const t = mix(start, end, i / 14);
+    const p = along(points, t);
+    const half = mix(from, to, t) / 2;
+    sides[0].push([p.x + p.dy * half, p.y - p.dx * half]);
+    sides[1].unshift([p.x - p.dy * half, p.y + p.dx * half]);
+  }
+  const ends = [start, end].map((t) => dot(along(points, t).x, along(points, t).y, mix(from, to, t) / 2, color));
+  return shape(`${smooth(sides[0])}L${smooth(sides[1]).slice(1)}z`, color) + ends.join("");
+}
+// A stripe across a limb.
+function band(points, t, width, color, thick, extra = "") {
+  const p = along(points, t);
+  const half = (width - thick) / 2;
+  const [u, v] = [p.dy * half, p.dx * half];
+  return line(`M${fix(p.x + u)} ${fix(p.y - v)}L${fix(p.x - u)} ${fix(p.y + v)}`, color, thick, extra);
+}
+
+/* ---------- the children ---------- */
+const INK = "#241816";
+const GRAY = { shirt: "#9aa3b0", sleeve: "#8c95a3", pants: "#868f9d", far: "#727a88" };
+const BLUE = { shirt: "#3f86b8", sleeve: "#357aab" };
+const YELLOW = { shirt: "#f3b632", sleeve: "#eaa91f" };
+const KID = {
+  ada: { skin: "#8c5a3c", dark: "#744630", hair: "#2b1d1e", curl: "#4d3634", blush: "#d9695a" },
+  ben: { skin: "#f4c7a3", dark: "#dba27a", hair: "#c9642f", curl: "#a94e22", blush: "#ef8d79" },
+  chi: { skin: "#f0cda0", dark: "#d3a773", hair: "#26202a", blush: "#ec8f7b" },
+  dev: { skin: "#c98d62", dark: "#a96f47", hair: "#3a2620", blush: "#d9705c" },
+  eli: { skin: "#6b4330", dark: "#553324", hair: "#1f1615", blush: "#c4574c" },
+};
+
+const HAND = {
+  spread: (skin) => oval(2, 0, 6.5, 6, skin) + line("M5 -3L12 -7M7 -1L15 -2M7 2L14 3.5M3 4L8 9", skin, 4),
+  curled: (skin, dark) => oval(2.5, 0, 7, 6.3, skin) +
+    line("M6 -3.5Q13 -5.5 18 -11M7 -.5Q15 -1.5 21 -6.5M7 2.5Q14 3 20 -.5M2 -4Q4 -11 8 -13", skin, 4.4) +
+    line("M9 -2.3Q14 -3.6 18 -8M9.5 1Q15 .5 19.5 -3.2", dark, 0.9),
+  fist: (skin) => oval(2.5, 0, 6.5, 6, skin),
+};
+// A hand at the end of an arm, turned the way the arm goes. side -1 puts the thumb on the other side.
+function hand(arm, kid, kind = "spread", { side = 1, size = 0.78, bend = 0 } = {}) {
+  const p = along(arm, 1);
+  const turn = `translate(${fix(p.x)} ${fix(p.y)}) rotate(${fix(p.turn + bend)}) scale(${size} ${side * size})`;
+  return `<g transform="${turn}">${HAND[kind](kid.skin, kid.dark)}</g>`;
+}
+
+const MOUTH = {
+  grin: (w) => shape(`M${-w} 0Q0 ${w * 0.45} ${w} 0Q${w * 0.86} ${w * 1.35} 0 ${w * 1.35}Q${-w * 0.86} ${w * 1.35} ${-w} 0z`, "#4a1c17") +
+    shape(`M${-w * 0.8} ${w * 0.13}Q0 ${w * 0.45} ${w * 0.8} ${w * 0.13}L${w * 0.72} ${w * 0.44}Q0 ${w * 0.7} ${-w * 0.7} ${w * 0.44}z`, "#fff") +
+    oval(0, w * 1.1, w * 0.45, w * 0.2, "#e0685c"),
+  smile: (w) => line(`M${-w * 0.8} .5Q0 ${w * 0.95} ${w * 0.8} .5`, "#4a1c17", 1.8),
+  oh: (w) => oval(0, w * 0.6, w * 0.42, w * 0.58, "#4a1c17"),
+  hmm: (w) => line(`M${-w * 0.45} ${w * 0.6}Q${w * 0.1} ${w * 0.35} ${w * 0.6} ${w * 0.55}`, "#4a1c17", 1.8),
+};
+const BROW = { oh: -2, hmm: -1 };
+// Eyes, brows, cheeks and mouth. look moves the eyes. The mood "beam" is a grin with happy closed eyes.
+function features(kid, { x = 0, y = 0, gap, eye, mouth, cheek, lip, look = [0, 0], mood = "grin" }) {
+  const left = x - gap / 2;
+  const right = x + gap / 2;
+  const up = BROW[mood] ?? 0;
+  const eyes = mood === "beam"
+    ? line(`M${left - 3} ${y + 1}q3 -4 6 0M${right - 3} ${y + 1}q3 -4 6 0`, INK, 2)
+    : dot(left + look[0], y + look[1], eye, INK) + dot(right + look[0], y + look[1], eye, INK);
+  const brows = `M${left - 3.5} ${y - 5.5 + up}q3.2 -2 6.2 -.7M${right - 2.7} ${y - 6.2 + up}q3 -1.3 6.2 .7`;
+  return oval(x - cheek, y + 8, 3.9, 2.9, kid.blush, 'opacity=".55"') +
+    oval(x + cheek, y + 8, 3.4, 2.7, kid.blush, 'opacity=".55"') +
+    eyes + line(brows, kid.hair, 1.4) + at(x, y + lip, MOUTH[mood === "beam" ? "grin" : mood](mouth));
+}
+
+// A round bunch of curls.
+function puff(kid, x, y, r, bumps = 12) {
+  const curls = [[-0.4, -0.35], [0.15, -0.5], [0.5, -0.1], [-0.05, 0], [-0.55, 0.15], [0.2, 0.42], [-0.25, 0.55]];
+  return bumpy(x, y, r, kid.hair, bumps) +
+    line(curls.map(([u, v]) => `M${fix(x + u * r - 2.8)} ${fix(y + v * r + 1)}q2.8 -4 5.6 0`).join(""),
+      kid.curl, 1.4);
+}
+const bumpy = (x, y, r, color, bumps) => dot(x, y, r * 0.87, color) + each(bumps, (i) => {
+  const angle = (i / bumps) * 2 * Math.PI;
+  return dot(x + Math.cos(angle) * r * 0.79, y + Math.sin(angle) * r * 0.79, r * 0.28, color);
+});
+
+// Heads, each around 0,0. A face can change its mood and look.
+const HEAD = {
+  ada: (face) => shape("M-23 2A23 23 0 0 1 21 -9Q19 -4 10 -8L2 20Q-20 20 -23 2z", KID.ada.hair) +
+    shape("M-15 -4Q0 -7 6 -17Q12 -9 21 -9Q24.5 2 20 12Q13 23 2 23Q-14 22 -18 8z", KID.ada.skin) +
+    line("M6 -17L4 -22.5", KID.ada.skin, 1.5) +
+    features(KID.ada, { x: 7.5, gap: 12.5, eye: 2.5, mouth: 7, cheek: 12, lip: 9.5, ...face }),
+  ben: (face) => dot(0, 1, 18.5, KID.ben.curl) +
+    shape("M-15 -2Q-6 -5 -1 -12Q8 -7 17 -8Q19 -2 17.5 4Q14 18.5 1 18.5Q-13 17.5 -16.5 6z", KID.ben.skin) +
+    features(KID.ben, { x: 4.8, y: 0, gap: 11.5, eye: 2.1, mouth: 5.8, cheek: 10.5, lip: 8, ...face }) +
+    dot(-3.5, 5, 0.7, KID.ben.dark) + dot(-7, 4, 0.7, KID.ben.dark) + dot(13.5, 4.5, 0.7, KID.ben.dark) +
+    shape("M-18 4Q-22 -10 -12 -17Q-12 -22 -4 -21Q4 -25 10 -20Q18 -19 19 -8Q12 -5 8 -10Q4 -4 -2 -9Q-4 -1 -11 -3Q-13 3 -18 4z", KID.ben.hair),
+  chi: (face) => shape("M-20 12Q-23 -21 0 -21Q23 -21 20 12Q20 16 15 16H-15Q-20 16 -20 12z", KID.chi.hair) +
+    shape("M-15 -6H15V4Q14 17 0 17Q-14 17 -15 4z", KID.chi.skin) +
+    features(KID.chi, { y: -0.5, gap: 13, eye: 2.1, mouth: 5.4, cheek: 9.5, lip: 7, ...face }) +
+    shape("M-17 1Q-18 -18 0 -18Q18 -18 17 1Q13 -4 13 -8Q0 -4 -13 -8Q-13 -4 -17 1z", KID.chi.hair) +
+    shape("M10 -15L17 -11L15.5 -8L8.5 -12z", "#e2574c"),
+  dev: (face) => dot(0, 0, 17, KID.dev.skin) + oval(-17, 2, 3, 4, KID.dev.skin) + oval(17, 2, 3, 4, KID.dev.skin) +
+    features(KID.dev, { gap: 13, eye: 2, mouth: 5.4, cheek: 11, lip: 7.4, ...face }) +
+    '<g fill="none" stroke="#f7f1e3" stroke-width="1.7"><circle cx="-6.5" r="5.4"/><circle cx="6.5" r="5.4"/><path d="M-1.2 -.5h2.4"/></g>' +
+    shape("M-17.5 -1Q-21 -12 -13 -16Q-9 -23 -1 -20Q8 -24 13 -17Q21 -14 17.5 -1Q15 -8 9 -8.5Q3 -6 -2 -9Q-8 -5 -12 -8Q-16 -6 -17.5 -1z", KID.dev.hair),
+  eli: (face) => dot(0, 0, 17, KID.eli.skin) + oval(-17, 1.5, 3, 4, KID.eli.skin) +
+    oval(17, 1.5, 3, 4, KID.eli.skin) +
+    features(KID.eli, { gap: 13, eye: 2.2, mouth: 6.2, cheek: 11.5, lip: 6.6, ...face }) +
+    shape("M-17.2 -1.5Q-18.5 -19.5 0 -19.5Q18.5 -19.5 17.2 -1.5Q14.5 -9.5 9 -10H-9Q-14.5 -9.5 -17.2 -1.5z", KID.eli.hair),
+};
+
+/* ---------- the elephant, its feet on y = 0, facing right ---------- */
+const FEET = { red: [-18, 0], green: [8, 0], yellow: [35, 0], blue: [58, 0] };
+const HIPS = { red: -13, green: 1, yellow: 45, blue: 43 };
+const BONE = 16.3; // how long a shin and a thigh are
+function leg(name, feet, color, width) {
+  const hip = [HIPS[name], -42];
+  const ankle = [feet[name][0] - 1, feet[name][1] - 11];
+  const [dx, dy] = [ankle[0] - hip[0], ankle[1] - hip[1]];
+  const reach = Math.min(Math.hypot(dx, dy), BONE * 2 - 0.3);
+  const out = Math.sqrt(BONE * BONE - (reach * reach) / 4);
+  const knee = [hip[0] + dx / 2 + (dy / reach) * out, hip[1] + dy / 2 - (dx / reach) * out];
+  return line(`M${hip.join(" ")}L${knee.map(fix).join(" ")}L${ankle.map(fix).join(" ")}`, color, width);
+}
+const shoe = ([x, y], color) => at(x, y,
+  shape("M-10 -2V-11Q-9.5 -15 -5 -14.5Q3 -14 5.5 -10.5Q8 -8.5 11.5 -8Q15.5 -7 15.5 -2z", color) +
+    line("M2.5 -12.5L6 -14.5M5.5 -10L9 -12", "#fff6e6", 1.6) +
+  shape("M-10.5 -3H16V-1.5Q16 0 14 0H-8.5Q-10.5 0 -10.5 -1.5z", "#fff6e6"));
+const boot = ([x, y]) => at(x, y, shape("M-9.5 -2V-21H7V-11Q14.5 -10.5 15.5 -2z", "#e3a92b") +
+  shape("M-10.5 -23H8V-18.5H-10.5zM-10.5 -3H16V0H-10.5z", "#c08617"));
+const legs = (feet) => leg("green", feet, GRAY.far, 18) + shoe(feet.green, "#3f8a73") +
+  leg("yellow", feet, GRAY.far, 18) + boot(feet.yellow) +
+  leg("red", feet, GRAY.pants, 20) + shoe(feet.red, "#cf4a36") + leg("blue", feet, GRAY.pants, 20) +
+  shoe(feet.blue, "#4b7fbf");
+
+// Where the front girl's arm goes, from her shoulder past her nose to her wrist.
+const ARM = {
+  trunk: [[78, -88], [113, -94], [130, -91], [136, -74], [134, -56], [141, -44], [153, -47]],
+  down: [[78, -88], [92, -80], [99, -70], [103, -58], [105, -47], [107, -38], [110, -30]],
+  spray: [[78, -88], [113, -94], [131, -97], [141, -113], [140, -131], [130, -143], [117, -147]],
+};
+const blend = (from, to, t) => from.map((p, i) => [mix(p[0], to[i][0], t), mix(p[1], to[i][1], t)]);
+const SOCK = { wool: "#a9b1bd", dark: "#6d7584", red: "#c8514a", white: "#f4f1ea" };
+
+// The arm that is a trunk. sock says how far a sock is pulled up: 0 not at all, 1 all the way.
+function trunk(arm, sock, bend) {
+  let out = taper(arm, 16, 11.5, KID.ada.skin);
+  if (sock < 1) out += hand(arm, KID.ada, "curled", { size: 0.95, bend }) +
+    band(arm, 0.95, 14, "#f2b632", 2.6, 'stroke-dasharray="1.5 3"');
+  if (sock === 0) return out;
+  const top = mix(1, 0.27, sock);
+  const end = along(arm, 1);
+  out += at(end.x, end.y, shape("M-4 -7.2Q8 -9.5 16 -6.5Q23 -3 21 2.5Q18 8 8 7.6Q0 7.6 -4 7.2z", SOCK.wool) +
+    shape("M11 -8.2Q23 -6 21.5 2Q19 7.8 10.5 7.6Q14.5 0 11 -8.2z", SOCK.dark), end.turn - 18);
+  out += taper(arm, 20, 15, SOCK.wool, top, 1);
+  for (const [down, color, thick] of [[0.03, SOCK.red, 3], [0.1, SOCK.white, 2.5], [0.16, SOCK.red, 3]]) {
+    if (top + down < 1) out += band(arm, top + down, mix(20, 15, top + down), color, thick);
+  }
+  const heel = along(arm, 0.8);
+  return sock < 1 ? out : out + oval(heel.x - heel.dy, heel.y + 2, 6, 5, SOCK.dark);
+}
+const looseSock = () => shape("M-8 -26H8V-4Q9 3 17 6Q23 11 17 16Q8 19 0 15Q-8 11 -8 0z", SOCK.wool) +
+  shape("M11 3Q23 6 20 13Q15 18 8 17Q14 11 11 3zM-8 -1Q-1 1 -1 8Q-3 12 -4 12Q-8 7 -8 -1z", SOCK.dark) +
+  line("M-6 -23H6M-6 -13H6", SOCK.red, 3) + line("M-6 -18H6", SOCK.white, 2.5);
+
+const tucked = at(-24, -17, shoe([0, 0], "#cf4a36"), 24) + at(4, -15, shoe([0, 0], "#3f8a73"), 14) +
+  at(32, -15, boot([0, 0]), 14) + at(60, -15, shoe([0, 0], "#4b7fbf"), 14) +
+  shape("M-31 -46H74Q86 -34 80 -20H-26Q-38 -32 -31 -46z", GRAY.pants);
+
+// Two children who make an elephant. kneel runs from 0 to 1: in the water they sit on their feet, and Ben looks over
+// her back.
+function children({ arm = ARM.trunk, sock = 0, feet = FEET, kneel = 0, ada = {}, ben = {}, bend = -28 }) {
+  const up = -26 * kneel;
+  const tail = [[12, -60], [-16, -72], [-37, -68], [-48, -54], [-51, -40]];
+  const hold = [[26, -58 + up * 0.6], [42, -52 + up * 0.6], [58, -53 + up * 0.6]];
+  const knee = [[80, -86], [85, -62], [68, -34]];
+  const body = line(smooth(tail), GRAY.far, 9.5) + hand(tail, KID.ben) +
+    (kneel ? tucked : legs(feet)) +
+    shape("M-32 -48C-36 -73 -16 -86 5 -86C20 -86 30 -83 42 -86V-38C20 -31 -4 -32 -18 -34Q-31 -36 -32 -48z", GRAY.shirt) +
+    shape("M24 -50C21 -70 34 -84 46 -92C58 -101 74 -109 87 -103C97 -98 97 -85 90 -73C82 -58 70 -45 54 -37C44 -33 30 -34 26 -39Q24 -43 24 -50z", GRAY.shirt) +
+    line(smooth(hold), GRAY.sleeve, 13) + hand(hold, KID.ben, "spread", { side: -1 }) +
+    at(33 - 11 * kneel, -64 + up, HEAD.ben(ben), 10) +
+    line(smooth(knee), GRAY.sleeve, 13.5) + hand(knee, KID.ada) +
+    puff(KID.ada, 122, -108, 18.5) + trunk(arm, sock, bend) + at(99, -101, HEAD.ada(ada)) +
+    puff(KID.ada, 74, -99, 21, 13);
+  return at(0, 14 * kneel, body);
+}
+
+const CARD = { paint: "#a9b2be", shade: "#939dab", edge: "#c99b62", tape: "#dcbf8a" };
+const staple = (x, y, turn) => at(x, y, line("M-3 .9H3", "#5f6875", 1.6) + line("M-3 0H3", "#eef1f5", 1.5), turn);
+const strip = (x, y, long, turn) => at(x, y,
+  shape(`M${-long / 2} -4l2 2l-2 2l2 2l-2 2H${long / 2}l-2 -2l2 -2l-2 -2l2 -2z`, CARD.tape, 'opacity=".92"'), turn);
+const SNOUT = [[128, -92], [143, -92], [151, -76], [151, -56], [153, -38], [166, -30]];
+// The cardboard elephant, in the pieces that it falls into. Each turns around its middle.
+const PIECES = {
+  rump: { mid: [-14, -78], art: line("M-46 -92Q-60 -84 -58 -62", CARD.edge, 4) +
+    line("M-58 -62l-4 9M-58 -62v10M-58 -62l5 8", CARD.edge, 2) +
+    shape("M-50 -60C-52 -98 -34 -122 0 -125L22 -126V-28H12Q8 -46 -8 -46Q-24 -46 -27 -28H-42Q-50 -42 -50 -60z", CARD.edge) +
+    shape("M-47 -62C-49 -98 -32 -119 0 -122L22 -123V-32H16Q10 -50 -8 -50Q-26 -50 -31 -32H-40Q-47 -44 -47 -62z", CARD.paint) },
+  belly: { mid: [48, -78], art: shape("M14 -126C40 -129 66 -126 84 -112Q98 -98 94 -70Q91 -46 84 -28H70Q66 -46 50 -46Q34 -46 30 -28H14z", CARD.edge) +
+    shape("M14 -123C40 -126 64 -123 82 -110Q95 -97 91 -70Q88 -48 81 -32H74Q68 -50 50 -50Q32 -50 26 -32H14z", CARD.paint) + strip(17, -62, 30, 4) + strip(16, -44, 24, -5) },
+  cloth: { mid: [10, -104], art: shape("M-24 -122Q8 -133 44 -127L48 -78Q10 -70 -26 -76z", "#c8453a") +
+    shape("M-26 -84Q10 -78 47.5 -86L48 -78Q10 -70 -26 -76z", "#f0b53a") +
+    line("M-24 -94l8 -7l8 8l8 -7l8 8l8 -7l8 7l8 -8l8 7l7 -7M-24 -75v7M-12 -73.5v7M0 -72.5v7M12 -72.3v7M24 -73v7M36 -74.5v7M47 -77v7", "#f0b53a", 2.6) },
+  head: { mid: [104, -98], art: shape("M66 -102C66 -128 84 -138 104 -137C126 -136 140 -120 140 -98C140 -78 126 -64 106 -64C84 -64 66 -78 66 -102z", CARD.edge) +
+    shape("M69 -102C69 -126 86 -135 104 -134C124 -133 137 -118 137 -98C137 -80 124 -67 106 -67C86 -67 69 -80 69 -102z", CARD.paint) +
+    dot(110, -109, 6.5, "#fdfaf2") + dot(111.5, -108, 3.6, INK) +
+    line("M103 -116L99.5 -119.5M107.5 -118L106 -122.5M113 -118L114 -122.5", INK, 1.6) +
+    line("M106 -76Q114 -70 121 -76", INK, 2) + oval(103, -86, 5.5, 4, "#e58f86", 'opacity=".7"') },
+  trunk: { mid: [140, -84], art: shape("M118 -80Q128 -70 139 -72Q131 -62 116 -72z", "#fdf6e4") +
+    taper(SNOUT, 31, 15, CARD.edge, 0.12) +
+    dot(128, -92, 13, CARD.paint) + taper(SNOUT, 26, 11, CARD.paint) +
+    each(6, (i) => band(SNOUT, 0.24 + i * 0.12, 23.5 - i * 1.8, CARD.shade, 1.8)) },
+  ear: { mid: [78, -104], art: shape("M96 -124C78 -138 48 -130 45 -104C43 -82 56 -64 72 -66C86 -68 96 -82 97 -96z", CARD.edge) +
+    shape("M94 -122C78 -134 51 -127 48 -104C46 -84 58 -67.5 72 -69C84 -71 93 -83 94 -96z", CARD.shade) +
+    shape("M86 -114C74 -122 58 -116 57 -102C56 -88 64 -78 72 -79C80 -81 85 -90 86 -98z", "#d9a3a0") +
+    staple(88, -120, 62) + staple(91, -108, 84) },
+};
+const cardboard = () => Object.values(PIECES).map(({ art }) => art).join("");
+
+/* ---------- the sea, about 170 wide, its feet on y = 0 ---------- */
+const WATER = ["#2f6f9f", "#3f8bbf", "#64acd6"];
+// One board of paper waves with white tops.
+function waves(x, y, high, color) {
+  const row = (down) => `M${x} 0V${y + down}` + each(4, (i) => {
+    const p = (u, v) => `${fix(x + (i + u) * 38)} ${fix(y + down - v * high)}`;
+    return `C${p(0.16, 0)} ${p(0.26, 0.5)} ${p(0.24, 1)}C${p(0.42, 0.75)} ${p(0.62, 0)} ${p(1, 0)}`;
+  }) + "V0z";
+  return shape(row(0), "#fdfcf5") + shape(row(5), color);
+}
+const fish = shape("M-9 0Q0 -8 9 -1Q14 -6 17 -6Q15 0 17 5Q13 4 9 1Q0 8 -9 0z", "#ee8434") +
+  shape("M0 -5Q3 -2 0 5Q5 4 6 0Q5 -4 0 -5z", "#f7b26b") + dot(-4, -1, 1.1, INK);
+// wide moves the three boards apart for somebody who jumps in. The fish makes room.
+const painted = (wide = 0) => shape("M20 0L24 -12H36L40 0zM122 0L126 -12H138L142 0z", "#a97443") +
+  line(`M72 -20L78 ${fix(44 * wide - 66)}`, CARD.edge, 2.2) + at(79, 44 * wide - 72, fish, 24) +
+  at(0, -7, waves(10 + 8 * wide, -40, 22, WATER[0]) + waves(-26 * wide, -24, 20, WATER[1]) +
+    waves(8 - 4 * wide, -9, 18, WATER[2]));
+
+const kneeling = (who, face) => shape("M-19 0Q-20 -14 -8 -17H8Q20 -14 19 0z", "#4b5566") +
+  shape("M-14 -10Q-15 -40 -10 -46Q0 -52 10 -46Q15 -40 14 -10z", BLUE.shirt) + at(0, -64, HEAD[who](face));
+const swell = (x, phase) => Math.sin(x - phase * 2 * Math.PI);
+
+// The blanket hangs between two x. phase moves the waves along it.
+function blanket(left, right, phase) {
+  const calmer = (i) => Math.min(1, i * 0.4, 4 - i * 0.4); // next to the hands the cloth hardly moves
+  const edge = (y, high) =>
+    list(11, (i) => [mix(left, right, i / 10), y + high * swell(i * 1.12, phase) * calmer(i)]);
+  const top = edge(-44, 6.5);
+  const low = edge(-7, 2);
+  const across = (t) => smooth(top.map((p, i) => [p[0], mix(p[1], low[i][1], t)]));
+  const fringe = each(20, (i) => {
+    const p = along(low, (i + 0.5) / 20);
+    return `M${fix(p.x)} ${fix(p.y)}v4.5`;
+  });
+  return shape(`${smooth(top)}L${smooth([...low].reverse()).slice(1)}z`, "#4a94c6") +
+    line(across(0.3), "#8cc3e4", 5) + line(across(0.62), "#2f74a4", 5) +
+    line(across(0.09), "#e8f4fb", 1.4, 'stroke-dasharray="4 4"') + line(fringe, "#4a94c6", 2);
+}
+const grip = (x, side) => [[x + side * 9, -42], [x + side * 16, -40], [x + side * 22, -44]];
+// An arm like water. reach 0 lets it hang down, 1 holds it out as a wave.
+const ripple = (x, side, phase, reach) => list(6, (i) => {
+  const far = x + side * (9 + i * mix(0.8, 6.8, reach));
+  return [far, mix(-42 + i * 5.4, -40 - 8 * swell(far * 0.115, phase) * Math.min(1, i / 2), reach)];
+});
+const sleeve = (arm, color) => line(smooth(arm), color, 10.5);
+
+// The two children who are the sea: with a blanket (level 1) or with their arms (level 2).
+function swimmers(level, { phase = 0, wide = 0, reach = 1, face } = {}) {
+  const blankets = level === 1 ? 1 : 1 - reach;
+  const spots = [mix(mix(26, 10, blankets), -32, wide), mix(mix(126, 148, blankets), 158, wide)];
+  const pair = spots.map((x, i) => at(x, 0, kneeling(["chi", "dev"][i], face))).join("");
+  const arms = (make) => spots.map((x, i) => make(x, i ? -1 : 1, [KID.chi, KID.dev][i])).join("");
+  if (level === 1) {
+    return pair + blanket(spots[0] + 18, spots[1] - 18, phase) +
+      arms((x, inner, kid) => sleeve(grip(x, inner), BLUE.sleeve) + hand(grip(x, inner), kid, "fist", { size: 0.9 }));
+  }
+  return pair + arms((x, inner, kid) => [-inner, inner].map((side) => {
+    const arm = ripple(x, side, phase, reach);
+    return sleeve(arm, BLUE.sleeve) + hand(arm, kid, "spread", { side });
+  }).join(""));
+}
+
+/* ---------- the sun: the lamp around 0,0, the boy with his feet on y = 0 ---------- */
+const beam = (i) => (i % 2 ? shape("M-6 -20L0 -36L6 -20z", "#f5a623") : shape("M-7 -20L1 -43L7 -20z", "#ee7b30"));
+const bulb = dot(0, 0, 23, "#f7b733") + dot(0, 0, 18, "#ffd95e") + dot(-3, -3, 10, "#fff0b0") +
+  shape("M-8 -27H8L6 -20H-6z", "#4a4350");
+const lamp = () => dot(0, 0, 60, "#ffe9a8", 'opacity=".45"') + line("M0 -70V-26", "#4a4350", 2.6) +
+  each(14, (i) => at(0, 0, beam(i), (i * 360) / 14)) + bulb;
+const crate = () => box(-29, -40, 58, 40, "#b98548") + line("M-27 -26.7H27M-27 -13.3H27", "#8f6231", 2) +
+  shape("M-29 -40H-21V0H-29zM21 -40H29V0H21z", "#cb975a") +
+  [-33, -20, -7].map((y) => dot(-25, y, 1.2, "#8f6231") + dot(25, y, 1.2, "#8f6231")).join("");
+const lid = () => dot(0, 0, 24, "#a9b4bf") + dot(0, 0, 21.4, "#dfe6ec") + dot(0, 0, 16, "#cbd5dd") +
+  dot(0, 0, 5, "#3a3440") + dot(-1.4, -1.4, 1.6, "#8a8493") + line("M-17 -4A17 17 0 0 1 -4 -17", "#fff", 3.4);
+const gleam = () => line("M29 -13l7 -4M22 -22l5 -7M-29 -13l-7 -4M-22 -22l-5 -7", "#f5a623", 2.6);
+const LIFT = [[13, -62], [27, -77], [30, -95], [26, -107], [21, -115]];
+const RING = [[13, -61], [30, -76], [34, -98], [23, -118], [6, -126]];
+// level 1 holds up the lid, level 2 makes a ring with his arms. round 0 has the arms still up from the lid.
+function sunny(level, { face, round = 1 } = {}) {
+  const right = level === 1 ? LIFT : blend(LIFT, RING, round);
+  const arms = [right.map(([x, y]) => [-x, y]), right];
+  return line("M-7 -34L-9 -6M7 -34L9 -6", "#4b5566", 13) +
+    shape("M-19 0Q-19 -8 -11 -8H-4V0zM19 0Q19 -8 11 -8H4V0z", "#e9e4da") +
+    shape("M-15 -30Q-17 -60 -11 -66Q0 -71 11 -66Q17 -60 15 -30z", YELLOW.shirt) +
+    arms.map((arm, i) => sleeve(arm, YELLOW.sleeve) + hand(arm, KID.eli, "fist", { side: i ? -1 : 1 })).join("") +
+    at(0, -84, HEAD.eli(face)) + (level === 2 ? "" : at(0, -121, lid() + gleam()) +
+      oval(-21, -115, 4.6, 5.4, KID.eli.skin) + oval(21, -115, 4.6, 5.4, KID.eli.skin));
+}
+
+/* ---------- the stage ---------- */
+const BACK = 224; // where the boards meet the backdrop
+const FLOOR = 264; // where the elephant walks
+const LIP = 290; // the front edge of the stage
+const HALL = 304; // below this, the dark hall
+const cloud = shape("M-30 10Q-40 10 -38 1Q-36 -7 -26 -6Q-22 -18 -8 -15Q4 -24 14 -12Q28 -14 30 -2Q40 0 36 10z", "#fff", 'opacity=".8"') +
+  line("M-22 5h3M-12 5h3M-2 5h3M8 5h3M18 5h3", "var(--paper-line)", 1.2);
+const patch = (x, y) => at(x, y, box(-9, -3.5, 18, 7, "#e6d3a3", 'opacity=".8"'), -4);
+const setting = () => box(0, 20, 640, BACK - 18, "var(--paper)") +
+  shape("M0 226V188Q90 132 200 164Q300 192 400 160Q520 118 640 176V226z", "var(--hill)") +
+  shape("M0 226V206Q120 176 260 204Q420 232 640 196V226z", "var(--hill-near)") +
+  line("M214 34V224M428 34V224", "var(--paper-line)", 1.2) + patch(214, 60) + patch(428, 84) + patch(428, 150) +
+  at(140, 88, cloud) + at(258, 66, cloud, 0, 0.75) +
+  box(0, BACK, 640, LIP - BACK, "var(--board)") + line("M0 236H640M0 250H640M0 266H640", "var(--board-line)", 1.6) +
+  line("M90 224V236M250 224V236M430 224V236M170 236V250M350 236V250M530 236V250M60 250V266M290 250V266M470 250V266M140 266V286M380 266V286M570 266V286", "var(--board-line)", 1.6) +
+  box(0, LIP, 640, HALL - LIP, "var(--lip)") + box(0, LIP, 640, 3, "var(--board)");
+
+// Half a curtain, drawn shut. Open, its folds are pushed together at the side.
+const drape = each(9, (i) => box(i * 36.7, 16, 37, LIP - 18, "var(--red)") +
+  box(i * 36.7 + 5.9, 16, 4.4, LIP - 18, "var(--red-light)") +
+  box(i * 36.7 + 21.3, 16, 15.4, LIP - 18, "var(--red-dark)")) + box(0, LIP - 16, 331, 6, "var(--gold)");
+const curtain = (shut) => {
+  const width = fix(mix(0.18, 1, shut));
+  return `<g transform="scale(${width} 1)">${drape}</g>` +
+    `<g transform="translate(640 0) scale(${-width} 1)">${drape}</g>`;
+};
+const swags = `M0 0H640V30${each(8, (i) => `Q${600 - i * 80} 54 ${560 - i * 80} 30`)}z`;
+const valance = shape(swags, "#000", 'opacity=".22" transform="translate(0 6)"') + shape(swags, "var(--red-dark)") +
+  each(8, (i) => shape(`M${i * 80 + 30} 0h20l-4 41h-12z`, "var(--red)")) +
+  line(each(8, (i) => `M${i * 80 + 4} 32.5q36 20.5 72 0`), "var(--gold)", 3.4);
+const HANDWRITING = "'Segoe Print', 'Bradley Hand', 'Comic Sans MS', sans-serif";
+const PEN = `font-weight="700" text-anchor="middle" font-family="${HANDWRITING}"`;
+const pen = (x, y, words, size, color, turn = 0) =>
+  at(x, y, `<text ${PEN} font-size="${size}" fill="${color}">${words}</text>`, turn);
+const sign = (drop) => at(320, 160 - drop, shape("M-122 -36L118 -41L122 34L-117 39z", "#000", 'opacity=".18" transform="translate(4 5)"') +
+  shape("M-122 -36L118 -41L122 34L-117 39z", "#fbf4e2") +
+  shape("M-134 -42l26 -7l4 14l-26 7zM106 -53l26 6l-4 14l-26 -6z", "#e6d3a3", 'opacity=".92"') +
+  pen(0, 8, "No show tonight", 25, "#3a2b2b"), -2);
+
+/* ---------- the audience, from behind, in the dark. Each stands on y = 0 ---------- */
+const DIM = { rose: "#94705f", tan: "#7d5546", brown: "#6a4537", deep: "#4b312b" };
+const back = (color, wide, skin) => shape(`M${-wide} 8Q${-wide} -14 -9 -17H9Q${wide} -14 ${wide} 8z`, color) +
+  shape("M-8 -26H8V-13Q0 -8 -8 -13z", skin);
+const ears = (skin, y, x = 17) => oval(-x, y, 3, 4.5, skin) + oval(x, y, 3, 4.5, skin);
+const short = "M-17 -34Q-18 -53 0 -53Q18 -53 17 -34Q16 -23 8 -21H-8Q-16 -23 -17 -34z";
+const PEOPLE = [
+  { x: 40, skin: DIM.rose, coat: "#3d4d5e", wide: 30, head: ears(DIM.rose, -35) + shape(short, "#33222a") },
+  { x: 104, skin: DIM.tan, coat: "#5d3b50", wide: 24, head: dot(0, -58, 8.5, "#5b3a2a") +
+    shape("M-17 -33Q-18 -52 0 -52Q18 -52 17 -33Q15 -20 0 -20Q-15 -20 -17 -33z", "#6a4430") +
+    line("M-6 -52Q0 -49 6 -52", "#a3834a", 2.4) },
+  { x: 168, skin: DIM.rose, coat: "#4d5140", wide: 28, head: ears(DIM.rose, -33) + dot(0, -35, 17, DIM.rose) +
+    oval(-5, -46, 4, 2.4, "#b08d7d", 'opacity=".7"') +
+    shape("M-17 -36Q-15 -30 -11 -31Q0 -27 11 -31Q15 -30 17 -36Q18 -22 8 -19H-8Q-18 -22 -17 -36z", "#a49fa8") },
+  { x: 232, skin: DIM.brown, coat: "#6b4a34", wide: 22, head: ears(DIM.brown, -29) + dot(0, -31, 15.5, "#2f2127") +
+    shape("M-16 -33Q-15 -49 0 -49Q15 -49 16 -33z", "#4c6a72") +
+    line("M-7 -36Q0 -39 7 -36", "#2f4a52", 2.4) },
+  { x: 298, skin: DIM.tan, coat: "#8a6a2f", wide: 25, head: shape("M-18 -34Q-18 -54 0 -54Q18 -54 18 -34Q18 -20 22 -8H-22Q-18 -20 -18 -34z", "#9a7836") +
+    line("M-10 -22Q0 -15 11 -22M-14 -13Q0 -5 15 -13", "#7f6229", 2) },
+  { x: 366, skin: DIM.deep, coat: "#39505a", wide: 29, head: bumpy(0, -39, 21, "#2a1d22", 11) },
+  { x: 432, skin: DIM.rose, coat: "#5b3f63", wide: 23, head: bumpy(0, -34, 18, "#aaa5b0", 10) +
+    line("M-9 -40q3 -4 6 0M2 -36q3 -4 6 0M-6 -29q3 -4 6 0", "#8b8593", 1.6) },
+  { x: 496, skin: DIM.rose, coat: "#3b5a4b", wide: 24, head:
+    shape("M-18 -34Q-18 -53 0 -53Q18 -53 18 -34Q17 -12 20 -2Q0 5 -20 -2Q-17 -12 -18 -34z", "#94703f") +
+    line("M-7 -44Q-9 -22 -8 -4M6 -45Q9 -24 8 -4", "#7c5c31", 1.6) },
+  { x: 590, skin: DIM.brown, coat: "#4c4263", wide: 30, head: ears(DIM.brown, -35) +
+    shape(short, "#2b1d1f"), rider: true },
+];
+// A toddler on her father's shoulders.
+const RIDER = { coat: "#a9743a", hair: "#33232a", legs: "#6d5a7a" };
+const rider = (busy) => line("M-10 -56Q-21 -44 -17 -24M10 -56Q21 -44 17 -24", RIDER.legs, 9) +
+  oval(-16, -19, 6, 4, "#a49fa8") + oval(16, -19, 6, 4, "#a49fa8") +
+  line("M-24 2L-20 -14M24 2L20 -14", "#4c4263", 10) + oval(-19, -20, 4.5, 4, DIM.brown) +
+  oval(19, -20, 4.5, 4, DIM.brown) +
+  shape("M-13 -50Q-14 -74 0 -75Q14 -74 13 -50Q0 -45 -13 -50z", RIDER.coat) +
+  (busy ? "" : line("M-10 -68Q-17 -60 -11 -52M10 -68Q17 -60 11 -52", RIDER.coat, 6.5)) +
+  ears(DIM.brown, -87, 14) + dot(0, -88, 14, RIDER.hair) + bumpy(-10, -101, 6, RIDER.hair, 7) +
+  bumpy(10, -101, 6, RIDER.hair, 7);
+const chair = shape("M-17 6V-26Q-17 -33 -10 -33H10Q17 -33 17 -26V6z", "#46323f") +
+  line("M-6 -26V2M6 -26V2", "#36252f", 3);
+
+// Two hands above a head. raised runs from 0 to 1, apart is how far each hand is from the middle.
+function clapping(person, i, raised, apart) {
+  const [root, wide, high, coat, thick, size] = person.rider
+    ? [-66, 11, -110, RIDER.coat, 6, 0.8] : [-6, 20, -63 - (i % 3) * 4, person.coat, 7.5, 1];
+  return [-1, 1].map((side) => {
+    const top = mix(root, high, raised);
+    const gap = side * apart * size;
+    const arm = [[side * wide, root], [side * (wide + 2), mix(root, top, 0.5)], [gap + side * 3, top]];
+    const palm = oval(0, -2, 4.2, 7.5, person.skin) + line(`M${side * -2} 1l${side * -4} -4`, person.skin, 3);
+    return line(smooth(arm), coat, thick) + at(gap + side * 2, top - 4, palm, side * -14, size);
+  }).join("");
+}
+// gone counts the people who have left, one after another. Each gets up first, then goes.
+function audience({ gone = 0, raised = 0, apart = () => 5 }) {
+  return PEOPLE.map(({ x }) => at(x, 360, chair)).join("") + PEOPLE.map((person, i) => {
+    const away = Math.min(Math.max((gone - i) / 2, 0), 1);
+    if (away === 1) return "";
+    const y = away < 0.4 ? -14 * Math.sin((away / 0.4) * (Math.PI / 2)) : -14 + 130 * ((away - 0.4) / 0.6) ** 2;
+    const hands = raised ? clapping(person, i, raised, apart(i)) : "";
+    return at(person.x, 360 + y, hands + back(person.coat, person.wide, person.skin) + person.head +
+      (person.rider ? rider(raised > 0) : ""));
+  }).join("");
+}
+
+// The children who wait behind the right curtain, their heads out. away pulls a head back out of sight.
+const WINGS = { eli: [573, 92, -12], chi: [569, 129, -8], dev: [572, 166, -14] };
+function peek(who, face, away = 0) {
+  if (away >= 1) return "";
+  const [x, y, turn] = WINGS[who];
+  return at(x + away * 50, y, HEAD[who]({ mood: "smile", look: [-1.5, 0.5], ...face }), turn, 0.86);
+}
+
+/* ---------- the pictures on the play's own web page ---------- */
+const photo = () => box(0, 0, 300, 210, "#cfe3e6") + shape("M0 150Q70 104 150 128T300 112V170H0z", "#bcd3a4") +
+  at(256, 40, lamp(), 0, 0.9) + box(0, 160, 300, 50, "#cd9459") +
+  line("M0 176H300M0 194H300M60 160V176M190 176V194M110 194V210", "#b57d45", 1.6) +
+  at(76, 190, legs(FEET) + cardboard()) + at(236, 200, painted(), 0, 0.8);
+const drawing = () => line("M66 172V132C52 92 86 70 128 72C150 72 166 74 178 80M178 78C186 54 224 50 236 74C246 94 240 116 246 140C249 152 260 150 262 140", "currentColor", 3.4) +
+  line("M222 112C226 130 224 154 238 164C254 172 270 160 272 144M214 114C206 122 200 126 196 132V172H172V146C152 152 118 152 94 146V172H66", "currentColor", 3.4) +
+  line("M186 76C164 64 146 80 150 104C154 128 176 128 184 112C190 100 192 88 186 76", "currentColor", 3.4) +
+  dot(214, 84, 3.6, "currentColor") +
+  line("M62 108C48 110 44 124 46 138M46 138l-5 8M46 138l4 9M206 106Q212 110 218 106", "currentColor", 2.8) +
+  line("M20 182Q90 176 160 182T284 180", "currentColor", 2.2, 'opacity=".5"');
+const HOUSES = [
+  [14, 26, 34, 20], [90, 10, 26, 18], [30, 94, 28, 18], [98, 66, 28, 18],
+  [204, 90, 24, 18], [240, 88, 26, 20], [214, 54, 26, 14],
+];
+const map = () => box(0, 0, 280, 130, "#ece7da") + shape("M0 92Q60 78 104 102T212 118L206 130H0z", "#a8d0e2") +
+  shape("M192 0H280V44Q236 52 192 38z", "#c4dcae") +
+  line("M-6 62L286 40M62 -6L84 136M176 -6L190 136M-6 20L64 14M184 84L286 78", "#fff", 11) +
+  line("M-6 62L286 40", "#f7d98a", 7) +
+  HOUSES.map(([x, y, w, h]) => box(x, y, w, h, "#d5cdbb", 'rx="2"')).join("") +
+  at(5, 65.5, '<text font-size="13" font-weight="700" font-family="sans-serif" fill="#6b5a2c" stroke="#fff" ' +
+    'stroke-width="3" paint-order="stroke">Mill Lane</text>', -4.3) +
+  at(118, 38, dot(0, 0, 9, "#fff") + shape("M-6 3Q-7 -4 0 -4Q7 -4 6 3z", "#c98a43") +
+    line("M-3 -2.5l1.5 3M.5 -3l1.5 3", "#fbe3bd", 1.2)) +
+  at(146, 48, oval(0, 1, 7, 2.4, "#000", 'opacity=".18"') + dot(0, -23, 12, "#d23b34") +
+    shape("M0 0C-9 -12 -12 -17 -12 -23H12C12 -17 9 -12 0 0z", "#d23b34") + dot(0, -23, 4.6, "#fff")) +
+  box(252, 8, 21, 21, "#fff", 'rx="4"') + box(252, 31, 21, 21, "#fff", 'rx="4"') +
+  line("M257 18.5H268M262.5 13V24M257 41.5H268", "#4b5566", 2.2);
+const sketch = () => line("M14 84Q80 76 140 70T266 54M70 18Q76 60 86 120M210 12Q213 60 221 116", "currentColor", 3) +
+  line("M84 108Q82 84 96 80Q130 74 150 58", "#d23b34", 3, 'stroke-dasharray="1 7"') +
+  line("M143 56h9l-1 9M154 30l16 16M170 30l-16 16", "#d23b34", 3.2) +
+  pen(163, 23, "school", 19, "currentColor") + pen(113, 49, "bakery", 17, "currentColor", -4) +
+  pen(151, 97, "Mill Lane", 17, "currentColor", -5);
+
+/* ---------- one picture of the stage ---------- */
+const START = 118; // where the elephant begins
+const STEP = 11; // how far one step takes it
+const SEA = 404;
+const SUN = 374;
+const SWIM = { cardboard: { x: 418, y: 34, turn: -10 }, children: { x: 398, y: 0, turn: -4 } }; // where it lands
+
+// Paper drops that shoot out of the trunk like a fountain: where each one ends up, from the tip of the trunk.
+const FOUNTAIN = [
+  [0, -18], [0, -36], [0, -55], [-13, -62], [-28, -58], [-39, -44], [-45, -26], [-10, -43], [-21, -37], [-28, -22],
+];
+const drop = (x, y, turn, size, color) =>
+  at(x, y, shape("M0 -7C4 -1 5 2 5 4A5 5 0 0 1 -5 4C-5 2 -4 -1 0 -7z", color), turn, size);
+function fountain(x, y, far) {
+  return FOUNTAIN.flatMap(([u, v], i) => (u ? [[u, v, i], [-u, v, i]] : [[u, v, i]])).map(([u, v, i]) => {
+    const lean = u === 0 ? 180 : Math.sign(u) * Math.min(Math.abs(u) * 6 - 200, 0) + Math.sign(u) * -8;
+    return drop(x + u * far, y + v * Math.sin((far * Math.PI) / 2), lean, 0.75 + (i % 3) * 0.12, WATER[i % 3]);
+  }).join("");
+}
+// Drops that fly up on both sides of a jump and fall back into the sea. time runs from 0 to 1.
+const splash = (time) => (time <= 0 || time >= 1 ? "" : [-1, 1].flatMap((side) => list(6, (i) => {
+  const high = 56 + ((i * 5) % 7) * 11;
+  const far = 34 + ((i * 3) % 6) * 13;
+  const x = 474 + side * (30 + far * time * 1.3);
+  const y = 216 - high * 4 * time * (1 - time);
+  return drop(x, y, side * (180 - 150 * time), 1.1 - (i % 3) * 0.15, WATER[i % 3]);
+})).join(""));
+
+// The elephant at x, y with its feet on the floor.
+function elephant({ level, x, y = 0, turn = 0, feet = FEET, kneel = 0, ...pose }) {
+  if (level === 0) return at(x, FLOOR + y, (kneel ? "" : legs(feet)) + cardboard(), turn, 0.9);
+  return at(x, FLOOR + y, children({ sock: level === 1 ? 1 : 0, feet, kneel, ...pose }), turn, 0.9);
+}
+
+// Everything on the stage, as layers from back to front.
+function picture(look) {
+  const { sun, sea, elephant: hero, waiting, fallen = "" } = look;
+  const { shut = 0, note = -1, crowd = {}, wet = 0, spout = 0 } = look;
+  const deep = FLOOR + (sea.level === 1 ? -6 : 4); // what is lower than this is under water
+  const below = (body) => `<svg width="640" height="${deep}">${body}</svg>`;
+  return {
+    sun: sun.hidden ? "" : sun.level === 0 ? at(SUN, 92, lamp()) : at(SUN + (sun.x ?? 0), 236, crate() +
+      at(0, -40, sunny(sun.level, sun), sun.turn ?? 0, 0.95)),
+    waiting: Object.entries(waiting).map(([who, { face, away }]) => peek(who, face, away)).join(""),
+    hero: hero.kneel ? below(elephant(hero)) : elephant(hero),
+    sea: sea.hidden ? "" : at(SEA + (sea.x ?? 0), FLOOR + 4 +
+      (sea.y ?? 0), sea.level === 0 ? painted(sea.wide) : swimmers(sea.level, sea)),
+    front: splash(wet) + (spout ? fountain(477, 134, spout) : "") + fallen,
+    curtain: curtain(shut) + (note < 0 ? "" : sign(note)) + valance,
+    hall: box(0, HALL, 640, 360 - HALL, "#2a1c2b") + audience(crowd),
+  };
+}
+
+// The stage at rest. worn says how often each thing was broken, swum whether the elephant has jumped in.
+function rest(worn, swum) {
+  const waiting = { ...(!worn.sun && { eli: {} }), ...(!worn.sea && { chi: {}, dev: {} }) };
+  const look = {
+    elephant: { level: worn.elephant, x: START + STEP * (worn.elephant + worn.sea + worn.sun) },
+    sea: { level: worn.sea }, sun: { level: worn.sun, face: { mood: worn.sun === 2 ? "beam" : "grin" } }, waiting,
+  };
+  if (!swum) return look;
+  const place = SWIM[worn.elephant ? "children" : "cardboard"];
+  return {
+    ...look, spout: worn.elephant ? 1 : 0, crowd: { raised: 1 }, sea: { level: worn.sea, wide: 1 },
+    elephant: { level: worn.elephant, ...place, kneel: 1, arm: ARM.spray, bend: 10, ada: { mood: "beam" } },
+  };
+}
+
+/* ---------- movements: each says what the stage looks like after some seconds ---------- */
+const part = (t, from, to) => Math.min(Math.max((t - from) / (to - from), 0), 1); // 0 before, 1 after
+const ease = (p) => p * p * (3 - 2 * p);
+const glide = (t, from, to) => ease(part(t, from, to));
+const settle = (p) => 1 - (1 - p) ** 3;
+const PULL = 520; // how fast loose things fall
+const down = (t) => (t <= 0 ? 0 : PULL * t * t);
+const GONE = 210; // fallen this far, a thing is off the stage
+
+// Two feet go first, the other two follow. far is the length of the step, p how much of it is done.
+const stride = (far, p) => Object.fromEntries(Object.entries(FEET).map(([name, [x]], i) => {
+  const own = ease(part(p, (i % 2) * 0.5, (i % 2) * 0.5 + 0.5));
+  return [name, [x + (far * (own - p)) / 0.9, -8 * Math.sin(Math.PI * own)]];
+}));
+
+// The pieces of cardboard: when each one lets go, how fast it moves to the side, how fast it turns.
+const SCATTER = {
+  ear: [0, -50, -170], trunk: [0.06, 60, 130], head: [0.12, 34, 70],
+  cloth: [0.14, -24, -60], belly: [0.2, 14, 40], rump: [0.24, -40, -80],
+};
+const flat = (y, high, body) =>
+  `<g transform="translate(${SEA} ${fix(FLOOR + 4 + y)}) scale(1 ${fix(high)})">${body}</g>`;
+// What falls when a thing breaks for the first and for the second time.
+const LOOSE = {
+  elephant: [
+    (t, x) => {
+      const pieces = Object.entries(PIECES).map(([name, { mid: [u, v], art }]) => {
+        const [wait, side, spin] = SCATTER[name];
+        const late = Math.max(t - wait, 0);
+        if (down(late) > GONE) return "";
+        const piece = `<g transform="translate(${-u} ${-v})">${art}</g>`;
+        return at(u + side * late, v + down(late) / 0.9, piece, spin * late);
+      }).join("");
+      return pieces && at(x, FLOOR, pieces, 0, 0.9);
+    },
+    (t, x) => (down(t) > GONE ? "" : at(x + 134 + 26 * t, FLOOR - 44 + down(t), looseSock(), 60 - 200 * t)),
+  ],
+  sea: [
+    (t) => (down(t - 0.42) > GONE ? "" : flat(down(t - 0.42), 1 - 0.9 * part(t, 0, 0.4) ** 2, painted())),
+    (t) => (down(t) > GONE ? "" : flat(down(t), 1 - 0.5 * part(t, 0, 0.5), blanket(28, 130, 0))),
+  ],
+  sun: [
+    (t) => (down(t - 0.1) > GONE + 40 ? "" : at(SUN, 92 + down(t - 0.1), each(14, (i) => {
+      const angle = (i * 2 * Math.PI) / 14;
+      const turn = (i * 360) / 14 + (i % 2 ? 90 : -120) * t;
+      return at(Math.sin(angle) * 90 * t, -Math.cos(angle) * 60 * t, beam(i), turn);
+    }) + at(0, 0, bulb, 40 * t))),
+    (t) => (down(t) > GONE ? "" : at(SUN + 24 * t, 82 + down(t), lid(), 150 * t)),
+  ],
+};
+
+const OH = { mood: "oh" };
+const lookAt = (x, y, mood = "oh") => ({ mood, look: [x, y] });
+// The children who wait behind the curtain are startled, then hurry off to help.
+function called(t, now, who) {
+  if (t >= 0.6) return now.waiting;
+  const going = who.map((name, i) => [name, { away: glide(t, 0.25 + i * 0.05, 0.6), face: OH }]);
+  return { ...now.waiting, ...Object.fromEntries(going) };
+}
+
+// The second night: what the stage looks like t seconds after a thing broke for the first time, for the second time,
+// and after a click when nothing is left of it. was and now are the stills before and after. step says when the
+// elephant takes its step. A click for nothing has no step, only a length.
+const ACTS = {
+  elephant: [
+    { step: 1.9, look: (t, was, now) => ({ ...now, fallen: LOOSE.elephant[0](t, was.elephant.x), elephant: {
+      ...now.elephant,
+      sock: glide(t, 0.95, 1.5),
+      arm: blend(ARM.trunk, ARM.down, glide(t, 0.3, 0.65) - glide(t, 1.45, 1.85)),
+      bend: mix(0, -28, part(t, 1.45, 1.85)),
+      ada: t < 0.95 ? OH : t < 1.5 ? lookAt(1, 2, "hmm") : {},
+      ben: t < 1.3 ? OH : {},
+    } }) },
+    { step: 2.1, look: (t, was, now) => ({ ...now, fallen: LOOSE.elephant[1](t, was.elephant.x), elephant: {
+      ...now.elephant,
+      arm: blend(ARM.trunk, ARM.down, glide(t, 0, 0.3) - glide(t, 1.55, 2)),
+      bend: mix(-28, 0, part(t, 0, 0.3) - part(t, 1.55, 2)),
+      ada: t < 0.6 ? OH : t < 1.55 ? lookAt(1.5, -1.6, "hmm") : {},
+      ben: t < 0.8 ? OH : {},
+    } }) },
+    { rest: 0.6, look: (t, was, now) => ({ ...now, elephant: {
+      ...now.elephant, arm: blend(ARM.trunk, ARM.down, 0.4 * Math.sin(Math.PI * part(t, 0, 0.6))),
+    } }) },
+  ],
+  sea: [
+    { step: 1.7, look: (t, was, now) => ({
+      ...now, fallen: LOOSE.sea[0](t), waiting: called(t, now, ["chi", "dev"]), sea: {
+        ...now.sea,
+        x: 260 * (1 - settle(part(t, 0.6, 1.3))),
+        y: -6 * Math.abs(Math.sin(3 * Math.PI * part(t, 0.6, 1.3))),
+        phase: 2 * glide(t, 0.7, 2.1),
+      },
+    }) },
+    { step: 1.7, look: (t, was, now) => ({ ...now, fallen: LOOSE.sea[1](t), sea: {
+      ...now.sea, reach: glide(t, 0.5, 0.95), phase: 2 * glide(t, 0.6, 2.1), face: t < 0.6 ? OH : {},
+    } }) },
+    { rest: 0.9, look: (t, was, now) => ({ ...now, sea: { ...now.sea, phase: glide(t, 0, 0.9) } }) },
+  ],
+  sun: [
+    { step: 1.6, look: (t, was, now) => ({
+      ...now, fallen: LOOSE.sun[0](t), waiting: called(t, now, ["eli"]),
+      sun: { ...now.sun, x: 300 * (1 - settle(part(t, 0.6, 1.4))) },
+    }) },
+    { step: 1.3, look: (t, was, now) => ({ ...now, fallen: LOOSE.sun[1](t), sun: {
+      ...now.sun, round: glide(t, 0.5, 0.9), face: t < 0.5 ? OH : t < 0.9 ? {} : now.sun.face,
+    } }) },
+    { rest: 0.8, look: (t, was, now) => ({ ...now, sun: {
+      ...now.sun, turn: 6 * Math.sin(2 * Math.PI * part(t, 0, 0.8)) * (1 - part(t, 0, 0.8)),
+    } }) },
+  ],
+};
+const WALK = 0.5; // seconds for one step towards the sea
+
+// One break on the second night: the act, and then one step.
+function act(name, was, now) {
+  const { step, look, rest } = ACTS[name][was[name].level];
+  if (rest) return { seconds: rest, look: (t) => look(t, was, now) };
+  return { seconds: step + WALK, look: (t) => {
+    const p = part(t, step, step + WALK);
+    const picture = look(t, was, now);
+    const x = mix(was.elephant.x, now.elephant.x, p);
+    const y = -2 * Math.abs(Math.sin(2 * Math.PI * p));
+    return { ...picture, elephant: { ...picture.elephant, x, y, feet: stride(STEP, p) } };
+  } };
+}
+
+const HOOK = 195; // how far up the paper sign waits, behind the top curtain
+// The first night: one thing breaks, everybody stares, the curtain closes, a sign comes down.
+function endShow(name, was) {
+  const stare = 0.9;
+  const [up, below, back] = [lookAt(-1, -2), lookAt(0, 2), lookAt(-2.2, 1)];
+  return { seconds: 3.4, look: (t) => ({
+    ...was, [name]: { ...was[name], hidden: true }, fallen: LOOSE[name][0](t, was.elephant.x),
+    ...(name === "elephant" && { elephant: {
+      ...was.elephant, level: 2, arm: blend(ARM.trunk, ARM.down, glide(t, 0.3, 0.65)), bend: 0,
+      ada: t < stare ? OH : back, ben: t < stare ? OH : lookAt(2.2, -1),
+    } }),
+    waiting: t < stare ? { eli: { face: OH }, chi: { face: OH }, dev: { face: OH } }
+      : { eli: { face: below }, chi: { face: up }, dev: { face: up } },
+    shut: glide(t, 1.9, 2.9), note: t < 2.9 ? -1 : HOOK * (1 - settle(part(t, 2.9, 3.4))),
+  }) };
+}
+// Then the audience goes home, one head after another.
+const leaving = (now) => ({
+  seconds: 3, look: (t) => ({ ...now, crowd: { gone: (PEOPLE.length + 2) * part(t, 0, 3) } }),
+});
+
+// The curtain closes on one night and opens on the next. In between, the seats fill up again and the hands sink.
+const nextNight = (was, now) => ({ seconds: 2, look: (t) => {
+  if (t >= 1) return { ...now, shut: 1 - glide(t, 1, 2) };
+  const { gone = 0, raised = 0 } = was.crowd ?? {};
+  return {
+    ...was, wet: 0, shut: Math.max(was.shut ?? 0, glide(t, 0, 0.8)),
+    note: was.note === 0 ? HOOK * part(t, 0, 0.4) ** 2 : -1,
+    crowd: { gone: gone * (1 - part(t, 0, 0.9)), raised: raised * (1 - part(t, 0, 0.5)) },
+  };
+} });
+
+const EDGE = 206; // where the elephant jumps
+const PACE = 95; // how far it walks in a second
+const JUMP = 0.8;
+// The elephant walks to the sea and jumps in. was is the stage before, now is the elephant in the water.
+function jump(was, now) {
+  const from = was.elephant.x;
+  const strides = Math.max(Math.round((EDGE - from) / 24), 1);
+  const walk = (EDGE - from) / PACE;
+  const off = walk + 0.25; // it crouches first
+  return { seconds: off + JUMP, look: (t) => {
+    const far = part(t, 0, walk);
+    const p = part(t, off, off + JUMP);
+    const crouch = Math.sin(Math.PI * part(t, walk, off + 0.1));
+    const face = p > 0 && p < 0.9 ? OH : {};
+    const { x, y, turn } = now.elephant;
+    return { ...was, sea: { ...was.sea, wide: glide(p, 0.7, 1) }, elephant: {
+      ...was.elephant,
+      x: p ? mix(EDGE, x, p) : mix(from, EDGE, far),
+      y: y * p + 6 * crouch - 300 * p * (1 - p),
+      turn: -4 * crouch - 16 * Math.sin(2 * Math.PI * p) * (1 - p * 0.3) + turn * p,
+      feet: p || !walk ? FEET : stride((EDGE - from) / strides, (far * strides) % 1),
+      kneel: glide(p, 0, 0.3), arm: blend(ARM.trunk, ARM.spray, ease(p)), bend: mix(-28, 10, p), ada: face, ben: face,
+    } };
+  } };
+}
+const CLAPS = 3.2; // in a second
+const applause = (now) => ({ seconds: 2.4, look: (t) => {
+  const busy = part(t, 0.4, 0.6) * (1 - part(t, 1.9, 2.4));
+  const apart = (i) => 5 + 5 * Math.sin(2 * Math.PI * (CLAPS * t + i * 0.37)) * busy;
+  return {
+    ...now, wet: part(t, 0, 0.9), spout: now.spout * settle(part(t, 0.15, 0.9)),
+    crowd: { raised: glide(t, 0.1, 0.45), apart },
+  };
+} });
+
+/* ---------- the words and the small pictures ---------- */
+const TASK = {
+  first: "The school play tonight: an elephant walks to the sea. The elephant is cardboard, the sea is painted, " +
+    "the sun is a lamp. You are the bad luck. Go on, break something.",
+  second: "The second night. This time the children have practiced for bad luck.",
+  page: "The play has a web page, and bad luck found that too. A web page cannot practice like the children did, " +
+    "so someone has to plan each simpler version before anything breaks.",
+};
+const SENT_HOME = "One thing broke, so everyone was sent home. Silly for a play. Some web pages do just that.";
+// What the page says when a thing breaks once, twice, and when there is nothing left of it to break.
+const LINES = {
+  elephant: [
+    "Rip! There goes the cardboard. A girl pulls a gray sock over her arm and holds it to her nose.",
+    "You took the sock. She thinks for a second. Then she lifts her bare arm.",
+    "It is only an arm. There is nothing left to take.",
+  ],
+  sea: [
+    "The painted sea falls flat. Two children shake out a blue blanket.",
+    "No blanket. So they make waves with their arms.",
+    "Four arms. There is nothing left to take.",
+  ],
+  sun: [
+    "Pop! There goes the lamp. A boy holds up a shiny pan lid.",
+    "You took the lid. He makes a ring with his arms and gives a big smile.",
+    "Just a boy, shining. There is nothing left to take.",
+  ],
+  photo: ["The photo never arrived. A drawing steps in.", "No drawing either. Now it is told in words."],
+  map: ["The live map is gone. A sketch steps in.", "No sketch either. The address still gets you there."],
+  tickets: [
+    "Booking stopped working. A phone number steps in.",
+    "Nobody picks up the phone. You can still pay at the door.",
+  ],
+};
+const MISSING = {
+  photo: "No photo right now.", map: "The live map is not working.", tickets: "Booking is not working.",
+};
+const PLAY = ["elephant", "sea", "sun"];
+const PAGE = ["photo", "map", "tickets"];
+// The three versions of each thing, from full to simplest: a name, and a picture or words.
+const VERSIONS = {
+  elephant: [["Cardboard", cardboard], ["A sock", () => children({ sock: 1 })], ["An arm", () => children({})]],
+  sea: [["Painted", painted], ["A blanket", () => swimmers(1)], ["Arms", () => swimmers(2)]],
+  sun: [["A lamp", lamp], ["A pan lid", () => sunny(1)], ["Arms", () => sunny(2, { face: { mood: "beam" } })]],
+  photo: [["Photo", photo], ["Drawing", drawing], ["Words", "An elephant walks to the sea."]],
+  map: [["Live map", map], ["Sketch", sketch], ["Address", "12 Mill Lane, next to the bakery."]],
+  tickets: [
+    ["Booking", "Book a seat"], ["Phone", "Call the school: 555\u00a00134"], ["At the door", "Pay at the door."],
+  ],
+};
+// Which part of each drawing its small picture shows.
+const CROP = {
+  elephant: ["44 -148 148 111"],
+  sea: ["-6 -118 184 138", "-10 -122 192 144", "-42 -132 236 177"],
+  sun: ["-84 -63 168 126", "-73 -152 146 110", "-73 -148 146 110"],
+  photo: ["0 0 300 210"],
+  map: ["0 0 280 130"],
+};
+function art(name, level) {
+  const kind = PLAY.includes(name) ? "scenic" : level ? "lines" : "";
+  const crop = CROP[name][level] ?? CROP[name][0];
+  return `<svg class="${kind}" viewBox="${crop}" aria-hidden="true">${VERSIONS[name][level][1]()}</svg>`;
+}
+
+/* ---------- what has happened so far ---------- */
+const byId = (id) => document.getElementById(id);
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const lost = {}; // how often each thing was broken: 0, 1 or 2 times
+const seen = {}; // the simplest version of each thing that the reader has seen
+const said = {}; // the last line for the play and for the page
+let tab; // "play" or "page"
+let night; // 1 or 2
+let over; // tonight's show has ended
+let busy; // the curtain or the last jump is moving, so nothing can be broken
+let opened; // the web page has been opened
+let playing = null; // the movement on the stage
+let shown; // the picture on the stage
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+const broken = (names) => names.reduce((sum, name) => sum + lost[name], 0);
+
+/* ---------- the stage ---------- */
+const view = byId("view");
+const LAYERS = ["sun", "waiting", "hero", "sea", "front", "curtain", "hall"];
+view.innerHTML = setting() + LAYERS.map((name) => `<g data-layer="${name}"></g>`).join("");
+const byName = (nodes, key) => Object.fromEntries([...nodes].map((node) => [node.dataset[key], node]));
+const layers = byName(view.querySelectorAll("[data-layer]"), "layer");
+const hits = byName(document.querySelectorAll("[data-break]"), "break");
+const drawn = {}; // what each layer holds, so that only the layers that change are written
+// Where the button around each thing is: left, top, width, height.
+const AROUND = {
+  elephant: ({ elephant: { x } }) => [x - 60, 139, 218, 130],
+  sea: ({ sea }) => [[396, 186, 176, 84], [387, 178, 188, 94], [368, 178, 210, 94]][sea.level],
+  sun: ({ sun }) => (sun.level ? [335, 38, 78, 137] : [326, 44, 96, 96]),
+};
+
+function draw(look) {
+  shown = look;
+  for (const [name, body] of Object.entries(picture(look))) {
+    if (drawn[name] !== body) layers[name].innerHTML = body;
+    drawn[name] = body;
+  }
+  for (const name of PLAY) {
+    const [left, top, width, height] = AROUND[name](look);
+    Object.assign(hits[name].style, {
+      left: `${left / 6.4}%`, top: `${top / 3.6}%`, width: `${width / 6.4}%`, height: `${height / 3.6}%`,
+    });
+  }
+  hits.sun.style.borderRadius = look.sun.level ? "" : "50%";
+}
+
+// Plays one movement, then calls done. A viewer who asked for less motion sees the last picture at once, in one soft
+// fade.
+function move({ seconds, look }, done) {
+  hurry();
+  if (calm.matches) {
+    fade();
+    draw(look(seconds));
+    return done();
+  }
+  const began = performance.now();
+  const turn = { end() { playing = null; draw(look(seconds)); hush(); done(); } };
+  const tick = () => {
+    if (playing !== turn) return;
+    const t = (performance.now() - began) / 1000;
+    if (t >= seconds) return turn.end();
+    draw(look(t));
+    requestAnimationFrame(tick);
+  };
+  playing = turn;
+  tick();
+  hush();
+}
+// The outlines step back while something moves, so the picture is free to look at.
+const hush = () => byId("hits").classList.toggle("quiet", Boolean(playing));
+// Whatever is still moving jumps to its end.
+function hurry() {
+  while (playing) playing.end();
+}
+function fade() {
+  if (document.querySelector(".ghost")) return;
+  const ghost = view.cloneNode(true);
+  ghost.removeAttribute("id");
+  ghost.classList.add("ghost");
+  ghost.setAttribute("aria-hidden", "true");
+  view.after(ghost);
+  ghost.animate({ opacity: [1, 0] }, 400).onfinish = () => ghost.remove();
+}
+
+/* ---------- everything around the stage ---------- */
+const WHO = {
+  elephant: ["cardboard", "a girl with a gray sock on her arm", "a girl's bare arm"],
+  sea: ["painted", "a blue blanket", "the arms of two children"],
+  sun: ["a lamp", "a boy with a shiny pan lid", "a boy with his arms in a ring"],
+};
+function describe() {
+  if (night === 1 && over) return "The curtain is closed. A paper sign says: No show tonight. The seats are empty.";
+  const [elephant, sea, sun] = PLAY.map((name) => WHO[name][lost[name]]);
+  return `A school stage. The elephant is ${elephant}, the sea is ${sea}, the sun is ${sun}.` +
+    (over ? " The elephant is in the sea, and the audience claps." : "");
+}
+
+function paint() {
+  const onStage = tab === "play";
+  const worn = broken(PLAY);
+  const bare = broken(PAGE) === 6;
+  byId("where").textContent = !onStage ? "The play's own page" : night === 1 ? "The first night" : "The second night";
+  byId("tabs").hidden = !opened;
+  document.querySelector(`input[value="${tab}"]`).checked = true;
+  const task = !onStage ? TASK.page : night === 1 ? TASK.first : TASK.second;
+  if (byId("task").textContent !== task) byId("task").textContent = task;
+
+  byId("theater").hidden = !onStage;
+  byId("site").hidden = onStage;
+  byId("hits").hidden = over || busy;
+  view.setAttribute("aria-label", describe());
+
+  const done = [night === 2 || over, night === 2 && over, bare];
+  const now = onStage ? done.indexOf(false) : done.indexOf(false, 2);
+  [...byId("steps").children].forEach((item, i) => {
+    item.classList.toggle("done", done[i]);
+    item.classList.toggle("now", i === now);
+    if (i === now) item.setAttribute("aria-current", "step");
+    else item.removeAttribute("aria-current");
+  });
+
+  byId("tomorrow").hidden = !(onStage && night === 1 && over);
+  byId("finish").hidden = !(onStage && night === 2 && !over && worn); // the show with bad luck is the one to see
+  byId("finish").classList.toggle("primary", worn === 6);
+  byId("finish").setAttribute("aria-disabled", busy);
+  for (const id of ["visit", "replay"]) byId(id).hidden = !(onStage && night === 2 && over);
+  for (const name of [...PLAY, ...PAGE]) hits[name].classList.toggle("bare", lost[name] === 2);
+
+  speak(said[tab]);
+  PAGE.forEach(fill);
+  shelve();
+}
+
+// What just happened: a line about the last break, and at the end of a show one big line and what it means.
+function speak({ line, bad, verdict, text, more }) {
+  const status = byId("status");
+  const words = [
+    line && element("p", bad ? "result bad" : "result", line),
+    verdict && element("p", "verdict", verdict),
+    text && element("p"),
+    more && element("p", "note", more),
+  ].filter(Boolean);
+  if (text) words[words.length - (more ? 2 : 1)].innerHTML = text;
+  // Saying the same thing again would make a screen reader read it again.
+  const same = words.map((node) => node.outerHTML).join("") === status.innerHTML;
+  if (!same) status.replaceChildren(...words);
+}
+
+// One part of the web page, in the version that still works.
+function fill(name) {
+  const place = hits[name].closest("[data-part]");
+  const version = place.querySelector(".version");
+  const what = VERSIONS[name][lost[name]][1];
+  version.classList.toggle("simple", lost[name] > 0);
+  if (name === "tickets" && !lost[name]) version.replaceChildren(element("span", "book", what));
+  else if (typeof what === "string") version.textContent = what;
+  else version.innerHTML = art(name, lost[name]);
+  place.querySelector(".missing").textContent = lost[name] ? MISSING[name] : "";
+}
+
+function shelve() {
+  const names = tab === "play" ? PLAY : PAGE;
+  byId("shelf").hidden = tab === "play" && night === 1;
+  byId("count").textContent = `${names.reduce((sum, name) => sum + seen[name] + 1, 0)} of 9 seen`;
+  byId("rows").replaceChildren(...names.map((name) => {
+    const row = element("div", "row");
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", `The ${name === "tickets" ? "booking button" : name}`);
+    row.append(...VERSIONS[name].map(([title, what], level) => {
+      const slot = element("div");
+      const found = level <= seen[name];
+      const cell = element("div", found ? "cell" : "cell empty", found ? "" : "?");
+      if (!found) {
+        cell.setAttribute("role", "img");
+        cell.setAttribute("aria-label", "Not seen yet");
+      } else if (typeof what === "string") {
+        cell.classList.add("words");
+        cell.append(name === "tickets" && !level ? element("span", "book", what) : what);
+      } else cell.innerHTML = art(name, level);
+      slot.append(cell, element("p", "note", found ? title : ""));
+      return slot;
+    }));
+    return row;
+  }));
+}
+
+/* ---------- what the reader can do ---------- */
+// When the button that was pressed is gone, the keyboard goes on at what comes next. The page moves only as far as it
+// must to show it.
+function lead(node) {
+  const active = document.activeElement;
+  if (active !== document.body && active.getClientRects().length) return;
+  node.focus({ preventScroll: true });
+  node.scrollIntoView({ block: "nearest" });
+}
+
+// What the page says about a thing that breaks. When it breaks again before anybody could read the first line, as with a
+// double click, both lines stay.
+const last = { name: "", at: 0 };
+function news(name, level) {
+  const now = performance.now();
+  const both = level === 1 && last.name === name && now - last.at < 1500;
+  Object.assign(last, { name, at: now });
+  return (both ? [LINES[name][0], LINES[name][1]] : [LINES[name][level]]).join(" ");
+}
+
+function breakThing(name) {
+  hurry();
+  if (night === 1) return sendHome(name);
+  const was = rest(lost);
+  const level = lost[name];
+  lost[name] = Math.min(level + 1, 2);
+  const worn = broken(PLAY);
+  const next = worn === 1 ? " You can take that away too."
+    : level < 2 && worn === 6 ? " Nothing is left to break. Let them finish." : "";
+  said.play = { line: news(name, level) + next };
+  move(act(name, was, rest(lost)), () => {
+    seen[name] = Math.max(seen[name], lost[name]);
+    paint();
+  });
+  paint();
+}
+
+function sendHome(name) {
+  busy = true;
+  move(endShow(name, rest(lost)), () => {
+    over = true;
+    busy = false;
+    said.play = { line: SENT_HOME, bad: true };
+    paint();
+    lead(byId("tomorrow"));
+    move(leaving(shown), () => {});
+  });
+  paint();
+}
+
+function openCurtain(line) {
+  hurry();
+  const was = shown;
+  night = 2;
+  over = false;
+  busy = true;
+  for (const name of PLAY) {
+    lost[name] = 0;
+    seen[name] = Math.max(seen[name], 0);
+  }
+  said.play = { line };
+  move(nextNight(was, rest(lost)), () => {
+    busy = false;
+    paint();
+    lead(hits.elephant);
+  });
+  paint();
+}
+
+function finish() {
+  hurry();
+  busy = true;
+  said.play = { line: "Hush. Here they go." };
+  const swum = rest(lost, true);
+  move(jump(rest(lost), swum), () => {
+    over = true;
+    busy = false;
+    said.play = ending();
+    paint();
+    lead(byId("visit"));
+    move(applause(swum), () => {});
+  });
+  paint();
+}
+const ending = () => ({
+  verdict: broken(PLAY) === 6 ? "No costume, no sea, no sun. You still saw an elephant go for a swim."
+    : "The elephant had its swim anyway.",
+  text: "The play got simpler. It never stopped. That is called <strong>graceful degradation</strong>.",
+  more: PLAY.some((name) => seen[name] < 2) ? "There are simpler versions you have not seen." : "",
+});
+
+function visit() {
+  hurry();
+  if (!opened) said.page = { line: "So far, all is well here. Break the photo, the map or the booking button." };
+  opened = true;
+  tab = "page";
+  for (const name of PAGE) seen[name] = Math.max(seen[name], 0);
+  paint();
+  lead(hits.photo);
+}
+
+function breakPart(name) {
+  const level = lost[name];
+  if (level < 2) dropPart(name);
+  lost[name] = Math.min(level + 1, 2);
+  seen[name] = lost[name];
+  const line = level < 2 ? news(name, level) : "Just words now. There is nothing left to take.";
+  const worn = broken(PAGE);
+  said.page = worn < 6 ? { line: line + (worn === 1 ? " You can break that too." : "") } : {
+    line,
+    verdict: "The page never went blank.",
+    text: "Only words are left. You still know what is on, when it starts, how to get there and how to get in.",
+  };
+  paint();
+}
+// The version that broke falls off the page.
+function dropPart(name) {
+  const version = hits[name].parentElement.querySelector(".version");
+  const old = version.cloneNode(true);
+  old.classList.add("falling");
+  old.setAttribute("aria-hidden", "true");
+  version.after(old);
+  const fall = { transform: ["none", "translateY(420px) rotate(14deg)"] };
+  const falling = calm.matches ? old.animate({ opacity: [1, 0] }, 400)
+    : old.animate(fall, { duration: 800, easing: "cubic-bezier(.5, 0, .9, .6)" });
+  falling.onfinish = () => old.remove();
+}
+
+function restart() {
+  playing = null;
+  hush();
+  for (const node of document.querySelectorAll(".ghost, .falling")) node.remove();
+  tab = "play";
+  night = 1;
+  over = false;
+  busy = false;
+  opened = false;
+  for (const name of [...PLAY, ...PAGE]) {
+    lost[name] = 0;
+    seen[name] = -1;
+  }
+  said.play = {};
+  said.page = {};
+  draw(rest(lost));
+  paint();
+}
+
+// The second click of a double click counts only where the first one landed, because the next button may already be in
+// the same place.
+let pressed = null;
+const press = (node, action) => node.addEventListener("click", (event) => {
+  const stray = event.detail > 1 && node !== pressed;
+  pressed = node;
+  if (!stray && node.getAttribute("aria-disabled") !== "true") action();
+});
+// Nor may that second click mark the words that it lands on, or the ones after the picture. Two clicks that start on
+// plain words still mark a word, as everywhere.
+document.addEventListener("mousedown", (event) => {
+  if (event.detail < 2) pressed = null;
+  else if (pressed || event.target.closest(".screen")) event.preventDefault();
+});
+// A key held down counts once, for the same reason. Letting go of the space bar would press the button that has just come up.
+document.addEventListener("keydown", (event) => {
+  if (event.repeat && ["Enter", " "].includes(event.key) && event.target.closest("button")) event.preventDefault();
+});
+// While the curtain moves there is no button to hold the focus. Then the space bar would scroll the stage away.
+document.addEventListener("keydown", (event) => {
+  if (busy && event.key === " " && event.target === document.body) event.preventDefault();
+});
+for (const name of PLAY) press(hits[name], () => breakThing(name));
+for (const name of PAGE) press(hits[name], () => breakPart(name));
+press(byId("tomorrow"), () => openCurtain("The curtain opens again. Everyone came back."));
+press(byId("replay"), () => openCurtain("The second night again, from the start."));
+press(byId("finish"), finish);
+press(byId("visit"), visit);
+byId("reset").addEventListener("click", restart);
+for (const input of document.querySelectorAll('input[name="tab"]')) {
+  input.addEventListener("change", () => {
+    hurry();
+    tab = input.value;
+    paint();
+  });
+}
+calm.addEventListener("change", hurry);
+restart();
+</script>
+</body>
+</html>

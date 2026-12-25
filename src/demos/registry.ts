@@ -1,6 +1,15 @@
-import { lazy, type ComponentType, type LazyExoticComponent } from "react";
+import { createElement, lazy, type ComponentType, type LazyExoticComponent } from "react";
 
 type DemoFile = () => Promise<{ default: ComponentType }>;
+
+// An illustration is a web page of its own, which the app shows in a frame.
+const illustration = (file: () => Promise<{ default: string }>): DemoFile => async () => {
+  const [{ default: page }, { IllustrationFrame }] = await Promise.all([
+    file(),
+    import("@/components/IllustrationFrame"),
+  ]);
+  return { default: () => createElement(IllustrationFrame, { page }) };
+};
 
 export const demoModules: Record<string, DemoFile> = {
   wireframe: () => import("@/demos/WireframeDemo"),
@@ -15,10 +24,20 @@ export const demoModules: Record<string, DemoFile> = {
   disclosure: () => import("@/demos/DisclosureDemo"),
   coyote: () => import("@/demos/CoyoteDemo"),
   inputbuffer: () => import("@/demos/InputBufferDemo"),
+  hitstop: () => import("@/demos/HitstopDemo"),
+  "hitstop-drawing": illustration(() => import("@/illustrations/hitstop.html?raw")),
+  scent: () => import("@/demos/ScentDemo"),
+  "scent-drawing": illustration(() => import("@/illustrations/information-scent.html?raw")),
+  degradation: () => import("@/demos/DegradationDemo"),
+  "degradation-drawing": illustration(() => import("@/illustrations/graceful-degradation.html?raw")),
+  latency: () => import("@/demos/LatencyDemo"),
+  "latency-drawing": illustration(() => import("@/illustrations/perceived-latency.html?raw")),
   spatial: () => import("@/demos/SpatialDemo"),
   optimistic: () => import("@/demos/OptimisticDemo"),
   sandbox: () => import("@/demos/SandboxDemo"),
   parallax: () => import("@/demos/ParallaxDemo"),
+  "impact-frame": () => import("@/demos/ImpactFrameDemo"),
+  "impact-frame-drawing": illustration(() => import("@/illustrations/impact-frame.html?raw")),
   shader: () => import("@/demos/ShaderDemo"),
   fresnel: () => import("@/demos/FresnelDemo"),
   dither: () => import("@/demos/DitherDemo"),

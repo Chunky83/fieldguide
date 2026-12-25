@@ -2,7 +2,7 @@
 
 **Name the look, see the math, prompt the build.**
 
-FieldGuide is a visual dictionary for UI, motion, shaders and 3D. Every term has its own small sandbox. Change a setting, and the demo and the prompt change together, so the prompt you copy describes what you see. Every page ends with its sources, for when you want to read further.
+FieldGuide is a visual dictionary for UI, motion, shaders and 3D. Every term has its own small sandbox. Change a setting, and the demo and the prompt change together, so the prompt you copy describes what you see. Some pages have a second tab, with a drawing to play with. Every page ends with its sources, for when you want to read further.
 
 Here is one slider at work:
 
@@ -239,7 +239,7 @@ No bounce either, but now it crawls. It takes as long as the one that wobbles.
 ## Find it by its look
 
 <!-- index: npm run readme writes this part -->
-42 terms in 6 categories. Point at a picture to read what it means. Once you have [started the app](#start-it), a click opens its page.
+47 terms in 6 categories. Point at a picture to read what it means. Once you have [started the app](#start-it), a click opens its page.
 
 ### UI
 
@@ -265,6 +265,10 @@ How an interface feels to use.
 <a href="http://127.0.0.1:4173/t/input-buffering" title="A press that comes a moment too early still counts."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/input-buffering-dark.webp"><img src="docs/readme/index/input-buffering-light.webp" width="144" alt="Input Buffering"></picture></a>
 <a href="http://127.0.0.1:4173/t/optimistic-ui" title="The interface shows the result of an action at once, before the server has answered."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/optimistic-ui-dark.webp"><img src="docs/readme/index/optimistic-ui-light.webp" width="144" alt="Optimistic UI"></picture></a>
 <a href="http://127.0.0.1:4173/t/progressive-disclosure" title="Show the few options most people need first, and keep the rest one step away."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/progressive-disclosure-dark.webp"><img src="docs/readme/index/progressive-disclosure-light.webp" width="144" alt="Progressive Disclosure"></picture></a>
+<a href="http://127.0.0.1:4173/t/hitstop" title="In a game, the action stops for a tiny moment when something is hit, then goes on."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/hitstop-dark.webp"><img src="docs/readme/index/hitstop-light.webp" width="144" alt="Hitstop"></picture></a>
+<a href="http://127.0.0.1:4173/t/information-scent" title="How strongly a link or a sign hints that the thing you want is behind it."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/information-scent-dark.webp"><img src="docs/readme/index/information-scent-light.webp" width="144" alt="Information Scent"></picture></a>
+<a href="http://127.0.0.1:4173/t/graceful-degradation" title="When one part breaks, the rest carries on in a simpler way instead of stopping."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/graceful-degradation-dark.webp"><img src="docs/readme/index/graceful-degradation-light.webp" width="144" alt="Graceful Degradation"></picture></a>
+<a href="http://127.0.0.1:4173/t/perceived-latency" title="How long a wait feels."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/perceived-latency-dark.webp"><img src="docs/readme/index/perceived-latency-light.webp" width="144" alt="Perceived Latency"></picture></a>
 
 ### Shaders
 
@@ -312,9 +316,10 @@ How things get from one place to another.
 <a href="http://127.0.0.1:4173/t/stagger" title="Items animate one after another, or in waves, instead of all at once."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/stagger-dark.webp"><img src="docs/readme/index/stagger-light.webp" width="144" alt="Stagger"></picture></a>
 <a href="http://127.0.0.1:4173/t/squash-and-stretch" title="A moving shape stretches along its path when it is fast and squashes flat when it hits something, so it feels soft and alive instead of stiff."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/squash-and-stretch-dark.webp"><img src="docs/readme/index/squash-and-stretch-light.webp" width="144" alt="Squash and Stretch"></picture></a>
 <a href="http://127.0.0.1:4173/t/parallax" title="As you scroll or move the view, things in front slide by fast and things at the back move slowly, as seen from a train window."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/parallax-dark.webp"><img src="docs/readme/index/parallax-light.webp" width="144" alt="Parallax"></picture></a>
+<a href="http://127.0.0.1:4173/t/impact-frame" title="In a cartoon or a game, one drawing that looks very different from all the others, often plain black and white."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/impact-frame-dark.webp"><img src="docs/readme/index/impact-frame-light.webp" width="144" alt="Impact Frame"></picture></a>
 
 <details>
-<summary><b>All 42 in words, each with a prompt to copy</b></summary>
+<summary><b>All 47 in words, each with a prompt to copy</b></summary>
 <br>
 
 <details>
@@ -527,6 +532,73 @@ Show the few options most people need first, and keep the rest one step away. Th
 Use progressive disclosure on this form: show the 3 options most people change, and put
 the other 7 behind an “Advanced” section that opens in place, with a one-line summary of
 their current values while it is closed. Nothing required or risky may be hidden.
+```
+
+</details>
+
+<details>
+<summary>Hitstop</summary>
+<br>
+
+In a game, the action stops for a tiny moment when something is hit, then goes on. That short stop makes the hit feel heavy.
+
+```text
+Add hitstop to the hits in this game, which runs at 60 frames a second. The moment a hit
+lands, freeze the attacker and the target for 60 ms (about 4 frames) on a light hit and
+160 ms (about 10 frames) on a heavy one. Then carry on at full speed. Everything around
+them keeps moving. Shake the one who is hit a little, side to side, while it is frozen.
+Remember a button pressed during the stop, so that no press is lost.
+```
+
+</details>
+
+<details>
+<summary>Information Scent</summary>
+<br>
+
+How strongly a link or a sign hints that the thing you want is behind it. People tend to follow the strongest hint, a bit like a dog follows a smell to food.
+
+```text
+Give the links of this help center a strong information scent. Name each one after what
+people find behind it, in the words they would use, like “Returns and refunds” and not
+“Solutions”. Put the word that matters first, and repeat it in the heading of the page
+behind the link. Put one line under each link that names what is behind it, like “Send
+shoes back, swap a size, or get your money back.” Then test it: someone who wants to
+send shoes back must see where to click at a glance.
+```
+
+</details>
+
+<details>
+<summary>Graceful Degradation</summary>
+<br>
+
+When one part breaks, the rest carries on in a simpler way instead of stopping. You lose the extras, but you can still do the main thing you came for.
+
+```text
+Build this restaurant page with graceful degradation. Load every part on its own, so
+that one failure never takes the others down. When a part fails, put something simpler
+in its place that does the same job, and say in a few words what is missing. Right now
+the booking form and the map are down. For the booking form, show the phone number and
+until when someone answers. For the map, show the address and a button that copies it.
+Never show old data as if it were new.
+```
+
+</details>
+
+<details>
+<summary>Perceived Latency</summary>
+<br>
+
+How long a wait feels. What you see and do in the meantime can make it feel shorter or longer than it really is. Latency is another word for the wait.
+
+```text
+Lower the perceived latency of this flight search. The real wait is about 3.0 s and
+cannot get shorter. Answer the press within 0.1 seconds: the button changes to
+“Searching…”. Show a progress bar that counts the airlines that have answered. It must
+never run ahead of the real work. Add each flight the moment it arrives, below the
+others so that nothing jumps, and let people pick it right away. If the search fails,
+take the waiting sign away, say so, and offer Try again.
 ```
 
 </details>
@@ -924,6 +996,23 @@ Add parallax with 4 layers: when the view moves, the nearest layer moves the ful
 distance and each layer behind it less, down to 0.4 times for the farthest. Move the
 layers sideways only. Tie the movement to the person's own scroll or pointer, never to a
 timer, and turn it off for people who ask for reduced motion.
+```
+
+</details>
+
+<details>
+<summary>Impact Frame</summary>
+<br>
+
+In a cartoon or a game, one drawing that looks very different from all the others, often plain black and white. It flashes for a tiny moment when something is hit. It is gone at once, but you feel it.
+
+```text
+Add an impact frame when the “SOLD” stamp lands on this auction card. For 1 frame at 24
+a second, about 42 ms, show the whole card in pure black and white, with light and dark
+swapped, with thin lines that point at the stamp. Let nothing move while it shows, then
+go straight back to normal and let the card settle. Keep it for the sale: on a new bid
+only the number jumps. Never flash more than three times in a second, and leave the
+flash out for people who ask for less motion.
 ```
 
 </details>

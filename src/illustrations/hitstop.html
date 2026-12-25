@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hitstop, a drawing</title>
+<style>
+/* The app's colors and type. Layout: the picture, its big button, the line of times, and the steps beside them. */
+:root {
+  color-scheme: light;
+  --canvas: #ffffff; --surface: #ffffff; --subtle: #f9fafb; --well: #eceef1;
+  --text: #111827; --secondary: #555d6b; --border: #e5e7eb; --border-strong: #d4d4d8; --edge: #868d9a;
+  --accent: #2563eb; --fill: #2563eb; --fill-down: #1e40af; --live: #1d4ed8; --live-bg: #e8f1fb;
+  --ok: #15803d; --ok-bg: #dcfce7;
+  --sans: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --canvas: #0b0c0f; --surface: #12141a; --subtle: #16181f; --well: #22242b;
+    --text: #f4f4f5; --secondary: #a1a1aa; --border: #24262d; --border-strong: #363942; --edge: #676b76;
+    --accent: #60a5fa; --live: #93c5fd; --live-bg: #1b2a45;
+    --ok: #4ade80; --ok-bg: #17301f;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0b0c0f; --surface: #12141a; --subtle: #16181f; --well: #22242b;
+  --text: #f4f4f5; --secondary: #a1a1aa; --border: #24262d; --border-strong: #363942; --edge: #676b76;
+  --accent: #60a5fa; --live: #93c5fd; --live-bg: #1b2a45;
+  --ok: #4ade80; --ok-bg: #17301f;
+}
+/* The bedroom. It is night in there, so its colors are the same in both themes. */
+:root {
+  --wall: #27366c; --glow-1: #37417a; --glow-2: #5a5079; --glow-3: #8d6a74; --glow-4: #cf9563;
+  --night: #0f1840; --moon: #ffefb5; --moon-spot: #f4dc93; --curtain: #8a3f55; --curtain-dark: #6f3047;
+  --wood: #a9693f; --wood-dark: #7d4a2e; --cream: #f7ead0; --cream-dark: #ead2a2; --ink: #2a1a1c;
+  --patch-1: #b4533f; --patch-2: #d59a3f; --patch-3: #3d8083; --patch-4: #7d4d73; --patch-5: #dcc698; --patch-6: #4a6aa3;
+  --small-skin: #9a5f3d; --small-skin-dark: #7c472c; --small-hair: #231518;
+  --sun: #f6bf4a; --orange: #e5793a; --red: #d9472f;
+  --big-skin: #e2a878; --big-skin-dark: #c98858; --big-hair: #3a2320;
+  --mint: #8fcbb8; --mint-spot: #6fb09f; --mint-dark: #69a797; --teal: #3f8f8a; --teal-dark: #2f7472;
+  --pillow: #fffdf6; --pillow-dark: #d5dcee; --pillow-line: #b4bfdd;
+  --blush: #e8604f; --mouth: #5a211f; --tongue: #f0817c;
+  --brick: #b4533f; --brick-light: #cf7259; --brick-dark: #8a3a2b;
+  --plum: #a566a6; --plum-dark: #82497f;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+::selection { background: var(--live-bg); color: var(--live); }
+body { margin: 0; background: var(--subtle); color: var(--text); font: 14px/1.5 var(--sans); }
+h1, h2, h3, p, ul, ol { margin: 0; }
+h2, h3 { font-size: 13px; font-weight: 600; }
+.note { color: var(--secondary); font-size: 13px; }
+.button { font: 500 13px/1 var(--sans); color: var(--text); background: var(--surface); border: 1px solid var(--edge); border-radius: 8px; padding: 9px 12px; cursor: pointer; }
+.button:hover { border-color: var(--accent); }
+.button.primary { background: var(--fill); border-color: var(--fill); color: #ffffff; }
+.button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main, .stage { display: flex; flex-direction: column; gap: 16px; }
+main { padding: 16px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.bar h2 { font-size: 15px; }
+.bar #reset { margin-left: auto; }
+.task { max-width: 74ch; }
+#stills { margin-top: -12px; } /* it belongs to the task above it */
+
+.play {
+  display: grid; column-gap: 16px; grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "deck" "guide" "told" "line";
+}
+.guide, .line, .result, .reveal { margin-top: 14px; }
+.guide { grid-area: guide; }
+.deck { grid-area: deck; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.told { grid-area: told; }
+.line { grid-area: line; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+/* Only the current step explains itself. The others are a number or a check mark, and a name. */
+.steps { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 14px; counter-reset: step; }
+.steps li { position: relative; padding-left: 30px; color: var(--secondary); counter-increment: step; }
+.steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 21px; height: 21px; border-radius: 50%; border: 1px solid var(--edge); display: grid; place-items: center; font-size: 12px; font-weight: 600; line-height: 1; }
+.steps li:not(.now) span { display: none; }
+.steps li.now { width: 100%; color: var(--text); }
+.steps li.now::before { background: var(--fill); border-color: var(--fill); color: #ffffff; }
+.steps li.done::before { content: "\2713"; border-color: var(--ok); color: var(--ok); }
+@media (min-width: 860px) {
+  .play {
+    grid-template-columns: minmax(0, 1fr) 250px; grid-template-rows: auto auto 1fr;
+    grid-template-areas: "deck guide" "deck told" "line told";
+  }
+  .guide { margin-top: 0; }
+}
+/* Always two lines high, so that Play both under it stays where it is. */
+.result {
+  border-radius: 8px; padding: 8px 12px; min-height: calc(2lh + 16px); align-content: center; font-weight: 600;
+  background: var(--ok-bg); color: var(--ok);
+}
+.result.plain { background: var(--well); color: var(--text); }
+.result.past { opacity: 0; }
+.reveal { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.verdict { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
+.verdict span { display: block; }
+
+.screen {
+  position: relative; border: 1px solid var(--border-strong); border-radius: 10px; overflow: hidden;
+  aspect-ratio: 16 / 9; background: var(--wall);
+}
+.scene { display: block; width: 100%; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.scene .cloth { stroke-linecap: butt; }
+.scene .paper { filter: drop-shadow(3px 4px 0 rgb(10 14 50 / 0.28)); }
+.chip {
+  position: absolute; left: 12px; bottom: 12px; border-radius: 999px; padding: 4px 14px;
+  font-size: 15px; font-weight: 600; background: var(--ink); color: var(--cream);
+}
+.swing {
+  min-height: 56px; border-radius: 12px; font-size: 17px; font-weight: 650;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.swing:hover { border-color: var(--fill-down); background: var(--fill-down); }
+.swing.down { background: var(--fill-down); box-shadow: inset 0 4px 0 rgb(0 0 0 / 0.25); padding-top: 13px; }
+
+.line-head {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px;
+  font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+/* The shelf is as wide as the slider's knob can travel, so a drawing on it stands right above its own time. */
+.shelf { padding: 0 8px; border-radius: 10px; overflow: hidden; background: var(--wall); }
+.shelf .scene { overflow: visible; }
+.marks { position: relative; height: 18px; margin: -5px 8px -7px; }
+.marks span { position: absolute; transform: translateX(-50%); }
+.line input { width: 100%; height: 24px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.line input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.again { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
+
+.bars { align-self: stretch; font-size: 13px; }
+.track { display: flex; margin: 1px 0 6px; }
+.part { height: 24px; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: var(--ink); }
+.part:first-child { border-radius: 6px 0 0 6px; }
+.part:last-child { border-radius: 0 6px 6px 0; }
+.part.swinging { background: var(--sun); }
+.part.still { background: var(--red); }
+.part.flying { background: var(--mint); }
+.flag { margin-top: -6px; border-left: 3px solid var(--red); padding: 2px 0 0 7px; font-weight: 600; }
+
+.extra { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--border); padding-top: 14px; }
+.check { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin-top: 4px; }
+.check label { display: flex; align-items: center; gap: 8px; font-weight: 500; cursor: pointer; }
+.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.check input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar">
+    <h2 id="try">Make it heavy</h2>
+    <button type="button" class="button" id="reset">Start over</button>
+  </div>
+
+  <div class="stage">
+    <p class="task">Pillow fight. A pillow weighs almost nothing. Can you make it hit like a brick?</p>
+    <p class="note" id="stills" hidden>Your device asks for less motion. So you see still pictures instead of the movement: before the hit, the hit itself, and after it.</p>
+
+    <div class="play">
+      <div class="guide">
+        <ol class="steps" id="steps">
+          <li data-step="tap"><strong>Tap.</strong> <span>Press Swing and let go at once.</span></li>
+          <li data-step="hold"><strong>Hold.</strong> <span>Press again and keep it down. When the pillow hits, the picture stops until you let go.</span></li>
+          <li data-step="tune"><strong>Get it right.</strong> <span id="tune-text"></span></li>
+        </ol>
+      </div>
+
+      <div class="deck">
+        <div class="screen" id="screen">
+          <svg class="scene" id="view" viewBox="0 0 640 360" role="img">
+            <g id="room"></g><g id="actors"></g><g id="visitor"></g>
+          </svg>
+          <span class="chip" id="tag" hidden></span>
+        </div>
+        <button type="button" class="button primary swing" id="swing">Swing</button>
+      </div>
+
+      <div class="told">
+        <p id="status" role="status"></p>
+        <div class="reveal" id="reveal" hidden>
+          <p class="verdict"><span>Same pillow.</span> <span>Same swing.</span> <span>Same flight.</span></p>
+          <p><span id="whose"></span> You only held the picture still for <span id="brick-time"></span>. That is called <strong>hitstop</strong>.</p>
+          <div class="bars" id="bars" role="img">
+            <p>No stop</p>
+            <div class="track" id="bare"></div>
+            <p>Your heavy hit</p>
+            <div class="track" id="yours"></div>
+            <p class="flag" id="flag"></p>
+          </div>
+          <button type="button" class="button" id="both">Play both</button>
+        </div>
+      </div>
+
+      <div class="line">
+        <div class="line-head">
+          <label for="time">How long the picture stands still</label><span id="time-text"></span>
+        </div>
+        <div class="shelf"><svg class="scene" id="shelf" viewBox="0 0 640 58" aria-hidden="true"></svg></div>
+        <p class="marks note" id="marks" aria-hidden="true"></p>
+        <input type="range" id="time" min="0" max="0.8" step="0.01" value="0" autocomplete="off">
+        <div class="again">
+          <button type="button" class="button" id="watch">Watch it again</button>
+          <p class="note">If holding a button is hard, set the time here and press Watch it again.</p>
+        </div>
+        <p class="note">The drawings show how it feels to us. Every game picks its own time.</p>
+      </div>
+    </div>
+
+    <div class="extra" id="extra" hidden>
+      <p class="note">In a real game nobody holds a button to make the stop. The maker picks the time in advance, short for light hits and longer for heavy ones.</p>
+      <p class="note">A screen cannot push you. So the game stops the picture for a moment, and that feels like weight.</p>
+      <div class="check">
+        <label><input type="checkbox" id="shiver" autocomplete="off"> Let the big friend shiver during the stop</label>
+        <span class="note" id="shiver-note"></span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// All times are in seconds.
+const SWING = 0.26; // from the press until the pillow lands
+const FLIGHT = 1.1; // from there until everything has settled, the same for every hit
+const AIR = 0.6; // how much of the flight the big friend spends off the bed
+const SOFT = 0.07; // a shorter stop is a soft bump, a longer one hits like a brick
+const HEAVY = 0.35; // a longer stop is huge
+const STUCK = 0.6; // a longer stop looks stuck
+const LINE = 0.8; // where the line of times ends
+const SNAIL = 1; // when the snail sets off
+const PATIENCE = 6; // when we let go for the reader
+const LEAD = 0.6; // a look at the raised pillow, when no finger starts the swing
+const PAUSE = 0.3; // in Play both, after the first hit has landed
+const READING = 0.9; // and then, before the second one swings, so that nobody misses it while reading what is next
+const KEPT = 8; // how many tries leave a mark on the line
+
+const byId = (id) => document.getElementById(id);
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+/* ---------- Cut paper: each of these returns a piece of the drawing ---------- */
+const fix = (n) => Number(n.toFixed(2));
+const at = ([x, y]) => `${fix(x)} ${fix(y)}`;
+const lerp = (a, b, t) => a + (b - a) * t;
+const between = (a, b, t) => a.map((n, i) => lerp(n, b[i], t));
+
+const see = (opacity) => ` opacity="${opacity}"`;
+const fill = (d, color, more = "") => `<path d="${d}" fill="var(--${color})"${more}/>`;
+const line = (d, color, width, more = "") =>
+  `<path d="${d}" stroke="var(--${color})" stroke-width="${width}"${more}/>`;
+const disc = (x, y, r, color, more = "") =>
+  `<circle cx="${fix(x)}" cy="${fix(y)}" r="${fix(r)}" fill="var(--${color})"${more}/>`;
+const oval = (x, y, rx, ry, color, more = "") =>
+  `<ellipse cx="${fix(x)}" cy="${fix(y)}" rx="${fix(rx)}" ry="${fix(ry)}" fill="var(--${color})"${more}/>`;
+const blush = (x, y, rx, ry) => oval(x, y, rx, ry, "blush", see(0.5));
+const box = (x, y, w, h, color, more = "") =>
+  `<rect x="${fix(x)}" y="${fix(y)}" width="${fix(w)}" height="${fix(h)}" fill="var(--${color})"${more}/>`;
+const bend = (a, b, c) => `M${at(a)}Q${at(b)} ${at(c)}`;
+const place = ([x, y, turn = 0, size = 1], inside) =>
+  `<g transform="translate(${at([x, y])}) rotate(${fix(turn)}) scale(${fix(size)})">${inside}</g>`;
+const paper = (...sheets) => `<g class="paper">${sheets.join("")}</g>`; // a sheet that throws a small shadow
+
+// A soft closed shape through a ring of points.
+function blob(points) {
+  const p = (i) => points[(i + points.length) % points.length];
+  const pull = (i, way) => at(p(i).map((n, k) => n + (way * (p(i + 1)[k] - p(i - 1)[k])) / 6));
+  return `M${at(p(0))}${points.map((_, i) => `C${pull(i, 1)} ${pull(i + 1, -1)} ${at(p(i + 1))}`).join("")}Z`;
+}
+
+// A bent strip from a to c that starts wide and ends thin.
+function strip(a, b, c, wide, thin) {
+  const left = [];
+  const right = [];
+  for (let t = 0; t <= 1.001; t += 1 / 14) {
+    const [x, y] = [0, 1].map((k) => (1 - t) ** 2 * a[k] + 2 * (1 - t) * t * b[k] + t * t * c[k]);
+    const [dx, dy] = [0, 1].map((k) => (1 - t) * (b[k] - a[k]) + t * (c[k] - b[k]));
+    const half = lerp(wide, thin, t) / 2 / Math.hypot(dx, dy);
+    left.push([x - dy * half, y + dx * half]);
+    right.unshift([x + dy * half, y - dx * half]);
+  }
+  return `M${[...left, ...right].map(at).join("L")}Z`;
+}
+
+// An arm or a leg: one line of skin from the body to the tip, with cloth over the first part of the same line.
+function limb([a, b, c], skin, thin, cloth, wide, stripe) {
+  const cut = 0.85;
+  const elbow = between(a, b, cut);
+  const sleeve = bend(a, elbow, between(elbow, between(b, c, cut), cut));
+  return line(bend(a, b, c), skin, thin) + disc(...a, wide / 2, cloth) + line(sleeve, cloth, wide, ' class="cloth"') +
+    (stripe ? line(sleeve, stripe, wide, ' class="cloth" stroke-dasharray="5 7"') : "");
+}
+
+// A nightcap. It starts at the middle of its band. Its tail bends at sag and ends in a pompom at tip. The band and the
+// pompom are cut from the same paper, the trim.
+const cap = (wide, high, [sag, tip], [color, trim], ball) =>
+  fill(`M${-wide} 0C${-wide} ${-high * 1.25} ${wide} ${-high * 1.25} ${wide} 0Z`, `${color}-dark`) +
+  fill(strip([wide * 0.12, -high * 0.52], sag, tip, wide * 1.05, 6), color) + disc(...tip, ball, trim) +
+  line(`M${-wide} 1Q0 ${-wide * 0.16} ${wide} 1`, trim, wide * 0.36);
+
+/* ---------- The room ---------- */
+function room() {
+  const glow = [205, 150, 98, 56].map((r, i) => disc(28, 190, r, `glow-${i + 1}`)).join("");
+  const stripes = Array.from({ length: 9 }, (_, i) => box(i * 76 + 18, 0, 38, 360, "pillow", see(0.035))).join("");
+  const stars = [[8, 16], [26, 96], [96, 20], [110, 70], [18, 52], [84, 102], [52, 104]]
+    .map(([x, y], i) => disc(x, y, i % 3 ? 1.4 : 2, "moon", see(0.8))).join("");
+  const sky = box(0, 0, 116, 118, "night") + stars + disc(66, 50, 40, "moon", see(0.1)) + disc(66, 50, 26, "moon") +
+    disc(58, 44, 5, "moon-spot") + disc(74, 58, 7, "moon-spot") + disc(72, 38, 3, "moon-spot");
+  const frame = box(35, 0, 6, 118, "cream-dark") + box(0, 80, 116, 6, "cream-dark") +
+    box(-16, 122, 148, 9, "cream-dark", ' rx="3"');
+  const curtains = paper(
+    fill("M-24 -16L14 -16Q12 52 -12 86Q-4 114 -8 146L-30 146Z", "curtain"),
+    fill("M-12 -16Q-12 48 -22 84Q-18 114 -20 146L-30 146L-24 -16Z", "curtain-dark"),
+    fill("M140 -16L102 -16Q104 52 128 86Q120 114 124 146L146 146Z", "curtain"),
+    fill("M128 -16Q128 48 138 84Q134 114 136 146L146 146L140 -16Z", "curtain-dark"),
+    box(-34, -22, 184, 8, "wood", ' rx="4"'),
+  );
+  const lamp = paper(
+    box(-10, 252, 66, 120, "wood-dark"),
+    box(-14, 246, 76, 10, "wood", ' rx="4"'),
+    fill("M22 246L34 246L31 206L25 206Z", "cream-dark"),
+    oval(28, 240, 14, 9, "cream-dark"),
+    fill("M2 210L54 210L42 168L14 168Z", "moon"),
+  );
+  const panes = paper(box(-8, -8, 132, 134, "cream-dark", ' rx="5"')) + sky + frame + curtains;
+  return box(0, 0, 640, 360, "wall") + glow + stripes + place([466, 34], panes) + lamp;
+}
+
+// run: how many seconds the second hand has moved so far.
+function clock(run) {
+  const hand = (turn, long, wide, color) =>
+    box(-wide / 2, -long, wide, long + 4, color, ` rx="${wide / 2}" transform="rotate(${fix(turn)})"`);
+  const ticks = Array.from({ length: 12 }, (_, i) =>
+    box(-1.2, -21, 2.4, i % 3 ? 3 : 6, "wood-dark", ` transform="rotate(${i * 30})"`)).join("");
+  return paper(place([282, 50], disc(0, 0, 30, "wood") + disc(0, 0, 25, "cream") + ticks +
+    hand(282, 12, 4, "ink") + hand(48, 17, 3, "ink") + hand(200 + run * 6, 20, 1.8, "red") + disc(0, 0, 2.6, "red")));
+}
+
+const PATCH = 50; // how wide one patch of the blanket is
+const EDGE = 288; // where the top of the bed ends and its side begins
+const LEFT = 45;
+const RIGHT = 595;
+
+// The blanket sinks under every weight: [where, how deep, how wide].
+function bed(weights) {
+  const dip = (x, [where, deep, wide]) => deep * Math.exp(-(((x - where) / wide) ** 2));
+  const sink = (x) => weights.reduce((sum, weight) => sum + dip(x, weight), 0);
+  const back = (x) => [320 + (x - 320) * 0.965, 250 + sink(x) * 0.7];
+  const front = (x) => [x, EDGE + sink(x)];
+  const level = (y) => (x) => [x, y];
+  const cloth = (kind, x, upper, lower) => {
+    const steps = [0, 0.25, 0.5, 0.75, 1].map((t) => x + PATCH * t);
+    const color = `patch-${(kind % 6) + 1}`;
+    const outline = [...steps.map(upper), ...steps.reverse().map(lower)].map(at).join("L");
+    return fill(`M${outline}Z`, color, ` stroke="var(--${color})" stroke-width="0.6"`);
+  };
+  const marks = [
+    [[-10, -9], [10, -9], [0, 2], [-10, 13], [10, 13]].map(([x, y]) => disc(x, y, 3, "cream")).join(""),
+    line("M-13 -13V14M0 -13V14M13 -13V14", "cream", 2.4),
+    line("M-10 1H10M0 -9V11", "cream", 3),
+  ];
+  let patches = "";
+  let prints = "";
+  let seams = `M${LEFT} ${EDGE + PATCH}H${RIGHT}`;
+  for (let i = 0; i < (RIGHT - LEFT) / PATCH; i += 1) {
+    const x = LEFT + i * PATCH;
+    patches += cloth(i * 2 + 1, x, back, front) + cloth(i * 2 + 4, x, front, level(EDGE + PATCH)) +
+      cloth(i * 2 + 1, x, level(EDGE + PATCH), level(360));
+    prints += place([x + PATCH / 2, EDGE + PATCH / 2 + 3], marks[i % 3]);
+    if (i) seams += `M${at(back(x))}L${at(front(x))}V360`;
+  }
+  const rim = Array.from({ length: 23 }, (_, i) => at(front(LEFT + i * 25))).join("L");
+  const post = (x, y) => box(x - 8, y, 16, 200, "wood") + box(x + 2, y, 6, 200, "wood-dark") +
+    disc(x, y - 5, 12, "wood") + disc(x + 3, y - 3, 6, "wood-dark", see(0.5));
+  return paper(post(62, 208), post(590, 226)) + patches + `<g opacity="0.3">${prints}</g>` +
+    `<path d="M${rim}V360H${LEFT}Z" fill="rgb(16 20 66 / 0.3)"/>` +
+    line(seams, "cream", 1.6, ' stroke-dasharray="4 4" opacity="0.45"');
+}
+
+const shadow = (x, y, wide) =>
+  `<ellipse cx="${fix(x)}" cy="${y}" rx="${fix(wide)}" ry="${fix(wide * 0.13 + 3)}" fill="rgb(14 16 56 / 0.35)"/>`;
+
+/* ---------- The big friend. Everything is measured from the middle of the body. ---------- */
+const BODY = [[-64, 40], [-68, 6], [-54, -28], [-26, -46], [10, -46], [38, -30], [58, 0], [64, 34], [44, 50], [-10, 53], [-48, 52]];
+const DOTS = [[-34, -22], [-8, -36], [-48, 8], [-22, -4], [8, -14], [-34, 34], [-6, 24], [24, 10], [20, 40], [44, 34], [34, -14]];
+// The head and the hair, each once at rest and once with a pillow in it.
+const HEAD = [[-8, -48], [16, -47], [36, -33], [47, -12], [48, 12], [37, 32], [18, 45], [-4, 49], [-25, 42], [-38, 30], [-46, 15], [-49, -2], [-46, -18], [-38, -31], [-25, -42]];
+const HEAD_HIT = [[-6, -57], [20, -56], [44, -41], [59, -15], [65, 13], [56, 38], [28, 55], [0, 59], [-24, 54], [-34, 40], [-25, 22], [-21, 2], [-24, -17], [-34, -34], [-26, -50]];
+const HAIR = [[-40, 30], [-51, 12], [-52, -10], [-44, -32], [-26, -48], [0, -54], [24, -50], [41, -34], [30, -33], [10, -33], [-6, -26], [-17, -10], [-22, 8], [-30, 26]];
+const HAIR_HIT = [[-30, -28], [-36, -34], [-36, -44], [-28, -56], [-8, -64], [16, -64], [38, -55], [51, -42], [40, -44], [24, -46], [8, -43], [-8, -36], [-18, -28], [-24, -24]];
+
+const eye = (x, y, r) => disc(x, y, r, "ink") + disc(x + r * 0.34, y - r * 0.4, r * 0.34, "pillow");
+const cheeks = (x, y, r) => blush(x, y, r, r * 0.8) + blush(x + 38, y - 4, r * 0.45, r * 0.68);
+const FACES = {
+  dreamy: cheeks(5, 15, 9) + eye(15, -5, 4.4) + eye(37, -7, 4.2) +
+    line("M8 -19Q14 -24 21 -21M32 -22Q38 -25 43 -21", "big-hair", 3) +
+    oval(29, 4, 6, 4.6, "big-skin-dark") + line("M17 19Q27 28 37 17", "mouth", 3),
+  hit: blush(59, 11, 4.6, 8) + eye(45, -10, 7.4) + line("M10 -22Q22 -18 29 -11Q21 -8 13 -3", "ink", 3.8) +
+    line("M6 -29Q14 -36 24 -33M37 -32Q44 -38 49 -28", "big-hair", 3.6) +
+    oval(50, 8, 7, 5.4, "big-skin-dark", ' transform="rotate(20 50 8)"') +
+    fill(blob([[33, 31], [43, 20], [58, 17], [72, 24], [74, 36], [62, 44], [46, 46]]), "big-skin-dark") +
+    fill(blob([[40, 32], [47, 26], [59, 24], [67, 29], [64, 36], [50, 39]]), "mouth"),
+  whoa: cheeks(4, 16, 9) + eye(13, -5, 6.2) + eye(36, -7, 6.2) +
+    line("M3 -22Q11 -31 20 -24M30 -26Q38 -33 44 -24", "big-hair", 3.2) +
+    oval(27, 5, 6, 4.6, "big-skin-dark") + oval(26, 24, 9, 11, "mouth") + oval(26, 30, 6, 4, "tongue"),
+  grin: cheeks(4, 13, 9) + line("M9 -4Q15 -13 22 -5M32 -6Q38 -14 44 -7", "ink", 3.8) +
+    oval(29, 3, 6, 4.6, "big-skin-dark") + fill("M11 12Q27 17 43 9Q42 32 27 33Q13 32 11 12Z", "mouth") +
+    fill("M13 14Q27 18 41 12Q41 17 40 19Q27 24 15 20Q13 17 13 14Z", "pillow") +
+    fill("M19 29Q27 22 35 28Q31 33 27 33Q22 33 19 29Z", "tongue"),
+};
+// In the hit, the cheek swells out over the edge of the pillow.
+const CHEEK = fill(blob([[-8, 22], [2, 14], [14, 14], [25, 24], [28, 40], [18, 54], [0, 56], [-11, 46], [-14, 34]]), "big-skin") +
+  blush(6, 35, 11, 11) + line("M25 2Q36 12 31 27M16 7Q24 12 23 19", "big-skin-dark", 2.7);
+const FOOT = blob([[-7, -8], [-6, 6], [3, 13], [14, 11], [18, 1], [16, -14], [19, -27], [14, -36], [4, -35], [0, -24], [-1, -14]]);
+
+// Fingers spread out toward an angle. A closed hand has no angle.
+function hand([x, y], r, skin, angle) {
+  if (angle === null) return disc(x, y, r, skin);
+  const finger = (turn) => line(`M0 0L${r + 7} 0`, skin, 7.2, ` transform="rotate(${turn})"`);
+  return disc(x, y, r, skin) + place([x, y, angle], [-62, -24, 12, 52].map(finger).join(""));
+}
+
+function bigFriend(p) {
+  const sheet = (inside) => paper(place(p.body, inside));
+  const leg = (part, skin, cloth) => limb(part, skin, 20, cloth, 37) +
+    place([...part[2], part[3]], fill(FOOT, skin) + disc(8, -33, 6, skin) + disc(16, -30, 5, skin));
+  const squashed = (rest, hit) => blob(rest.map((point, i) => between(point, hit[i], p.squash)));
+  const [near, far] = p.legs;
+  const farArm = p.arms[1];
+  const behind = leg(far, "big-skin-dark", "mint-dark") + limb(farArm, "big-skin-dark", 17, "mint-dark", 28) +
+    hand(farArm[2], 11, "big-skin-dark", farArm[3]);
+  const body = fill(blob(BODY), "mint") + DOTS.map(([x, y]) => disc(x, y, 4.6, "mint-spot")).join("");
+  const head = fill(squashed(HEAD, HEAD_HIT), "big-skin") + fill(squashed(HAIR, HAIR_HIT), "big-hair") +
+    FACES[p.face];
+  return sheet(behind) + sheet(`<g transform="scale(${at(p.flat)})">${body}</g>`) +
+    sheet(leg(near, "big-skin", "mint")) + sheet(place(p.head, head));
+}
+
+// The arm in front is drawn after the pillow.
+function nearArm(p) {
+  const [arm] = p.arms;
+  return paper(place(p.body, limb(arm, "big-skin", 17, "mint", 29) + hand(arm[2], 12, "big-skin", arm[3])));
+}
+
+/* ---------- The pillow. Its points run around it, starting at the hands. ---------- */
+const PLUMP = [[-6, 0], [2, -14], [26, -38], [60, -47], [98, -46], [126, -50], [140, -56], [141, -42], [136, -20], [135, 0], [136, 20], [141, 42], [140, 56], [126, 50], [98, 46], [60, 47], [26, 38], [2, 14]];
+const SUNK = [[-8, -1], [-4, -22], [5, -46], [29, -66], [62, -78], [92, -90], [121, -100], [133, -93], [117, -70], [119, -46], [120, -12], [110, 26], [103, 47], [114, 68], [105, 79], [62, 66], [22, 54], [-4, 26]];
+const FLAT = [[-6, 0], [0, -12], [16, -18], [34, -16], [52, -20], [70, -22], [82, -24], [85, -14], [82, -5], [84, 3], [80, 10], [84, 18], [80, 25], [66, 22], [50, 18], [32, 18], [16, 16], [0, 12]];
+const CREASES = {
+  none: "M0 0",
+  hit: "M108 -38Q92 -44 78 -42M110 -14Q90 -14 74 -8M102 12Q86 18 72 28",
+  flat: "M14 -6Q40 -14 70 -8M20 8Q50 4 74 12",
+};
+
+function pillow({ grip, angle, shape }, creases) {
+  const middle = [0, 1].map((k) => shape.reduce((sum, point) => sum + point[k] / shape.length, 0));
+  const inward = (point, by) => between(point, middle, by / Math.hypot(point[0] - middle[0], point[1] - middle[1]));
+  const low = shape.slice(12);
+  const under = low.slice(1, -1).reverse().map((point) => between(point, middle, 0.34));
+  const shade = [...low.map((point) => inward(point, 1.5)), ...under];
+  return paper(place([...grip, angle], fill(blob(shape), "pillow") + fill(blob(shade), "pillow-dark") +
+    line(CREASES[creases], "pillow-line", 2.4) +
+    line(blob(shape.map((point) => inward(point, 7))), "pillow-line", 1.6, ' stroke-dasharray="5 4"')));
+}
+
+/* ---------- The small friend ---------- */
+const smallEye = (x, y) => disc(x, y, 3.5, "ink") + disc(x + 1.2, y - 1.4, 1.1, "pillow");
+const smallEyes = (y) => smallEye(8, y) + smallEye(22, y - 1);
+const smallCheeks = blush(0, 10, 5.5, 4.5) + blush(27, 8, 3.3, 4.5);
+const LOOKS = {
+  sly: smallCheeks + smallEyes(0) + line("M1 -9Q7 -9 12 -5M18 -6Q22 -10 28 -10", "small-hair", 2.8) +
+    line("M6 12Q16 20 25 9", "mouth", 2.8),
+  strain: smallCheeks + line("M2 -7L10 -2L2 3M27 -7L19 -2L27 2", "ink", 3) +
+    fill("M5 9Q16 6 27 8Q28 14 25 16Q15 18 7 16Q4 13 5 9Z", "pillow") +
+    fill("M14 12Q20 10 24 12L25 20Q21 26 16 21Z", "tongue"),
+  proud: smallCheeks + smallEyes(-1) + line("M3 -11Q8 -15 13 -12M19 -13Q24 -16 28 -12", "small-hair", 2.8) +
+    fill("M6 9Q16 11 26 7Q26 20 16 21Q7 20 6 9Z", "mouth") +
+    fill("M10 18Q16 13 23 16Q20 21 16 21Q12 21 10 18Z", "tongue"),
+};
+const FRINGE = blob([[-29, 2], [-24, -20], [0, -31], [24, -20], [28, -10], [10, -17], [-8, -15], [-18, -6], [-22, 8]]);
+const SMALL_FOOT = blob([[-6, -8], [-7, 2], [-3, 6], [8, 6], [17, 5], [19, 0], [14, -4], [5, -7]]);
+
+function smallFriend(p, look) {
+  const leg = (part, skin) =>
+    paper(limb(part, skin, 11, "sun", 20, "orange"), place([...part[2], part[3]], fill(SMALL_FOOT, skin)));
+  const arm = (part) => paper(limb(part, "small-skin", 10, "sun", 16, "orange"), disc(...part[2], 8.5, "small-skin"));
+  const torso = bend(p.hip, p.belly, p.chest);
+  const curls = [[-27, 2, 13], [-24, 15, 11], [-33, 10, 9], [27, -8, 7]].map((curl) => disc(...curl, "small-hair"));
+  const ear = disc(-15, 7, 5.5, "small-skin") + disc(-15, 7, 3, "small-skin-dark");
+  const head = curls.join("") + disc(0, 0, 30, "small-skin") + fill(FRINGE, "small-hair") + ear + LOOKS[look];
+  return leg(p.legs[0], "small-skin-dark") + leg(p.legs[1], "small-skin") +
+    paper(line(torso, "sun", 42), line(torso, "orange", 42, ' class="cloth" stroke-dasharray="7 8"')) +
+    paper(place(p.head, head)) + paper(place(p.head, place([1, -17, -4], cap(27, 26, p.tail, ["plum", "sun"], 7.5)))) +
+    p.arms.map(arm).join("");
+}
+
+const FEATHER = fill("M-15 0Q-6 -9 8 -5Q15 -3 17 1Q8 8 -4 6Q-11 5 -15 0Z", "pillow") +
+  line("M-19 1L9 0", "pillow-line", 1.6);
+
+/* ---------- Poses. A limb is [body end, bend, tip], and for some also how the tip is turned. ---------- */
+const SMALL = {
+  ready: {
+    legs: [[[150, 222], [128, 240], [130, 262], 0], [[162, 222], [186, 236], [186, 262], 0]],
+    hip: [156, 214], belly: [150, 198], chest: [152, 190], head: [166, 146, -4], tail: [[-22, -40], [-42, -16]],
+    arms: [[[170, 188], [156, 184], [132, 162]], [[136, 188], [104, 192], [124, 150]]],
+    pillow: { grip: [128, 154], angle: -124, shape: PLUMP },
+  },
+  over: {
+    legs: [[[162, 222], [146, 244], [128, 262], 8], [[174, 220], [206, 226], [208, 250], -14]],
+    hip: [168, 214], belly: [168, 198], chest: [172, 188], head: [184, 146, 0], tail: [[-32, -26], [-46, 8]],
+    arms: [[[190, 184], [240, 150], [204, 108]], [[156, 186], [132, 132], [190, 102]]],
+    pillow: { grip: [197, 106], angle: -80, shape: PLUMP },
+  },
+  hit: {
+    legs: [[[186, 226], [160, 242], [122, 258], 30], [[196, 226], [234, 230], [224, 262], 0]],
+    hip: [192, 220], belly: [208, 212], chest: [220, 196], head: [219, 149, 8], tail: [[-26, -26], [-48, -2]],
+    arms: [[[238, 190], [262, 176], [287, 151]], [[224, 198], [256, 206], [286, 180]]],
+    pillow: { grip: [284, 166], angle: -4, shape: SUNK },
+  },
+  follow: {
+    legs: [[[202, 228], [178, 246], [136, 262], 34], [[212, 228], [248, 234], [240, 262], 0]],
+    hip: [208, 222], belly: [228, 218], chest: [242, 206], head: [248, 164, 20], tail: [[-30, -40], [-44, -26]],
+    arms: [[[258, 204], [286, 214], [304, 204]], [[242, 212], [272, 230], [300, 218]]],
+    pillow: { grip: [304, 212], angle: 38, shape: FLAT },
+  },
+  step: {
+    legs: [[[216, 224], [198, 240], [182, 252], 20], [[228, 224], [252, 238], [248, 262], 0]],
+    hip: [222, 216], belly: [228, 204], chest: [236, 194], head: [246, 152, 8], tail: [[-20, -44], [-40, -30]],
+    arms: [[[252, 192], [282, 208], [292, 188]], [[222, 192], [236, 218], [277, 206]]],
+    pillow: { grip: [287, 197], angle: 108, shape: FLAT },
+  },
+  proud: {
+    legs: [[[224, 222], [214, 242], [212, 262], 0], [[238, 222], [250, 240], [250, 262], 0]],
+    hip: [230, 214], belly: [226, 200], chest: [228, 190], head: [236, 146, 2], tail: [[-26, -34], [-44, -4]],
+    arms: [[[244, 188], [276, 204], [286, 182]], [[214, 188], [226, 214], [270, 200]]],
+    pillow: { grip: [280, 190], angle: 84, shape: FLAT },
+  },
+};
+const BIG = {
+  ready: {
+    head: [8, -74, -8], flat: [1, 1],
+    legs: [[[24, 32], [70, 26], [108, 38], 4], [[34, 26], [80, 18], [120, 30], 4]],
+    arms: [[[-22, -14], [-16, 34], [28, 20], null], [[30, -24], [58, 0], [46, 16], null]],
+  },
+  hit: {
+    head: [30, -74, 9], flat: [1, 1],
+    legs: [[[24, 32], [76, 20], [114, 22], 0], [[34, 26], [88, -4], [128, -20], -22]],
+    arms: [[[16, 0], [52, 32], [88, 6], -16], [[30, -30], [92, -28], [106, -74], -70]],
+  },
+  air: {
+    head: [16, -72, -6], flat: [0.96, 1.04],
+    legs: [[[24, 32], [72, 46], [100, 18], -20], [[34, 20], [80, 0], [94, -34], -40]],
+    arms: [[[-8, -10], [-34, 30], [-64, 4], 170], [[24, -28], [66, -46], [88, -74], -50]],
+  },
+  bump: {
+    head: [10, -72, 20], flat: [0.72, 1.14],
+    legs: [[[14, 36], [50, 50], [62, 18], -20], [[22, 24], [60, 14], [78, 44], 24]],
+    arms: [[[-4, -14], [-40, 26], [-24, 46], 120], [[24, -20], [40, -4], [30, 10], null]],
+  },
+  landed: {
+    head: [12, -74, 38], flat: [0.84, 1.08],
+    legs: [[[16, 36], [58, 42], [82, 20], 0], [[26, 24], [70, 12], [94, 34], 8]],
+    arms: [[[-4, -16], [-34, 20], [14, 26], null], [[24, -20], [40, -4], [30, 10], null]],
+  },
+};
+// Each feather as [x, y, turn, size]: when the pillow lands, and at rest. Only the first seven are out at once.
+const FEATHERS = [
+  [[338, 64, -62, 1], [330, 274, -14, 1]], [[318, 74, -112, 0.8], [96, 262, 200, 0.7]],
+  [[296, 96, -150, 0.75], [180, 268, 30, 0.8]], [[366, 50, -28, 0.7], [592, 264, 50, 0.8]],
+  [[336, 248, 50, 0.9], [420, 274, 12, 0.9]], [[300, 236, 112, 0.8], [360, 262, 170, 0.8]],
+  [[372, 258, 20, 0.6], [548, 280, -8, 0.9]], [[352, 90, -80, 0], [236, 112, -10, 0.8]],
+  [[380, 80, -60, 0], [486, 166, 8, 0.8]], [[330, 110, -140, 0], [140, 278, -30, 0.9]],
+  [[340, 200, 100, 0], [290, 280, 24, 0.9]], [[390, 200, 40, 0], [394, 282, -20, 0.8]],
+  [[370, 100, -100, 0], [30, 244, 10, 0.7]], [[360, 210, 70, 0], [264, 266, -40, 0.7]],
+  [[384, 90, -30, 0], [506, 284, 190, 0.8]],
+];
+
+/* ---------- Movement: the picture at any moment, worked out from the time alone ---------- */
+const soft = (t) => t * t * (3 - 2 * t);
+const even = (t) => t;
+
+// Partway between two poses.
+function mix(a, b, t) {
+  if (typeof a === "number" && typeof b === "number") return lerp(a, b, t);
+  if (Array.isArray(a)) return a.map((part, i) => mix(part, b[i], t));
+  if (a && b) return Object.fromEntries(Object.keys(a).map((key) => [key, mix(a[key], b[key], t)]));
+  return t < 0.5 ? a : b;
+}
+
+// The pose at one moment, from a list of [when, pose].
+function along(keys, time, ease = soft) {
+  const next = keys.findIndex(([when]) => when > time);
+  if (next < 1) return keys.at(next)[1];
+  const [[from, a], [to, b]] = keys.slice(next - 1, next + 1);
+  return mix(a, b, ease((time - from) / (to - from)));
+}
+
+function smallPose(swing, flight) {
+  const after = [[0, SMALL.hit], [0.14, SMALL.follow], [0.45, SMALL.step], [0.8, SMALL.proud]];
+  if (swing >= SWING) return along(after, flight);
+  return along([[0, SMALL.ready], [0.42, SMALL.over], [1, SMALL.hit]], (swing / SWING) ** 1.6, even);
+}
+
+// Heels over head: up, across, down on the back, and a little rocking to a stop.
+function tumble(flight) {
+  const up = Math.min(flight / AIR, 1);
+  const after = Math.max(flight - AIR, 0);
+  const rock = Math.exp(-6 * after) * Math.sin(15 * after) * (1 - after / (FLIGHT - AIR));
+  const height = 250 * up * (1 - up) + 14 * Math.abs(rock);
+  return [lerp(372, 500, 1 - (1 - up) ** 1.4), 218 - height, lerp(7, 270, up ** 0.9) + 12 * rock];
+}
+
+function bigPose(flight) {
+  const keys = [[0, BIG.hit], [0.28, BIG.air], [0.52, BIG.air], [AIR + 0.04, BIG.bump], [0.84, BIG.landed]];
+  const face = flight < 0.04 ? "hit" : flight < AIR ? "whoa" : "grin";
+  return { ...along(keys, flight), face, body: tumble(flight), squash: Math.max(0, 1 - flight / 0.09) };
+}
+
+// The big friend's cap: on the head, then up in the air and back down the wrong way around.
+function bigCap(landed, flight) {
+  if (!landed) return paper(place([360, 111, -14], cap(41, 40, [[-34, -42], [-62, 6]], ["teal", "mint"], 10)));
+  const t = Math.min(flight / 0.94, 1);
+  const tails = [[0, [[-40, -40], [-72, -14]]], [0.4, [[-10, -70], [-30, -84]]], [FLIGHT, [[-6, -58], [44, -58]]]];
+  const where = [lerp(448, 393, soft(t)), lerp(58, 208, t * t) - 110 * t * (1 - t), lerp(26, 288, t)];
+  return paper(place(where, cap(41, 40, along(tails, flight), ["teal", "mint"], 10)));
+}
+
+// Every feather shoots away from the hit, then sinks to its place while it swings from side to side.
+function feathers(t) {
+  const out = 1 - (1 - t) ** 3;
+  return paper(FEATHERS.map(([from, to], i) => {
+    const size = lerp(from[3], to[3], Math.min(t * 12, 1));
+    if (size < 0.3) return "";
+    const sway = Math.sin(t * 9 + i * 2) * (1 - t) * Math.min(t * 5, 1);
+    const rise = (60 + (i % 4) * 22) * 4 * t * (1 - t) ** 2;
+    const [x, , turn] = between(from, to, out);
+    return place([x + 14 * sway, lerp(from[1], to[1], t * t) - rise, turn + 40 * sway, size], FEATHER);
+  }).join(""));
+}
+
+// Draws one moment. swing runs from 0 to SWING, then flight from 0 to FLIGHT.
+// run is for the second hand of the clock, shake moves the big friend sideways.
+function actors(swing, flight, run, shake) {
+  const landed = swing >= SWING;
+  const small = smallPose(swing, flight);
+  const big = landed ? bigPose(flight) : { ...BIG.ready, face: "dreamy", body: [364, 222, 0], squash: 0 };
+  big.body[0] += shake;
+  const touching = big.face === "hit";
+  const hat = bigCap(landed, flight);
+  const look = !landed ? "sly" : flight < 0.3 ? "strain" : "proud";
+  // The bed lets go of the big friend, then gives way when he comes down.
+  const landing = [[0, 7], [0.12, -3], [0.3, 0], [0.5, 0], [AIR + 0.04, 17], [0.78, 5], [FLIGHT, 9]];
+  const weight = [flight > 0.3 ? 500 : 364, landed ? along(landing, flight) : 9, 74];
+  return clock(run) + bed([weight, [small.hip[0], 3, 40]]) +
+    shadow(big.body[0], 272, 74 - Math.max(0, 218 - big.body[1]) * 0.5) + shadow(small.hip[0], 268, 46) +
+    bigFriend(big) + (landed ? "" : hat) + pillow(small.pillow, touching ? "hit" : flight > 0.5 ? "flat" : "none") +
+    (touching ? place(big.body, place(big.head, CHEEK)) : "") + nearArm(big) + (landed ? hat : "") +
+    smallFriend(small, look) + (landed ? feathers(flight / FLIGHT) : "");
+}
+
+/* ---------- The line of times: a shelf with a feather, bricks and a snail ---------- */
+// The snail faces right. It is measured from the ground under its shell.
+const SNAIL_SHAPE = line("M33 -30L29 -43M40 -30L44 -42", "mint", 3.4) +
+  disc(29, -45, 5, "mint") + disc(45, -44, 5, "mint") + disc(30.5, -45, 2.7, "ink") + disc(46.5, -44, 2.7, "ink") +
+  fill("M-38 0Q-26 -10 -8 -10L12 -10Q21 -11 23 -21Q25 -34 35 -34Q47 -34 47 -24Q47 -16 40 -13Q37 -11 37 -6Q37 0 28 0Z",
+    "mint") +
+  blush(35, -19, 3.4, 2.8) + line("M38 -21Q42 -17 45 -22", "mouth", 2.2) + disc(-4, -23, 20, "sun") +
+  line("M-20 -15Q-24 -39 -3 -39Q13 -38 12 -22Q11 -9 -3 -10Q-15 -12 -13 -24Q-11 -32 -2 -30Q6 -28 3 -20Q1 -17 -4 -19",
+    "orange", 3.6);
+const BOARD = 44; // where the shelf board begins
+const spot = (time) => (Math.min(time, LINE) / LINE) * 640;
+// A word below the feather, the bricks and the snail, each in the middle of its drawing.
+const MARKS = { light: 20, heavy: spot((SOFT + HEAVY) / 2), stuck: spot(0.72) };
+
+// The bricks stand on the times that hit like a brick. Every try leaves a peg in the board, the newest the brightest.
+function shelf() {
+  const wide = spot(HEAVY - SOFT) / 4;
+  const brickAt = (x) => box(x + 1, BOARD - 22, wide - 2, 22, "brick", ' rx="2"') +
+    box(x + 1, BOARD - 22, wide - 2, 6, "brick-light", ' rx="2"') +
+    [0.25, 0.5, 0.75].map((t) => disc(x + wide * t, BOARD - 8, 2.4, "brick-dark")).join("");
+  const bricks = [0, 1, 2, 3].map((i) => brickAt(spot(SOFT) + i * wide)).join("");
+  const pegs = tries.map((time, i) => {
+    const bright = fix(0.3 + (0.7 * (i + 1)) / tries.length);
+    return box(spot(time) - 1.5, BOARD + 3, 3, 9, "cream", `${see(bright)} rx="1.5" class="peg"`);
+  }).join("");
+  const trail = line(`M${spot(STUCK)} ${BOARD - 1}H${spot(STUCK + 0.08)}`, "moon", 2.4, see(0.35));
+  const snail = away ? "" : paper(place([MARKS.stuck, BOARD, 0, 0.8], SNAIL_SHAPE));
+  return box(-20, BOARD, 680, 14, "wood") + paper(place([MARKS.light, BOARD - 7, -8], FEATHER)) + paper(bricks) +
+    trail + snail + pegs;
+}
+
+function marks() {
+  return Object.entries(MARKS).map(([word, x]) => {
+    const mark = element("span", "", word);
+    mark.style.left = `${fix(x / 6.4)}%`;
+    return mark;
+  });
+}
+
+// The same snail on its way through the picture. With less motion it sits in the corner.
+function visitor(still) {
+  if (!away) return "";
+  if (calm.matches) return paper(place([560, 350, 0, 1.15], SNAIL_SHAPE));
+  const stretch = fix(1 + 0.07 * Math.sin(still * 8));
+  const crawl = [(still - SNAIL) * 90 - 20, 350, 0, 1.15];
+  return paper(place(crawl, `<g transform="scale(${stretch} 1)">${SNAIL_SHAPE}</g>`));
+}
+
+/* ---------- What the page remembers ---------- */
+let phase = "ready"; // ready, lead (the pillow is up, no finger needed), swing, still, flight or landed
+let began = 0; // when that phase began, on the browser's own clock
+let held = false; // whether the button is down
+let wait = null; // how long the picture will stand still. null: the finger decides
+let hit = null; // the hit in the air: how long it stood still, and who let go
+let demo = ""; // which hit of Play both the picture shows, "first" or "second"
+let run = 0; // how long the second hand has moved, in all hits before this one
+let away = false; // whether the snail has left the shelf for the picture
+let shown = ""; // what the picture shows now, so that it is drawn again only when it changes
+let ticking = false;
+
+const did = { tap: false, hold: false, tune: false };
+let stop = null; // how long the last try stood still. null before the first one
+let chosen = 0; // the time on the line
+let moved = false; // whether the reader has set that time since the hit began. Then it stays when the hit is over
+let brick = 0; // the last stop that hit like a brick
+let tries = [];
+let shiver = false;
+let shook = false; // whether the last hit really showed the shiver
+let said = "";
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+const seconds = (time) => (time ? `${time.toFixed(2)} seconds` : "0 seconds");
+const heavy = (time) => time >= SOFT && time <= HEAVY;
+const spent = () => (performance.now() - began) / 1000;
+
+/* ---------- Drawing ---------- */
+// How far the swing and the flight are. With less motion there are only three pictures: up, hit and landed.
+function moment() {
+  const time = calm.matches ? 0 : spent();
+  if (phase === "swing") return [Math.min(time, SWING - 0.001), 0];
+  if (phase === "still") return [SWING, 0];
+  if (phase === "flight" && !calm.matches) return [SWING, Math.min(time, FLIGHT)];
+  return phase === "flight" || phase === "landed" ? [SWING, FLIGHT] : [0, 0];
+}
+
+function draw() {
+  const [swing, flight] = moment();
+  const still = phase === "still" ? spent() : 0;
+  const shake = shiver && !calm.matches ? 5 * Math.sin(still * 90) * Math.max(0, 1 - still / 0.35) : 0;
+  const next = [swing, flight, calm.matches ? 0 : run + swing + flight, shake];
+  if (next.join() !== shown) byId("actors").innerHTML = actors(...next);
+  shown = next.join();
+  if (away !== still > SNAIL) {
+    away = still > SNAIL;
+    byId("shelf").innerHTML = shelf();
+  }
+  byId("visitor").innerHTML = visitor(still);
+}
+
+const PICTURES = {
+  up: "A bedroom at night. A small friend has a huge pillow raised over one shoulder. " +
+    "A big friend sits on the bed and looks at the moon.",
+  hit: "The pillow is pressed deep into the big friend's cheek. Everything stands still.",
+  down: "The big friend lies on the bed with both feet in the air, grinning. " +
+    "The pillow is empty. There are feathers everywhere.",
+};
+const like = (time) => {
+  if (time < SOFT) return ", like a feather";
+  if (time <= HEAVY) return ", like a brick";
+  return time > STUCK ? ", like a snail" : "";
+};
+
+function paint() {
+  byId("stills").hidden = !calm.matches;
+  const scene = phase === "still" ? "hit" : ["flight", "landed"].includes(phase) ? "down" : "up";
+  byId("view").setAttribute("aria-label", PICTURES[scene]);
+  byId("swing").classList.toggle("down", held);
+  byId("tag").hidden = !demo;
+  byId("tag").textContent = demo === "second" ? seconds(brick) : "no stop";
+
+  const now = ["tap", "hold", "tune"].find((step) => !did[step]);
+  for (const item of byId("steps").children) {
+    item.classList.toggle("done", did[item.dataset.step]);
+    item.classList.toggle("now", item.dataset.step === now);
+    if (item.dataset.step === now) item.setAttribute("aria-current", "step");
+    else item.removeAttribute("aria-current");
+  }
+  const misses = tries.filter(Boolean).length; // as long as this step is open, every stop so far has missed
+  byId("tune-text").textContent = (did.hold && stop < SOFT
+    ? "That was over too soon. Hold on a little longer, until it hits like a brick."
+    : "Too long looks stuck. Let go a little sooner, until it hits like a brick.") +
+    (misses > 1 ? " Or use the slider under the Swing button: drag it to the bricks and press Watch it again." : "");
+  // Never hidden, only empty: a screen reader has to know this line before the first result appears in it.
+  const status = byId("status");
+  if (status.textContent !== said) status.textContent = said;
+  status.classList.toggle("result", said !== "");
+  status.classList.toggle("plain", !heavy(stop) || demo !== "");
+  // While the next hit is on its way, the line about the last one is out of sight. It keeps its place: nothing jumps.
+  // Only see-through and not hidden, or a screen reader could lose track of it.
+  const under = !["ready", "landed"].includes(phase);
+  status.classList.toggle("past", !demo && under);
+
+  byId("time").value = Math.min(chosen, LINE);
+  byId("time").setAttribute("aria-valuetext", seconds(chosen) + like(chosen));
+  // Nobody knows the time yet while the finger decides it.
+  byId("time-text").textContent = under && wait === null && !moved ? "" : seconds(chosen);
+  byId("shelf").innerHTML = shelf();
+
+  byId("reveal").hidden = !brick;
+  byId("extra").hidden = !brick;
+  byId("whose").textContent = heavy(stop) ? "It did not hit harder." : "Your heavy hit was not harder.";
+  byId("brick-time").textContent = seconds(brick);
+  bars();
+  byId("shiver").checked = shiver;
+  byId("shiver-note").textContent = `Many games do this. ${calm.matches
+    ? "Your device asks for less motion, so it does not show here."
+    : shiver ? "Press Play both to see it." : "Tick the box, then press Play both to see it."}`;
+}
+
+// Both bars use one scale, on which the longest brick just fits. So equal times always have equal lengths.
+function bars() {
+  const scale = (time) => `${(time / (SWING + HEAVY + FLIGHT)) * 100}%`;
+  const part = (kind, time, text) => {
+    const node = element("span", `part ${kind}`, text);
+    node.style.width = scale(time);
+    return node;
+  };
+  byId("bare").replaceChildren(part("swinging", SWING, "swing"), part("flying", FLIGHT, "flight"));
+  byId("yours").replaceChildren(
+    part("swinging", SWING, "swing"), part("still", brick), part("flying", FLIGHT, "flight"));
+  byId("flag").style.marginLeft = scale(SWING);
+  byId("flag").textContent = `still for ${seconds(brick)}`;
+  byId("bars").setAttribute("aria-label", "Two bars. The swing is as long in both, and so is the flight. " +
+    `Your heavy hit has one new part in between: ${seconds(brick)} of standing still.`);
+}
+
+/* ---------- One hit, from the press to the last feather ---------- */
+// Says what happened. What to try next stands in the open step, so it is added here only once all steps are done.
+// The steps speak of pressing. So whoever set the time on the line gets a hint of their own here, even while a step is open.
+function verdict({ time, byHand, forced }) {
+  const next = (finger, slider) => {
+    if (!byHand) return ` ${slider}`;
+    return did.tune ? ` ${finger}` : "";
+  };
+  if (forced) return `We let go after ${PATIENCE} seconds. That is far too long for a game.`;
+  if (!time && did.hold) return "Poof. No stop, no weight.";
+  if (!time) return `Poof. The hit was over before you could see it.${byHand ? "" : " Now set a longer time."}`;
+  if (time < SOFT) {
+    return `A soft bump: ${seconds(time)}.${next("Hold on a tiny bit longer.", "Make it a tiny bit longer.")}`;
+  }
+  if (time <= HEAVY) return `Oof! Like a brick. The picture stood still for ${seconds(time)}.`;
+  if (time <= STUCK) {
+    const hint = byHand || did.tune ? "" : " Now try a shorter time.";
+    return `Huge. ${seconds(time)} is a lot. Save it for the last, biggest hit.${hint}`;
+  }
+  return `${seconds(time)}. Now it looks stuck.${next("Let go a little sooner.", "Try a shorter time.")}`;
+}
+
+// Remembers a try, and says what happened.
+function count() {
+  const { time } = hit;
+  said = verdict(hit);
+  stop = time;
+  if (!moved) chosen = time;
+  if (tries.at(-1) !== time) tries = [...tries, time].slice(-KEPT);
+  did.tap = true;
+  did.hold ||= time > 0;
+  did.tune ||= heavy(time);
+  if (heavy(time)) brick = time;
+}
+
+function go(next, from = performance.now()) {
+  phase = next;
+  began = from;
+}
+
+// time: how long the picture will stand still. null: as long as the button is down.
+function start(time, part = "") {
+  if (hit && !demo) count(); // a try that this one cuts short still counts
+  hit = null;
+  moved = false;
+  demo = part;
+  if (part) said = part === "first" ? "First with no stop." : `Now with a stop of ${seconds(brick)}.`;
+  wait = time;
+  run += moment().reduce((sum, moved) => sum + moved, 0);
+  go(time === null ? "swing" : "lead");
+  if (!ticking) requestAnimationFrame(tick);
+  ticking = true;
+  draw();
+  paint();
+}
+
+function fly(time, from) {
+  hit = { time: Math.round(time * 100) / 100, byHand: wait === null, forced: wait === null && time >= PATIENCE };
+  shook = shiver && !calm.matches;
+  go("flight", from);
+  paint();
+}
+
+function land() {
+  go("landed");
+  if (!demo) count();
+  if (demo === "second") said = `No stop, then ${seconds(brick)}${shook ? " and a shiver" : ""}. Nothing else changed.`;
+  hit = null;
+  paint();
+}
+
+function tick() {
+  const time = spent();
+  if (phase === "lead" && time >= (demo === "second" ? READING : LEAD)) go("swing");
+  else if (phase === "swing" && time >= SWING) {
+    if (wait === null ? held : wait) {
+      go("still");
+      paint();
+    } else fly(0, began + SWING * 1000);
+  } else if (phase === "still" && time >= (wait ?? PATIENCE)) fly(wait ?? time);
+  else if (phase === "flight" && (calm.matches || time >= FLIGHT)) land();
+  else if (phase === "landed" && demo === "first" && time >= PAUSE) start(brick, "second");
+  draw();
+  ticking = !["ready", "landed"].includes(phase) || demo === "first";
+  if (ticking) requestAnimationFrame(tick);
+}
+
+function press() {
+  // The second press of a double click on Watch it again can end up here, because the page has moved up to the picture.
+  if (held || (phase === "lead" && demo !== "second" && spent() < 0.5)) return;
+  held = true;
+  if (phase === "swing" && wait === null) paint(); // pressed twice within one swing: it is still that swing
+  else start(null);
+}
+
+function letGo() {
+  if (!held) return;
+  held = false;
+  if (phase === "still" && wait === null) fly(spent());
+  paint();
+}
+
+// Plays a hit with no finger on the button. The picture comes back into view first.
+function play(time, part) {
+  byId("screen").scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
+  start(time, part);
+}
+
+function restart() {
+  phase = "ready";
+  held = false;
+  hit = null;
+  demo = "";
+  run = 0;
+  stop = null;
+  chosen = 0;
+  brick = 0;
+  tries = [];
+  shiver = false;
+  said = "";
+  Object.assign(did, { tap: false, hold: false, tune: false });
+  draw();
+  paint();
+}
+
+const button = byId("swing");
+const isPress = (event) => event.key === " " || event.key === "Enter";
+button.addEventListener("pointerdown", (event) => {
+  if (event.button) return;
+  button.setPointerCapture(event.pointerId);
+  press();
+});
+for (const name of ["pointerup", "pointercancel", "lostpointercapture", "blur"]) button.addEventListener(name, letGo);
+window.addEventListener("blur", letGo);
+button.addEventListener("contextmenu", (event) => event.preventDefault());
+button.addEventListener("keydown", (event) => {
+  if (!isPress(event)) return;
+  event.preventDefault();
+  if (!event.repeat) press();
+});
+button.addEventListener("keyup", (event) => {
+  if (!isPress(event)) return;
+  event.preventDefault();
+  letGo();
+});
+// A click with no press before it comes from a screen reader or voice control. It counts as a tap.
+button.addEventListener("click", (event) => {
+  if (event.detail) return;
+  press();
+  letGo();
+});
+byId("time").addEventListener("input", () => {
+  chosen = Number(byId("time").value);
+  moved = true;
+  paint();
+});
+byId("watch").addEventListener("click", () => {
+  if (hit && !demo) count(); // the hit that still flies is the one to see again, not the one before it
+  hit = null;
+  play(chosen);
+});
+byId("both").addEventListener("click", () => play(0, "first"));
+byId("shiver").addEventListener("change", () => {
+  shiver = byId("shiver").checked;
+  paint();
+});
+byId("reset").addEventListener("click", restart);
+// The second press of a double click counts only where the first one landed. By then the page may have moved, and the line
+// for the time, the box or another button may lie under the pointer.
+let onto = null;
+const control = (event) => event.target.closest("button, input, label, a");
+document.addEventListener("mousedown", (event) => {
+  if (event.detail < 2) onto = control(event);
+  else if (control(event) !== onto) event.preventDefault();
+});
+document.addEventListener("click", (event) => {
+  if (event.detail < 2 || control(event) === onto) return;
+  event.preventDefault();
+  event.stopPropagation();
+}, true);
+calm.addEventListener("change", () => {
+  draw();
+  paint();
+});
+byId("room").innerHTML = room();
+byId("marks").append(...marks());
+restart();
+</script>
+</body>
+</html>

@@ -34,6 +34,8 @@ const NOT_AT_REST = [
   "easing-curve duration",
   "easing-curve slow",
   "input-buffering speed",
+  "hitstop speed",
+  "impact-frame speed",
 ];
 
 function check(ok, message) {
@@ -504,6 +506,71 @@ async function fitsShortWindow({ page, picture }) {
   check(grown > 100, `a tall window makes the picture only ${grown}px taller than a short one`);
 }
 
+// The drawing is a web page of its own in a frame. It has to look, scroll and hand on the keys like a part of this one.
+async function checkDrawing(page) {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const tab = page.getByRole("tab", { name: "Illustration" });
+  await tab.click();
+  const box = page.getByTitle("Illustration");
+  await box.waitFor();
+  const look = () =>
+    box.evaluate((frame) => {
+      const { documentElement: root, body } = frame.contentDocument;
+      return {
+        paper: getComputedStyle(body).backgroundColor,
+        words: body.innerText,
+        wide: root.scrollWidth - root.clientWidth,
+        short: Math.round(body.getBoundingClientRect().height) - frame.clientHeight,
+      };
+    });
+  const whole = async (when) => {
+    await until(async () => {
+      const { short, words } = await look();
+      return Math.abs(short) < 2 && words.length > 100;
+    }, `${when} the frame is not as tall as its drawing`);
+    const { wide, words } = await look();
+    check(wide <= 0, `${when} the drawing is ${wide}px too wide`);
+    const junk = words.match(/\bNaN\b|\bundefined\b|\[object \w+\]/);
+    check(!junk, `${when} the drawing says ${junk}`);
+  };
+  await whole("on a desktop");
+
+  const theme = page.getByRole("button", { name: /^Switch to/ });
+  const { paper } = await look();
+  for (const same of [false, true]) {
+    await theme.click();
+    await until(async () => ((await look()).paper === paper) === same, "the drawing does not follow the theme");
+  }
+
+  const top = () => page.evaluate(() => window.scroller().scrollTop);
+  const home = () => page.evaluate(() => window.scroller().scrollTo(0, 0));
+  await box.hover({ position: { x: 20, y: 20 } });
+  await page.mouse.wheel(0, 120);
+  await until(async () => (await top()) > 0, "the wheel over the drawing does not scroll the page");
+  await home();
+
+  const inside = () => box.evaluate((frame) => frame === document.activeElement);
+  await tab.focus();
+  for (const [key, way] of [["Tab", "in"], ["Shift+Tab", "back out"]]) {
+    let stops = 0;
+    while ((await inside()) !== (key === "Tab") && stops++ < 6) await page.keyboard.press(key);
+    check((await inside()) === (key === "Tab"), `${key} does not lead ${way} of the drawing`);
+  }
+  await page.keyboard.press("Tab");
+  let stops = 0;
+  while ((await inside()) && stops++ < 80) await page.keyboard.press("Tab");
+  check(!(await inside()), "Tab never leaves the drawing");
+
+  await page.emulateMedia({ media: "print" });
+  const said = await page.getByText("This drawing moves, so it only shows on a screen.").isVisible();
+  check(said && !(await box.isVisible()), "on paper the drawing is there, cut off and in the colors of the screen");
+  await page.emulateMedia({ media: null });
+
+  await page.setViewportSize(PHONE);
+  await whole("on a phone");
+  await page.setViewportSize(DESKTOP);
+}
+
 const BY_HAND = {
   async wireframe({ stage, rewrites }) {
     await rewrites(() => stage.getByTestId("wireframe-chart").click());
@@ -685,6 +752,145 @@ const BY_HAND = {
     await presses(() => stage.getByRole("application").press("w"), "the W key");
   },
 
+  async hitstop({ stage, panel }) {
+    const demo = stage.getByTestId("hitstop-demo");
+    const hits = async () => Number(await demo.getAttribute("data-hits"));
+    // One call swings the mallet and follows it: how long it stands still once it has landed,
+    // and whether the petals in the air drift on in the meantime.
+    const heavyHit = () =>
+      stage.getByRole("button", { name: "Heavy hit" }).evaluate((button) => {
+        const demo = button.closest("[data-testid=hitstop-demo]");
+        const at = (part) => demo.querySelector(`[data-testid=hitstop-${part}]`).getAttribute("transform");
+        const before = demo.dataset.hits;
+        button.click();
+        return new Promise((resolve, reject) => {
+          const end = performance.now() + 6000;
+          let landed = null;
+          let drifts = false;
+          requestAnimationFrame(function look(now) {
+            if (now > end) return reject(new Error("the heavy hit never lands"));
+            if (demo.dataset.hits !== before) {
+              landed ??= { now, mallet: at("mallet"), petal: at("petal") };
+              if (at("mallet") !== landed.mallet) return resolve({ still: now - landed.now, drifts });
+              drifts ||= at("petal") !== landed.petal;
+            }
+            requestAnimationFrame(look);
+          });
+        });
+      });
+    const over = () => stage.locator(".hitstop-now").waitFor({ state: "detached" });
+
+    await stage.getByRole("button", { name: "Light hit" }).click();
+    await until(async () => (await hits()) === 1, "a click does not land a hit");
+    await over();
+    check((await hits()) === 1, `one click lands ${await hits()} hits`);
+
+    const { still, drifts } = await heavyHit();
+    check(drifts, "the petals stop in the air together with the mallet");
+    await over();
+    await panel.getByRole("radio", { name: "Whole picture" }).click();
+    check(!(await heavyHit()).drifts, "with the whole picture stopped, the petals drift on");
+    await over();
+    await panel.getByRole("radio", { name: "None" }).click();
+    const none = await heavyHit();
+    const longer = Math.round(still - none.still);
+    check(longer > 80, `a stop of 160 ms holds the mallet only ${longer} ms longer than none`);
+  },
+
+  async "information-scent"({ page, stage, rewrites }) {
+    const site = stage.getByTestId("scent-site");
+    const link = (name, exact = false) => site.getByRole("button", { name, exact });
+    const height = async () => Math.round((await site.boundingBox()).height);
+    // Here the lines under the links wrap.
+    await page.setViewportSize(LAPTOP);
+    const tall = await height();
+    await link("Orders and delivery").press("Enter");
+    // The link that was pressed is gone together with its list.
+    const focused = await page.evaluate(() => document.activeElement.textContent);
+    check(focused === "Orders and delivery", `after a link the focus is on "${focused.slice(0, 40)}"`);
+    await link("Back", true).click();
+    await link("Returns and refunds").click();
+    await checkText(page, "one page into the help center");
+    await link("Send a pair back").click();
+    await stage.getByText("Found with 4 clicks. 2 would do.").waitFor();
+    check((await height()) === tall, `the help page is ${tall}px tall at first and ${await height()}px at the end`);
+    await rewrites(() => link("Now with vague names").click());
+    await link("Solutions").waitFor();
+    await stage.getByTestId("scent-clicks").getByText("4 clicks").waitFor();
+  },
+
+  async "graceful-degradation"({ page, stage, panel, redraws }) {
+    const part = (name) => stage.getByTestId(`degradation-${name}`);
+    await part("booking").getByRole("button", { name: "Copy the number" }).press("Enter");
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    check(copied === "01 555 0143", `it copied "${copied}"`);
+
+    await panel.getByRole("radio", { name: "All is well" }).click();
+    const guests = part("booking").getByRole("combobox");
+    await guests.press("Enter");
+    await page.getByRole("option", { name: "4 guests" }).click();
+    await part("booking").getByRole("radio", { name: "20:00" }).click();
+    await part("booking").getByRole("button", { name: "Book a table" }).click();
+    await part("booking").getByText("Booked: 4 guests at 20:00").waitFor();
+    const closer = part("map").getByRole("button", { name: "Zoom in" });
+    await closer.focus();
+    for (const key of ["Enter", "Space"]) await redraws(() => page.keyboard.press(key));
+    const stays = await closer.evaluate((node) => node === document.activeElement);
+    check(stays, "as near as the map goes, Zoom in loses the focus");
+
+    // Whatever breaks, the page has to keep its place, or everything below it would jump.
+    const below = async () => {
+      const site = await stage.getByRole("article").boundingBox();
+      const jobs = await stage.getByRole("region", { name: "What a guest can still do" }).boundingBox();
+      return jobs.y - site.y;
+    };
+    for (const size of [LAPTOP, DESKTOP]) {
+      await page.setViewportSize(size);
+      const from = await below();
+      for (const name of ["Everything is down", "No plan", "One bad day", "All is well"]) {
+        await panel.getByRole("radio", { name }).click();
+        const moved = Math.round((await below()) - from);
+        const where = `${size.width}px wide, with "${name}"`;
+        check(Math.abs(moved) <= 24, `${where}, everything below the page moves by ${moved}px`);
+        await checkText(page, where);
+      }
+    }
+    await closesOutOfSight(page, guests, "the list of guests");
+  },
+
+  async "perceived-latency"({ page, stage, panel }) {
+    const side = (name) => stage.getByTestId(`latency-${name}`);
+    await page.setViewportSize(LAPTOP);
+    await panel.getByRole("radio", { name: "Keeps talking" }).click();
+    // Both sides show the same search, so one call starts it and follows both to the end.
+    const search = stage.evaluate((node) => {
+      const [yours, silent] = ["yours", "silent"].map((name) => node.querySelector(`[data-testid=latency-${name}]`));
+      const flights = (card) => card.querySelectorAll("li button").length;
+      const chart = () => Math.round(node.querySelector("figure").getBoundingClientRect().top);
+      const from = chart();
+      const seen = { jumps: 0 };
+      yours.querySelector("button").click();
+      return new Promise((resolve) => {
+        requestAnimationFrame(function look(now) {
+          if (flights(yours) > 0) seen.first ??= now;
+          if (flights(yours) === 4) seen.yours ??= now;
+          if (flights(silent) > 0) seen.silent ??= now;
+          seen.jumps = Math.max(seen.jumps, Math.abs(chart() - from));
+          if (seen.yours && seen.silent) resolve(seen);
+          else requestAnimationFrame(look);
+        });
+      });
+    });
+    await side("yours").getByRole("button", { name: "Searching…" }).waitFor();
+    await side("yours").getByRole("button", { name: "Pick Northline, €142" }).click();
+    await stage.getByText(/^You picked Northline\. The silent side stayed empty for another \d\.\d s\.$/).waitFor();
+    const { first, yours, silent, jumps } = await search;
+    check(yours === silent, `the two sides end ${Math.round(Math.abs(yours - silent))} ms apart`);
+    check(silent - first > 3000, `the first flight comes only ${Math.round(silent - first)} ms before the silent side's`);
+    check(jumps === 0, `the search moves what is below it by ${jumps}px`);
+    await checkText(page, "with every flight there");
+  },
+
   async "spatial-flow"({ page, stage, panel }) {
     // The entrance can be over before a picture is taken, so follow it from inside the page.
     const furthest = stage.getByTestId("spatial-layer-Detail").evaluate(
@@ -750,6 +956,58 @@ const BY_HAND = {
     const [far, near] = [farAfter.x - farBefore.x, nearAfter.x - nearBefore.x];
     check(far > 0 && near > far * 2, `dragging moved the near layer ${near}px and the far one ${far}px`);
     await redraws(() => picture.press("ArrowRight"));
+  },
+
+  async "impact-frame"(visit) {
+    const { page, stage } = visit;
+    const lot = stage.getByTestId("impact-lot");
+    for (let press = 0; press < 5; press++) await lot.getByRole("button", { name: "Take a bid" }).click();
+    await stage.getByText("New bid: €520.").waitFor();
+
+    // Sells again each time the stamp has just landed. Tells the most flashes within one second.
+    const flashes = async () => {
+      const starts = await lot.evaluate((node) => {
+        const card = node.firstElementChild;
+        const sell = [...node.querySelectorAll("button")].at(-1);
+        return new Promise((resolve) => {
+          const end = performance.now() + 2000;
+          const starts = [];
+          let [pressed, was] = [0, false];
+          requestAnimationFrame(function look(now) {
+            if (now - pressed > 230) {
+              pressed = now;
+              sell.click();
+            }
+            const is = card.dataset.look !== undefined;
+            if (is && !was) starts.push(now);
+            was = is;
+            if (now < end) requestAnimationFrame(look);
+            else resolve(starts);
+          });
+        });
+      });
+      const within = (from) => starts.filter((at) => at >= from && at < from + 1000).length;
+      return Math.max(0, ...starts.map(within));
+    };
+    const count = await flashes();
+    check(count >= 1, "the stamp lands without a flash");
+    check(count <= 3, `the card flashes ${count} times in a second, and more than three can start a seizure`);
+
+    const held = stage.getByRole("button", { name: "Frame 3, impact" });
+    await held.focus();
+    for (let press = 0; press < 6; press++) await page.keyboard.down("Enter");
+    await page.keyboard.up("Enter");
+    check((await held.getAttribute("aria-pressed")) === "true", "a key held down presses again and again");
+    const colored = (r, g, b) => Math.max(r, g, b) - Math.min(r, g, b) > 24;
+    const [color] = await shares(page, lot, [colored]);
+    check(color < 0.01, `${Math.round(color * 100)}% of the black and white frame has a color`);
+    await held.press("Enter");
+    check((await held.getAttribute("aria-pressed")) === "false", "Enter does not let the frame go");
+
+    const calm = await open(page, "impact-frame", "reduce");
+    const quiet = await flashes();
+    check(quiet === 0, `with less motion asked for, the card still flashes ${quiet} times`);
+    await calm.stage.getByText(/^Sold for €420/).waitFor();
   },
 
   async shader(visit) {
@@ -1098,7 +1356,9 @@ async function workTerm(id, page) {
   await page.setViewportSize(PHONE);
   await checkLayout(page, "on a phone");
   await checkSources(page, "on a phone");
-  return `${controls} controls`;
+  const drawn = (await page.getByRole("tab", { name: "Illustration" }).count()) > 0;
+  if (drawn) await checkDrawing(page);
+  return `${controls} controls${drawn ? ", drawing" : ""}`;
 }
 
 async function workShell(_, page) {

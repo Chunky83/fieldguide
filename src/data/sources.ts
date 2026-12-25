@@ -257,6 +257,96 @@ export const sources: Record<SpecimenId, Source[]> = {
       note: "Defines the pattern, how to split the options, and how it differs from staged disclosure, which goes in steps.",
     },
   ],
+  hitstop: [
+    {
+      title: "Thinking About Hitstop",
+      by: "Masahiro Sakurai, Source Gaming",
+      year: 2015,
+      href: "https://sourcegaming.info/2015/11/11/thoughts-on-hitstop-sakurais-famitsu-column-vol-490-1/",
+      note: "How the maker of Super Smash Bros. uses the stop, and why he keeps it short, translated by fans.",
+    },
+    {
+      title: "Hitlag",
+      by: "SmashWiki",
+      href: "https://www.ssbwiki.com/Hitlag",
+      note: "What Super Smash Bros. players call the stop, a moving example, and its length in frames (60 make a second).",
+    },
+    {
+      title:
+        "Quantifying Hit Feedback Preferences in 2D Action Games: A User-Adjustment Study of Visual and Temporal Parameters",
+      by: "Shoki Seki and Tomokazu Ishikawa",
+      year: 2026,
+      href: "https://dl.acm.org/doi/10.1145/3772363.3798911",
+      note: "A study in which 16 people set the length of the stop themselves, and 116 others tried the result.",
+    },
+  ],
+  "information-scent": [
+    {
+      title: "Information Scent: How Users Decide Where to Go Next",
+      by: "Raluca Budiu, Nielsen Norman Group",
+      year: 2020,
+      href: "https://www.nngroup.com/articles/information-scent/",
+      note: "What makes people pick one link over another, with real websites, and why clickbait backfires.",
+    },
+    {
+      title: "First 2 Words: A Signal for the Scanning Eye",
+      by: "Jakob Nielsen, Nielsen Norman Group",
+      year: 2009,
+      href: "https://www.nngroup.com/articles/first-2-words-a-signal-for-scanning/",
+      note: "A test with 80 people: which links still make sense when you see only their first 11 characters.",
+    },
+    {
+      title: "Investigating the Effect of Hyperlink Information Scent on Users' Interaction with a Web Site",
+      by: "Nikolaos Tselios, Christos Katsanos and Nikolaos Avouris",
+      href: "https://dl.ifip.org/db/conf/interact/interact2009-2/TseliosKA09.pdf",
+      note: "A four-page paper: 19 people pick links from eight menus, and weak hints cost them time and wrong clicks.",
+    },
+  ],
+  "graceful-degradation": [
+    {
+      title: "The Importance Of Graceful Degradation In Accessible Interface Design",
+      by: "Eleanor Hecks, Smashing Magazine",
+      year: 2024,
+      href: "https://www.smashingmagazine.com/2024/12/importance-graceful-degradation-accessible-interface-design/",
+      note: "Why a broken escalator is still useful as stairs, and how a website can keep going in the same way.",
+    },
+    {
+      title: "Avoiding fallback in distributed systems",
+      by: "Jacob Gabrielson, AWS Builder Center",
+      year: 2019,
+      href: "https://builder.aws.com/content/3EuS9Sakq7L3VLQIF3qzfMfke1Y/avoiding-fallback-in-distributed-systems",
+      note: "One of Amazon's engineers tells how a plan B stopped the whole shop around 2001, and what they learned.",
+    },
+    {
+      title: "How many people are missing out on JavaScript enhancement?",
+      by: "Pete Herlihy, Government Digital Service",
+      year: 2013,
+      href: "https://gds.blog.gov.uk/2013/10/21/how-many-people-are-missing-out-on-javascript-enhancement/",
+      note: "How the UK government counted visits where a page's extra features never ran, and what may have caused it.",
+    },
+  ],
+  "perceived-latency": [
+    {
+      title: "Response Times: The 3 Important Limits",
+      by: "Jakob Nielsen, Nielsen Norman Group",
+      year: 1993,
+      href: "https://www.nngroup.com/articles/response-times-3-important-limits/",
+      note: "The three waits worth knowing, 0.1, 1 and 10 seconds, and what people feel at each one.",
+    },
+    {
+      title: "Perceived performance",
+      by: "MDN contributors",
+      href: "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Performance/Perceived_performance",
+      note: "How fast a page seems, and ways to make it feel faster, written for people who build websites.",
+    },
+    {
+      title: "Wait for It — Faster Isn’t Always Better When Online Content Is Loading",
+      by: "Sachin Waikar, Stanford Graduate School of Business",
+      year: 2025,
+      href: "https://www.gsb.stanford.edu/insights/wait-it-faster-isnt-always-better-when-online-content-loading",
+      note: "Studies of waiting signs that move: a wait felt shortest when they moved neither too slowly nor too fast.",
+    },
+  ],
   shader: [
     {
       title: "GLSL shaders",
@@ -726,6 +816,26 @@ export const sources: Record<SpecimenId, Source[]> = {
       by: "Wikipedia",
       href: "https://en.wikipedia.org/wiki/Parallax_scrolling",
       note: "An overview of the technique, from cartoon films with layered drawings to early 1980s video games.",
+    },
+  ],
+  "impact-frame": [
+    {
+      title: "Impact Frames",
+      by: "Sakuga Blog",
+      href: "https://blog.sakugabooru.com/glossary/impact-frames/",
+      note: "A two-sentence entry from a blog on Japanese animation: what impact frames look like and what they add.",
+    },
+    {
+      title: "Impact Frame / Manga Flash",
+      by: "VibeGame",
+      href: "https://vibe-game.org/en/feel/impact-frame-bw/",
+      note: "For game makers: the same hit with and without an impact frame, side by side, and why to use it rarely.",
+    },
+    {
+      title: "Understanding Success Criterion 2.3.1: Three Flashes or Below Threshold",
+      by: "Accessibility Guidelines Working Group, W3C",
+      href: "https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold",
+      note: "Who can get a seizure from flashing, and why a web page should flash at most three times in a second.",
     },
   ],
 };

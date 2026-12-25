@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perceived Latency, a drawing</title>
+<style>
+/* The app's colors and type. Layout: two things to open side by side, one question under them, then the reveal. */
+:root {
+  color-scheme: light;
+  --canvas: #ffffff; --surface: #ffffff; --subtle: #f9fafb; --well: #eceef1; --pill: #ffffff;
+  --text: #111827; --secondary: #555d6b; --border: #e5e7eb; --border-strong: #d4d4d8; --edge: #868d9a;
+  --accent: #2563eb; --fill: #2563eb; --live: #1d4ed8; --live-bg: #e8f1fb;
+  --sans: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --canvas: #0b0c0f; --surface: #12141a; --subtle: #16181f; --well: #22242b; --pill: #2c2f38;
+    --text: #f4f4f5; --secondary: #a1a1aa; --border: #24262d; --border-strong: #363942; --edge: #676b76;
+    --accent: #60a5fa; --live: #93c5fd; --live-bg: #1b2a45;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0b0c0f; --surface: #12141a; --subtle: #16181f; --well: #22242b; --pill: #2c2f38;
+  --text: #f4f4f5; --secondary: #a1a1aa; --border: #24262d; --border-strong: #363942; --edge: #676b76;
+  --accent: #60a5fa; --live: #93c5fd; --live-bg: #1b2a45;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+::selection { background: var(--live-bg); color: var(--live); }
+body { margin: 0; background: var(--subtle); color: var(--text); font: 14px/1.5 var(--sans); }
+h1, h2, h3, p, ul { margin: 0; }
+h2, h3 { font-size: 13px; font-weight: 600; }
+.note { color: var(--secondary); font-size: 13px; }
+.button { font: 500 13px/1 var(--sans); color: var(--text); background: var(--surface); border: 1px solid var(--edge); border-radius: 8px; padding: 9px 12px; cursor: pointer; }
+.button:hover:not(:disabled, [aria-disabled="true"]) { border-color: var(--accent); }
+.button:disabled, .button[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+.button.primary { background: var(--fill); border-color: var(--fill); color: #ffffff; }
+.button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main, .stage { display: flex; flex-direction: column; gap: 16px; }
+main { padding: 16px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.bar h2 { font-size: 15px; }
+.bar #reset { margin-left: auto; }
+
+.pair { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) { .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.side { display: flex; flex-direction: column; gap: 8px; }
+#open-A { scroll-margin-top: 110px; } /* when the page follows to a new round, the round and the task show too */
+.side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.open { min-width: 104px; }
+.open.pressed { background: var(--well); transform: translateY(1px); }
+.time { font-variant-numeric: tabular-nums; }
+.screen { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); }
+.closed { position: absolute; inset: 0; display: grid; place-items: center; color: var(--secondary); }
+.screen:not(.quiet) .closed { display: none; }
+.piece { visibility: hidden; }
+.piece.got { visibility: visible; }
+.pic { position: relative; height: 120px; border-radius: 8px; overflow: hidden; display: grid; place-items: center; }
+.ttl { font-weight: 600; font-size: 15px; }
+.txt { color: var(--secondary); font-size: 13px; }
+.screen[data-sign="skeleton"] .piece:not(.got) { visibility: visible; color: transparent; background: var(--well); border-radius: 6px; user-select: none; animation: pulse 0.9s ease-in-out infinite alternate; }
+.screen[data-sign="skeleton"] .ttl:not(.got) { width: 60%; }
+.wait { display: none; align-items: center; gap: 8px; color: var(--secondary); font-size: 13px; }
+.screen[data-sign="spinner"] .pic:not(.got) .wait { display: flex; visibility: visible; }
+.spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border-strong); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
+.pic.got { background: radial-gradient(circle at 68% 58%, #ffe7a6 0 18px, transparent 19px), linear-gradient(#2a3f6e, #d9805c 62%, #f3c58a); }
+.pic.got::before, .pic.got::after { content: ""; position: absolute; inset: 0; }
+.pic.got::before { background: #33395a; clip-path: polygon(0 100%, 0 66%, 20% 44%, 38% 68%, 57% 40%, 80% 74%, 100% 56%, 100% 100%); }
+.pic.got::after { background: #1c2138; clip-path: polygon(0 100%, 0 88%, 28% 72%, 52% 90%, 74% 76%, 100% 92%, 100% 100%); }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { to { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .spin, .screen[data-sign="skeleton"] .piece:not(.got) { animation: none; } }
+
+.ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.choices, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pick { min-width: 56px; }
+.reveal { display: flex; flex-direction: column; gap: 14px; border-top: 1px solid var(--border-strong); padding-top: 16px; }
+.verdict { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
+.verdict:focus { outline: none; } /* the page puts the keyboard here, but there is nothing to press */
+.verdict + p { margin-top: 4px; max-width: 70ch; }
+.strips { display: flex; flex-direction: column; gap: 10px; }
+.strip { display: grid; grid-template-columns: 14px minmax(0, 1fr) 76px; gap: 2px 10px; align-items: center; }
+.strip p { grid-column: 2 / -1; }
+.strip .note { font-variant-numeric: tabular-nums; }
+.run { display: flex; gap: 2px; height: 14px; }
+.seg { border-radius: 3px; border: 1px solid var(--accent); }
+.seg.blank { background: var(--well); border-color: var(--edge); border-style: dashed; }
+.seg.sign { background: var(--live-bg); }
+.seg.part { background: var(--accent); }
+.legend { list-style: none; padding: 0; margin-right: auto; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend .seg { width: 22px; height: 12px; }
+.lesson { max-width: 76ch; }
+.actions .primary { margin-left: auto; }
+.clock { font-variant-numeric: tabular-nums; color: var(--secondary); }
+
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar">
+    <h2 id="try">Which one is faster?</h2>
+    <p class="note" id="round"></p>
+    <button type="button" class="button" id="reset">Start over</button>
+  </div>
+
+  <div class="stage" id="game">
+    <p id="task">Here is the same page twice. Open A, then open B. Feel how long each one takes.</p>
+    <div class="pair" id="pair"></div>
+
+    <div class="ask" id="ask">
+      <p><strong>Which one was faster?</strong> <span class="note" id="hint">Open both to answer.</span></p>
+      <div class="choices">
+        <button type="button" class="button pick" data-pick="A" aria-label="A was faster">A</button>
+        <button type="button" class="button pick" data-pick="B" aria-label="B was faster">B</button>
+        <button type="button" class="button pick" data-pick="same">The same</button>
+      </div>
+    </div>
+
+    <div class="reveal" id="reveal" hidden>
+      <div>
+        <p class="verdict" id="verdict" tabindex="-1"></p>
+        <p id="why"></p>
+      </div>
+      <div class="strips" id="strips"></div>
+      <div class="actions">
+        <ul class="legend note">
+          <li><span class="seg blank"></span>nothing new on screen</li>
+          <li><span class="seg sign"></span>a waiting sign</li>
+          <li><span class="seg part"></span>real content</li>
+        </ul>
+        <span class="clock" id="clock"></span>
+        <button type="button" class="button" id="race">Watch both at once</button>
+      </div>
+      <div>
+        <h3 id="trick"></h3>
+        <p class="lesson" id="say"></p>
+      </div>
+      <div class="actions"><button type="button" class="button primary" id="next">Next round</button></div>
+    </div>
+  </div>
+
+  <div class="stage" id="final" hidden>
+    <p class="verdict" id="score" tabindex="-1"></p>
+    <p class="lesson" id="whole"></p>
+    <div class="actions"><button type="button" class="button primary" id="again">Play again</button></div>
+  </div>
+</main>
+
+<template id="side">
+  <section class="side">
+    <div class="side-head">
+      <button type="button" class="button open"></button>
+      <span class="time note"></span>
+    </div>
+    <div class="screen quiet" data-sign="none">
+      <p class="closed">Closed</p>
+      <div class="piece pic"><span class="wait"><span class="spin"></span>Loading</span></div>
+      <p class="piece ttl">Sunrise over the ridge</p>
+      <p class="piece txt">Taken at 6:12 from the east trail. The fog was gone ten minutes later.</p>
+    </div>
+  </section>
+</template>
+
+<script>
+// One side of every round is plain and the other is dressed up. Which side gets which is random.
+const ROUNDS = [
+  {
+    trick: "This trick is called immediate feedback",
+    plain: { ms: 1500, sign: "none", pieces: false },
+    dressed: { ms: 1500, sign: "skeleton", pieces: false },
+    say: "Answer every click within 0.1 seconds: press the button in. If the wait lasts longer than a second, show a skeleton of what is coming.",
+    why: (dressed, plain) =>
+      `${dressed} answered your click at once: the button pressed in, and gray shapes showed where the page would go. Those shapes are called a skeleton. ${plain} showed nothing until it was done.`,
+  },
+  {
+    trick: "This trick is called progressive loading",
+    plain: { ms: 2000, sign: "spinner", pieces: false },
+    dressed: { ms: 2000, sign: "spinner", pieces: true },
+    say: "Show each part as soon as it arrives: the title first, then the text, then the picture. Never hold everything back for the slowest part.",
+    why: (dressed, plain) =>
+      `${dressed} showed the title and the text as they arrived. ${plain} held everything back until the picture was ready.`,
+  },
+  {
+    trick: "But remember: a nicer wait is not a shorter one",
+    plain: { ms: 1200, sign: "none", pieces: false },
+    dressed: { ms: 1600, sign: "skeleton", pieces: true },
+    say: "Measure the real wait as well as how it feels. A skeleton can hide a slow page.",
+    why: (dressed, plain) =>
+      `${dressed} answered at once and filled in piece by piece, and still took longer. ${plain} showed nothing, and was done sooner.`,
+  },
+];
+
+const SIDES = ["A", "B"];
+const byId = (id) => document.getElementById(id);
+const other = (side) => (side === "A" ? "B" : "A");
+const seconds = (ms) => `${(ms / 1000).toFixed(1)} seconds`;
+const state = { A: { timers: [] }, B: { timers: [] } };
+const ui = {};
+let round = 0;
+let score = 0;
+let plainSide = "A";
+let racing = false;
+let raceId = 0;
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+const planOf = (side) => ROUNDS[round][side === plainSide ? "plain" : "dressed"];
+
+function steps(plan) {
+  const list = plan.sign === "none" ? [] : [{ at: 0, show: plan.sign }];
+  if (plan.pieces) list.push({ at: plan.ms * 0.3, show: "ttl" }, { at: plan.ms * 0.6, show: "txt" });
+  return [...list, { at: plan.ms, show: "done" }];
+}
+
+function show(side, what, took) {
+  const { screen, button } = ui[side];
+  screen.classList.remove("quiet");
+  if (what === "skeleton" || what === "spinner") {
+    screen.dataset.sign = what;
+    button.classList.add("pressed");
+    button.textContent = "Opening…";
+    return;
+  }
+  for (const piece of screen.querySelectorAll(what === "done" ? ".piece" : `.${what}`)) {
+    piece.classList.add("got");
+    piece.removeAttribute("aria-hidden");
+  }
+  if (what === "done") finish(side, took);
+}
+
+function open(side) {
+  const began = performance.now();
+  state[side].running = true;
+  for (const step of steps(planOf(side))) {
+    if (step.at === 0) show(side, step.show);
+    else state[side].timers.push(setTimeout(() => show(side, step.show, performance.now() - began), step.at));
+  }
+}
+
+function finish(side, took) {
+  Object.assign(state[side], { running: false, open: true, tried: true, took, since: performance.now() });
+  ui[side].button.classList.remove("pressed");
+  ui[side].button.textContent = `Close ${side}`;
+  if (racing) ui[side].time.textContent = `Done at ${seconds(took)}`;
+  refresh();
+}
+
+function clear(side) {
+  state[side].timers.forEach(clearTimeout);
+  Object.assign(state[side], { timers: [], running: false, open: false });
+  const { screen, button, time } = ui[side];
+  screen.classList.add("quiet");
+  screen.dataset.sign = "none";
+  for (const piece of screen.querySelectorAll(".piece")) {
+    piece.classList.remove("got");
+    piece.setAttribute("aria-hidden", "true");
+  }
+  button.classList.remove("pressed");
+  button.textContent = `Open ${side}`;
+  time.textContent = "";
+}
+
+function press(side) {
+  const { running, open: isOpen, since } = state[side];
+  // While nothing seems to happen, people press again. That press must not close what has only just opened.
+  if (running || (isOpen && performance.now() - since < 800)) return;
+  if (isOpen) clear(side);
+  else open(side);
+}
+
+function refresh() {
+  const ready = SIDES.every((side) => state[side].tried);
+  for (const button of document.querySelectorAll(".pick")) button.disabled = !ready;
+  byId("hint").hidden = ready;
+}
+
+function segments(plan) {
+  const out = [];
+  let kind = "blank";
+  let from = 0;
+  for (const step of steps(plan)) {
+    if (step.at > from) out.push({ kind, ms: step.at - from });
+    from = step.at;
+    kind = step.show === "skeleton" || step.show === "spinner" ? "sign" : "part";
+  }
+  return out;
+}
+
+function caption(plan) {
+  const at = (share) => seconds(plan.ms * share);
+  // No "A" in front: beside the rows A and B it would read like a name.
+  const first = { none: "Nothing new", spinner: "Loading sign at once", skeleton: "Pressed button and gray shapes at once" }[plan.sign];
+  if (plan.pieces) return `${first}, the title at ${at(0.3)}, the text at ${at(0.6)}, then the picture.`;
+  return plan.sign === "none" ? "Nothing new until everything arrived." : `${first}, then everything together.`;
+}
+
+function strip(side) {
+  const plan = planOf(side);
+  const longest = Math.max(ROUNDS[round].plain.ms, ROUNDS[round].dressed.ms);
+  const run = element("div", "run");
+  run.style.width = `${(plan.ms / longest) * 100}%`;
+  for (const { kind, ms } of segments(plan)) {
+    const part = element("span", `seg ${kind}`);
+    part.style.flex = `${ms} 0 0`;
+    run.append(part);
+  }
+  const scale = element("div");
+  scale.append(run);
+  const row = element("div", "strip");
+  row.append(element("strong", "", side), scale, element("span", "note", seconds(plan.ms)), element("p", "note", caption(plan)));
+  return row;
+}
+
+// When the button that was pressed is gone, the keyboard goes on at what comes next. The page moves only as far as it
+// must to show it, or both pictures would slide out of the window.
+function lead(id) {
+  const active = document.activeElement;
+  if (active !== document.body && active.getClientRects().length) return;
+  byId(id).focus({ preventScroll: true });
+  byId(id).scrollIntoView({ block: "nearest" });
+}
+
+function pick(choice) {
+  const { plain, dressed, trick, say, why } = ROUNDS[round];
+  const dressedSide = other(plainSide);
+  const truth = plain.ms === dressed.ms ? "same" : plain.ms < dressed.ms ? plainSide : dressedSide;
+  if (choice === truth) score += 1;
+
+  byId("verdict").textContent = truth === "same"
+    ? `Same wait. Both took ${seconds(plain.ms)}.`
+    : `${other(truth)} was slower by ${seconds(Math.abs(plain.ms - dressed.ms))}.`;
+  const reaction = choice === truth ? "You got it."
+    : truth === "same" ? `You picked ${choice}. Neither was faster.`
+    : choice === "same" ? `Not the same: ${truth} finished first.`
+    : `You picked ${choice}. It was the slower one.`;
+  byId("why").textContent = `${reaction} ${why(dressedSide, plainSide)}`;
+  byId("strips").replaceChildren(...SIDES.map(strip));
+  byId("trick").textContent = trick;
+  byId("say").textContent = say;
+  byId("ask").hidden = true;
+  byId("task").hidden = true;
+  byId("reveal").hidden = false;
+  lead("verdict");
+}
+
+function race() {
+  if (racing) return;
+  const id = (raceId += 1);
+  for (const side of SIDES) clear(side);
+  racing = true;
+  byId("race").setAttribute("aria-disabled", "true"); // really switched off, it would lose the keyboard's place
+  byId("pair").scrollIntoView({ block: "nearest" }); // in a low window they can be out of sight up there
+  const began = performance.now();
+  for (const side of SIDES) open(side);
+  const tick = () => {
+    if (id !== raceId) return;
+    if (SIDES.some((side) => state[side].running)) {
+      byId("clock").textContent = seconds(performance.now() - began);
+      requestAnimationFrame(tick);
+      return;
+    }
+    racing = false;
+    byId("race").setAttribute("aria-disabled", "false");
+    byId("clock").textContent = seconds(Math.max(state.A.took, state.B.took));
+  };
+  tick();
+}
+
+function setup() {
+  raceId += 1;
+  racing = false;
+  plainSide = Math.random() < 0.5 ? "A" : "B";
+  for (const side of SIDES) {
+    clear(side);
+    state[side].tried = false;
+  }
+  byId("game").hidden = false;
+  byId("final").hidden = true;
+  byId("ask").hidden = false;
+  byId("task").hidden = false;
+  byId("reveal").hidden = true;
+  byId("round").textContent = `Round ${round + 1} of ${ROUNDS.length}`;
+  byId("next").textContent = round === ROUNDS.length - 1 ? "See your score" : "Next round";
+  byId("clock").textContent = "";
+  byId("race").setAttribute("aria-disabled", "false");
+  refresh();
+}
+
+function finale() {
+  raceId += 1;
+  racing = false;
+  for (const side of SIDES) clear(side);
+  byId("game").hidden = true;
+  byId("final").hidden = false;
+  byId("round").textContent = "Done";
+  byId("score").textContent = `You got ${score} of ${ROUNDS.length}.`;
+  byId("whole").textContent = `Make the wait feel short. ${ROUNDS.map((each) => each.say).join(" ")}`;
+}
+
+function restart() {
+  round = 0;
+  score = 0;
+  setup();
+}
+
+for (const side of SIDES) {
+  const node = byId("side").content.firstElementChild.cloneNode(true);
+  node.setAttribute("aria-label", `Side ${side}`);
+  ui[side] = { button: node.querySelector(".open"), screen: node.querySelector(".screen"), time: node.querySelector(".time") };
+  ui[side].button.id = `open-${side}`;
+  ui[side].screen.id = `screen-${side}`;
+  ui[side].button.addEventListener("click", () => press(side));
+  byId("pair").append(node);
+}
+for (const button of document.querySelectorAll(".pick")) button.addEventListener("click", () => pick(button.dataset.pick));
+byId("race").addEventListener("click", race);
+byId("next").addEventListener("click", () => {
+  round += 1;
+  if (round < ROUNDS.length) setup();
+  else finale();
+  lead(round < ROUNDS.length ? "open-A" : "score");
+});
+byId("reset").addEventListener("click", restart);
+byId("again").addEventListener("click", () => {
+  restart();
+  lead("open-A");
+});
+// The second press of a double click counts only where the first one landed. By then another button may stand there, or a
+// word, which it would mark. A key held down counts once, for the same reason.
+let onto = null;
+document.addEventListener("mousedown", (event) => {
+  if (event.detail < 2) onto = event.target.closest("button");
+  else if (onto) event.preventDefault();
+});
+document.addEventListener("click", (event) => {
+  if (event.detail > 1 && event.target.closest("button") !== onto) event.stopPropagation();
+}, true);
+document.addEventListener("keydown", (event) => {
+  if (event.repeat && event.key === "Enter") event.preventDefault();
+});
+setup();
+</script>
+</body>
+</html>

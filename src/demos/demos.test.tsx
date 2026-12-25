@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { detectWebGL } from "@/lib/webgl";
@@ -216,5 +216,134 @@ describe("stages with their own state", () => {
     const page = await openPage("easing-curve");
     await user.click(page.stage.getByRole("button", { name: "Pause" }));
     expect(page.stage.getByRole("button", { name: "Play" })).toHaveFocus();
+  });
+
+  it("hitstop: both hits land with the pointer and from the keyboard, and take off health", async () => {
+    const user = userEvent.setup();
+    const page = await openPage("hitstop");
+    const hits = () => page.stage.getByTestId("hitstop-demo").getAttribute("data-hits");
+    await user.click(page.stage.getByRole("button", { name: "Light hit" }));
+    expect(await page.stage.findByText(/^Light hit, 12 damage\. .* 60 ms, about 4 frames\.$/)).toBeInTheDocument();
+    expect(hits()).toBe("1");
+    page.stage.getByRole("button", { name: "Heavy hit" }).focus();
+    await user.keyboard("{Enter}");
+    expect(await page.stage.findByText(/^Heavy hit, 34 damage\./)).toBeInTheDocument();
+    expect(hits()).toBe("2");
+    // The same words in a new element are news to a screen reader.
+    const words = page.stage.getByText(/^Heavy hit, 34 damage\./);
+    await user.keyboard("{Enter}");
+    await vi.waitFor(() => expect(hits()).toBe("3"), 4000);
+    expect(page.stage.getByText(/^Heavy hit, 34 damage\./)).not.toBe(words);
+  });
+
+  it("information scent: a wrong link costs clicks, and the table keeps what each kind of name cost", async () => {
+    const user = userEvent.setup();
+    const page = await openPage("information-scent");
+    const go = (name: RegExp) => user.click(page.stage.getByRole("button", { name }));
+    const row = (name: string) => page.stage.getByText(name, { selector: "dt" }).parentElement;
+    await go(/^Orders and delivery/);
+    expect(page.stage.getByRole("heading", { name: "Orders and delivery" })).toHaveFocus();
+    await go(/^Back/);
+    await go(/^Returns and refunds/);
+    await go(/^Send a pair back/);
+    expect(page.stage.getByRole("status")).toHaveTextContent("Found with 4 clicks. 2 would do.");
+    expect(row("Clear names")).toHaveTextContent("4 clicks");
+
+    await go(/^Now with vague names/);
+    expect(page.panel.getByRole("radio", { name: "Vague" })).toBeChecked();
+    expect(page.prompt()).toContain("no information scent");
+    expect(row("Vague names")).toHaveTextContent("Not tried yet");
+    expect(row("Clear names")).toHaveTextContent("4 clicks");
+    expect(page.stage.getByRole("button", { name: /^Solutions/ })).toBeInTheDocument();
+    expect(page.stage.getByRole("heading", { name: "How can we help?" })).toHaveFocus();
+  });
+
+  it("graceful degradation: a guest books in the form, and by phone once the form is down", async () => {
+    const user = userEvent.setup();
+    const page = await openPage("graceful-degradation");
+    const part = (name: string) => within(page.stage.getByRole("region", { name }));
+    expect(part("Booking").getByText("01 555 0143")).toBeInTheDocument();
+    await user.click(part("Booking").getByRole("button", { name: "Copy the number" }));
+    expect(await navigator.clipboard.readText()).toBe("01 555 0143");
+
+    await user.click(page.panel.getByRole("radio", { name: "All is well" }));
+    await user.click(part("Booking").getByRole("radio", { name: "20:00" }));
+    await user.click(part("Booking").getByRole("button", { name: "Book a table" }));
+    expect(part("Booking").getByRole("status")).toHaveTextContent("Booked: 2 guests at 20:00");
+    await user.click(part("Reviews").getByRole("button", { name: "Next review" }));
+    expect(part("Reviews").getByText(/^Tomas/)).toBeInTheDocument();
+    await user.click(part("Map").getByRole("button", { name: "Zoom in" }));
+    expect(part("Map").getByRole("button", { name: "Zoom out" })).toBeEnabled();
+  });
+
+  it("graceful degradation: a hole takes one job away, and an error page takes them all", async () => {
+    const user = userEvent.setup();
+    const page = await openPage("graceful-degradation");
+    const lost = () => page.stage.queryAllByText(", not possible").length;
+    expect(lost()).toBe(0);
+    await user.click(page.panel.getByRole("radio", { name: "Leave a hole" }));
+    expect(lost()).toBe(2);
+    expect(page.stage.getAllByText("Error 503")).toHaveLength(2);
+    await user.click(page.panel.getByRole("radio", { name: "Error page" }));
+    expect(lost()).toBe(4);
+    expect(page.stage.queryByRole("heading", { name: "Saltwater Kitchen" })).not.toBeInTheDocument();
+  });
+
+  it("perceived latency: your side answers and fills up while the silent one shows nothing", async () => {
+    const user = userEvent.setup();
+    const page = await openPage("perceived-latency");
+    const side = (name: string) => within(page.stage.getByRole("region", { name }));
+    const [quiet, yours] = [side("Says nothing"), side("Your version")];
+    fireEvent.change(page.panel.getByRole("slider", { name: "The search takes" }), { target: { value: "0.8" } });
+    await user.click(yours.getByRole("button", { name: "Search flights" }));
+    expect(yours.getByRole("button", { name: "Searching…" })).toBeInTheDocument();
+    expect(quiet.getByText("Your flights show up here")).toBeInTheDocument();
+    await user.click(quiet.getByRole("button", { name: "Search flights" }));
+    expect(page.stage.getByText("It was already searching. It just never said so.")).toBeInTheDocument();
+
+    const pick = await yours.findByRole("button", { name: "Pick Northline, €142" });
+    expect(quiet.queryByRole("button", { name: /^Pick / })).not.toBeInTheDocument();
+    await user.click(pick);
+    expect(pick).toHaveAttribute("aria-pressed", "true");
+    expect(page.stage.getByText(/^You picked Northline\. The silent side stayed empty for another 0\.\d s\.$/)).toBeInTheDocument();
+    expect(await quiet.findAllByRole("button", { name: /^Pick / })).toHaveLength(4);
+    expect(yours.getByRole("button", { name: "Search flights" })).toBeInTheDocument();
+  });
+
+  it("perceived latency: a new setting ends the search, because the chart already shows the new one", async () => {
+    const user = userEvent.setup();
+    const page = await openPage("perceived-latency");
+    await user.click(page.stage.getAllByRole("button", { name: "Search flights" })[1]);
+    expect(page.stage.getByRole("button", { name: "Searching…" })).toBeInTheDocument();
+    await user.click(page.panel.getByRole("radio", { name: "Skeleton" }));
+    expect(page.stage.getAllByRole("button", { name: "Search flights" })).toHaveLength(2);
+    expect(page.stage.getByText(/^Press either button/)).toBeInTheDocument();
+    await user.click(page.stage.getAllByRole("button", { name: "Search flights" })[1]);
+    expect(page.stage.getByRole("button", { name: "Searching…" })).toBeInTheDocument();
+  });
+
+  it("impact frame: bids raise the price, the stamp ends the sale, and each frame can be held", async () => {
+    const user = userEvent.setup();
+    const page = await openPage("impact-frame");
+    const lot = within(page.stage.getByTestId("impact-lot"));
+    const press = (name: string) => user.click(lot.getByRole("button", { name }));
+    for (const price of [440, 460, 480]) {
+      await press("Take a bid");
+      expect(page.stage.getByRole("status")).toHaveTextContent(`New bid: €${price}.`);
+    }
+    await press("Sell");
+    expect(page.stage.getByRole("status")).toHaveTextContent("Sold for €480 after 10 bids.");
+    const words = page.stage.getByText(/^Sold for/);
+    await press("Sell again");
+    expect(page.stage.getByText(/^Sold for/)).not.toBe(words);
+
+    const third = page.stage.getByRole("button", { name: "Frame 3, impact" });
+    await user.click(third);
+    expect(page.stage.getByRole("status")).toHaveTextContent("Frame 3 of 6, held still.");
+    await user.click(third);
+    expect(page.stage.getByRole("status")).toHaveTextContent("Sold for €480 after 10 bids.");
+    await press("Open again");
+    expect(page.stage.getByRole("status")).toHaveTextContent("Lot 12 is open again.");
+    expect(lot.getByRole("button", { name: "Take a bid" })).toHaveFocus();
   });
 });

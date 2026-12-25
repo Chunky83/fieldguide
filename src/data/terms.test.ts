@@ -31,7 +31,9 @@ describe("specimen registry", () => {
     for (const entry of listSpecimens()) {
       expect(entry.prompt.fullPrompt.length).toBeGreaterThan(20);
       const { module } = entry.demo;
-      expect(demoModules[module], `List the demo of ${entry.id} as "${module}" in src/demos/registry.ts`).toBeDefined();
+      for (const name of [module, entry.illustration ?? module]) {
+        expect(demoModules[name], `List "${name}" of ${entry.id} in src/demos/registry.ts`).toBeDefined();
+      }
       for (const related of entry.related) {
         expect(registry[related]).toBeDefined();
       }
@@ -68,10 +70,15 @@ describe("specimen registry", () => {
       "progressive-disclosure": ["progressive disclosure"],
       "coyote-time": ["coyote time"],
       "input-buffering": ["input buffering"],
+      hitstop: ["hitstop"],
+      "information-scent": ["information scent"],
+      "graceful-degradation": ["graceful degradation"],
+      "perceived-latency": ["perceived latency"],
       "spatial-flow": ["spatial flow"],
       "optimistic-ui": ["optimistic"],
       sandbox: ["sandbox"],
       parallax: ["parallax"],
+      "impact-frame": ["impact frame"],
       shader: ["shader", "vertex", "fragment"],
       "fresnel-shader": ["fresnel"],
       dithering: ["dither"],

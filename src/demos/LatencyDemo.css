@@ -1,0 +1,27 @@
+.latency-chart [data-look="blank"] {
+  border: 1px dashed var(--fg-control);
+}
+
+.latency-chart [data-look="sign"] {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--fg-accent) 0 3px,
+    color-mix(in srgb, var(--fg-accent) 25%, var(--fg-surface)) 3px 7px
+  );
+}
+
+/* Fuller with every flight. */
+.latency-chart [data-look="flights"] {
+  color: var(--fg-on-accent);
+  background: var(--fg-accent-fill);
+}
+
+.latency-chart [data-flights="1"] {
+  color: var(--fg-text);
+  background: color-mix(in srgb, var(--fg-accent) 30%, var(--fg-surface));
+}
+
+.latency-chart [data-flights="2"] {
+  color: var(--fg-text);
+  background: color-mix(in srgb, var(--fg-accent) 50%, var(--fg-surface));
+}

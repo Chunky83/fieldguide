@@ -1,0 +1,114 @@
+/* Evening in a training yard. It is a picture, so its colors are the same in both themes. */
+.hitstop-scene {
+  --yard-red: #dd5a47;
+  --yard-cream: #f3e3c3;
+  --yard-teal: #46a29b;
+  fill: none;
+}
+
+.hitstop-scene .hitstop-fighter,
+.hitstop-scene .hitstop-face,
+.hitstop-scene .hitstop-band {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hitstop-scene .hitstop-shadow {
+  fill: rgb(24 14 34 / 0.4);
+}
+
+.hitstop-scene .hitstop-fence {
+  stroke: #232a52;
+  stroke-width: 6;
+}
+
+.hitstop-scene .hitstop-stones {
+  stroke: rgb(40 22 34 / 0.28);
+  stroke-width: 2;
+}
+
+.hitstop-scene .hitstop-rope {
+  stroke: #1d2245;
+  stroke-width: 2.5;
+}
+
+.hitstop-scene .hitstop-band {
+  stroke: #8f6231;
+  stroke-width: 5;
+}
+
+.hitstop-scene .hitstop-face {
+  stroke: #3a2320;
+  stroke-width: 3.4;
+}
+
+.hitstop-scene .hitstop-number {
+  fill: #ffffff;
+  stroke: #1b1a33;
+  stroke-width: 7;
+  paint-order: stroke;
+  font: 800 34px var(--font-sans);
+}
+
+/* The frame meter. */
+.hitstop-meter > [data-part] {
+  position: absolute;
+  inset-block: 0;
+}
+
+[data-part="swing"] {
+  background: var(--fg-track);
+}
+
+[data-part="stop"] {
+  background: var(--fg-accent-fill);
+}
+
+[data-part="after"] {
+  background: color-mix(in srgb, var(--fg-ok) 55%, var(--fg-surface));
+}
+
+/* Cuts the bars into frames. */
+.hitstop-meter::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to right,
+    transparent 0 calc(100% / var(--frames) - 1px),
+    var(--fg-surface) calc(100% / var(--frames) - 1px) calc(100% / var(--frames))
+  );
+}
+
+.hitstop-meter > [data-shiver="true"]::before,
+.hitstop-wave {
+  position: absolute;
+  inset-block: 0;
+  background: var(--fg-secondary);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 4Q3 0 6 4T12 4' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E")
+    repeat-x left center;
+}
+
+.hitstop-meter > [data-shiver="true"]::before {
+  content: "";
+  z-index: 1;
+  inset-inline: 0;
+  background: var(--fg-on-accent);
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='12'%3E%3Cpath d='M0 6Q1.5 -2 3 6T6 6' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+
+.hitstop-flat {
+  position: absolute;
+  top: calc(50% - 0.75px);
+  height: 1.5px;
+  background: var(--fg-secondary);
+}
+
+.hitstop-now {
+  position: absolute;
+  z-index: 2;
+  inset-block: -3px;
+  width: 2px;
+  translate: -50%;
+  background: var(--fg-text);
+}

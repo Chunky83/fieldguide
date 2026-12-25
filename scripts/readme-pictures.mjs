@@ -49,6 +49,13 @@ const CARDS = {
     },
   },
   "coyote-time": { crop: [12, 84, 300], moving: true, pose: lateJump },
+  hitstop: { window: DESKTOP, crop: [218, 84, 450], moving: true, pose: heavyHit },
+  "information-scent": {
+    crop: [18, 166, 250],
+    pose: (page) => page.getByTestId("panel").getByRole("switch", { name: "Mark the words that help" }).click(),
+  },
+  "graceful-degradation": { window: DESKTOP, crop: [130, 88, 345] },
+  "perceived-latency": { window: DESKTOP, crop: [118, 138, 420], moving: true, pose: halfASearch },
   "spatial-flow": { crop: [30, 48, 290] },
   sandbox: { crop: [4, 4, 338], pose: preset("Risky idea") },
   shader: { window: DESKTOP, crop: [40, 24, 480] },
@@ -84,6 +91,7 @@ const CARDS = {
   stagger: { crop: [12, 2, 322] },
   "squash-and-stretch": { crop: [13, 150, 320] },
   parallax: { crop: [59, 12, 228] },
+  "impact-frame": { crop: [14, 14, 286], pose: (page) => page.getByRole("button", { name: "Frame 3, impact" }).click() },
 };
 
 // What happens on a page of the tour while its picture is taken. A `film` returns its best frame, for
@@ -166,6 +174,18 @@ async function lateJump(page) {
   await page.clock.runFor(3150);
   await jump.click();
   await page.clock.runFor(260);
+}
+
+// Stops the clock while the mallet stands still in the dummy.
+async function heavyHit(page) {
+  await page.getByRole("button", { name: "Heavy hit" }).dispatchEvent("click");
+  await page.clock.runFor(460);
+}
+
+// Two of the four flights are there on one side, and nothing at all on the other.
+async function halfASearch(page) {
+  await page.getByTestId("latency-yours").getByRole("button").dispatchEvent("click");
+  await page.clock.runFor(1700);
 }
 
 // Sends the block over and back, and stops the clock while it is on its way.

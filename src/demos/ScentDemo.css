@@ -1,0 +1,14 @@
+.scent-clicks [data-click="right"] {
+  color: var(--fg-on-accent);
+  background: var(--fg-accent-fill);
+}
+
+.scent-clicks [data-click="wrong"] {
+  color: var(--fg-text);
+  background: var(--fg-track);
+}
+
+.scent-clicks [data-click="back"] {
+  color: var(--fg-secondary);
+  border: 1px dashed var(--fg-control);
+}

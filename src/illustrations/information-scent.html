@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Information Scent, a drawing</title>
+<style>
+/* The app's colors and type. Layout: the kitchen with the label cards under it, the steps and switches beside it. */
+:root {
+  color-scheme: light;
+  --canvas: #ffffff; --surface: #ffffff; --subtle: #f9fafb; --well: #eceef1;
+  --text: #111827; --secondary: #555d6b; --border: #e5e7eb; --border-strong: #d4d4d8; --edge: #868d9a;
+  --accent: #2563eb; --fill: #2563eb; --live: #1d4ed8; --live-bg: #e8f1fb;
+  --ok: #15803d; --ok-bg: #dcfce7;
+  --sans: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --hand: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+  /* The kitchen in the evening. */
+  --wall: #d99a63; --glow: #e6ae76; --glow-warm: #f1c48d; --wall-low: #c98a56; --trim: #b98255;
+  --tile: #f2e0c0; --tile-warm: #eed7b1; --tile-deep: #e5c69a; --grout: #dcbd90;
+  --wood: #94562f; --wood-light: #b8743f; --wood-dark: #6d3c21; --floor: #7d4a30; --floor-dark: #613722;
+  --door: #2c5f66; --door-light: #3b7780; --door-dark: #1e464c; --enamel: #3d7f78; --enamel-dark: #2c625d;
+  --night: #20305a; --roof: #141f3d; --moon: #fbe7ac; --bulb: #fff3c9; --blackout: #141c42;
+  --paper: #fff8e6; --ink: #35231d; --shade: #2a1208; --shine: #ffffff; --dark: #3a1c12;
+  /* Tins and what is in them. */
+  --plum: #7a4a72; --sage: #6f9a76; --red: #d5472e; --blue: #3c78a0; --mustard: #dd9a2a;
+  --cocoa: #4d2818; --cocoa-light: #6b3b26; --foil: #e9e4dc; --wrapper: #f0a93c;
+  --cookie: #b87434; --cookie-light: #d99a52;
+  --raisin: #3b2230; --rice: #f7f2e4; --leaf: #7d9b57; --leaf-deep: #4a5d34; --steel: #b9c0c6; --string: #c9c4b4;
+  /* People. */
+  --skin: #cf8f62; --skin-deep: #b06c42; --nose: #bf7a4e; --cheek: #e0705c; --hair: #33201c;
+  --pajama: #3f86a0; --pajama-deep: #2f6a80; --stripe: #f3ead6; --stripe-deep: #c9c4b4;
+  --sock: #e8b23a; --sock-b: #d4553f;
+  --cardigan: #b8587a; --cardigan-deep: #94435f; --skirt: #4f4a7a; --robe: #8c2f39; --robe-deep: #6b222b;
+  --scent: #ee6f8d; --scent-light: #ffb0c0; --pool: #2d7a9d; --pool-deep: #1f5f80;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --canvas: #0b0c0f; --surface: #12141a; --subtle: #16181f; --well: #22242b;
+    --text: #f4f4f5; --secondary: #a1a1aa; --border: #24262d; --border-strong: #363942; --edge: #676b76;
+    --accent: #60a5fa; --live: #93c5fd; --live-bg: #1b2a45;
+    --ok: #4ade80; --ok-bg: #17301f;
+    --wall: #8a5a3e; --glow: #9c6a48; --glow-warm: #b07b54; --wall-low: #7b4f37; --trim: #6b4431;
+    --tile: #b39c7e; --tile-warm: #a99172; --tile-deep: #9a8163; --grout: #856c53;
+    --wood: #74422a; --wood-light: #935a35; --wood-dark: #4d2a1a; --floor: #573424; --floor-dark: #43271b;
+    --door: #1f484e; --door-light: #2b5a62; --door-dark: #15353a;
+    --paper: #e9dcc0; --stripe: #dfd4bc; --stripe-deep: #b3ab98; --rice: #e4dcc8; --foil: #cfc8bc; --bulb: #ffe6a3;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0b0c0f; --surface: #12141a; --subtle: #16181f; --well: #22242b;
+  --text: #f4f4f5; --secondary: #a1a1aa; --border: #24262d; --border-strong: #363942; --edge: #676b76;
+  --accent: #60a5fa; --live: #93c5fd; --live-bg: #1b2a45;
+  --ok: #4ade80; --ok-bg: #17301f;
+  --wall: #8a5a3e; --glow: #9c6a48; --glow-warm: #b07b54; --wall-low: #7b4f37; --trim: #6b4431;
+  --tile: #b39c7e; --tile-warm: #a99172; --tile-deep: #9a8163; --grout: #856c53;
+  --wood: #74422a; --wood-light: #935a35; --wood-dark: #4d2a1a; --floor: #573424; --floor-dark: #43271b;
+  --door: #1f484e; --door-light: #2b5a62; --door-dark: #15353a;
+  --paper: #e9dcc0; --stripe: #dfd4bc; --stripe-deep: #b3ab98; --rice: #e4dcc8; --foil: #cfc8bc; --bulb: #ffe6a3;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+::selection { background: var(--live-bg); color: var(--live); }
+body { margin: 0; background: var(--subtle); color: var(--text); font: 14px/1.5 var(--sans); }
+h1, h2, h3, p, ul, ol, figure { margin: 0; }
+h2, h3 { font-size: 13px; font-weight: 600; }
+.note { color: var(--secondary); font-size: 13px; }
+.button { font: 500 13px/1 var(--sans); color: var(--text); background: var(--surface); border: 1px solid var(--edge); border-radius: 8px; padding: 9px 12px; cursor: pointer; }
+.button:hover { border-color: var(--accent); }
+.button.primary { background: var(--fill); border-color: var(--fill); color: #ffffff; }
+.button[aria-disabled="true"] { background: var(--well); border: 1px dashed var(--edge); color: var(--secondary); cursor: not-allowed; }
+.button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main, .stage { display: flex; flex-direction: column; gap: 16px; }
+main { padding: 16px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.bar h2 { font-size: 15px; }
+.bar #reset { margin-left: auto; }
+.task { max-width: 124ch; text-wrap: balance; }
+.verdict { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
+
+/* Narrow: one column, with what just happened right under the buttons. Wide: two columns. */
+.play { display: flex; flex-direction: column; gap: 12px; }
+.guide, .deck { display: contents; }
+.result { order: 1; }
+.settings { order: 2; display: flex; flex-direction: column; gap: 14px; }
+.web { order: 3; }
+@media (min-width: 860px) {
+  .play {
+    display: grid; column-gap: 16px; row-gap: 14px;
+    grid-template: "deck guide" auto "deck settings" auto "web settings" 1fr / minmax(0, 1fr) 250px;
+  }
+  .guide { grid-area: guide; display: flex; flex-direction: column; gap: 12px; }
+  .deck { grid-area: deck; display: flex; flex-direction: column; gap: 10px; }
+  .settings { grid-area: settings; }
+  .web { grid-area: web; }
+}
+
+.steps { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px; counter-reset: step; }
+.steps li { position: relative; padding-left: 30px; color: var(--secondary); counter-increment: step; }
+.steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 21px; height: 21px; border-radius: 50%; border: 1px solid var(--edge); display: grid; place-items: center; font-size: 12px; font-weight: 600; line-height: 1; }
+.steps li.now { color: var(--text); }
+.steps li.now::before { background: var(--fill); border-color: var(--fill); color: #ffffff; }
+.steps li.done::before { content: "\2713"; border-color: var(--ok); color: var(--ok); }
+.steps li:not(.now) span { display: none; }
+.steps li, .result { text-wrap: balance; }
+.result { border-radius: 8px; padding: 8px 12px; font-weight: 600; background: var(--ok-bg); color: var(--ok); }
+.result.plain { background: var(--well); color: var(--text); }
+.result:empty { padding: 0; }
+
+/* The picture. Everything in it is drawn by the script, in a space of 640 by 360. */
+.screen { position: relative; border: 1px solid var(--border-strong); border-radius: 10px; overflow: hidden; }
+.scene { display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--wall); }
+.line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.word { font: 700 15px var(--hand); fill: var(--ink); text-anchor: middle; }
+.ribbon { fill: var(--scent); opacity: 0.7; }
+.ribbon.light { fill: var(--scent-light); opacity: 0.8; }
+.blackout .lit { visibility: hidden; }
+.leaving { position: absolute; inset: 0; }
+.thought {
+  position: absolute; transform: translate(-50%, -100%); padding: 4px 12px; border-radius: 999px;
+  background: var(--paper); color: var(--ink); font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none;
+}
+.thought::before, .thought::after { content: ""; position: absolute; border-radius: 50%; background: inherit; }
+.thought::before { width: 9px; height: 9px; left: calc(50% - 8px); bottom: -8px; }
+.thought::after { width: 5px; height: 5px; left: calc(50% - 1px); bottom: -15px; }
+/* One button over each tin, from the lid down to the word Open. */
+.tins button {
+  position: absolute; top: 35%; width: 14.6%; height: 51%; padding: 0 0 2px; border: 0; border-radius: 10px;
+  background: none; display: flex; align-items: flex-end; justify-content: center; cursor: pointer;
+}
+.tins span {
+  font: 600 13px/1 var(--sans); padding: 6px 12px; border-radius: 999px; background: var(--fill); color: #ffffff;
+}
+.tins .open span { background: var(--paper); color: var(--ink); }
+.tins button:hover:not([aria-disabled="true"]), .tins button:focus-visible {
+  outline: 3px solid var(--accent); outline-offset: -2px; box-shadow: inset 0 0 0 4px #ffffff;
+}
+.tins button[aria-disabled="true"] { cursor: default; }
+
+/* The eight labels, cut from the same paper as the ones on the tins. */
+.tray { display: grid; gap: 10px; align-items: stretch; }
+.cards { display: grid; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 620px) {
+  .tray { grid-template-columns: minmax(0, 1fr) 132px; }
+  .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.cards label { position: relative; }
+.cards input, .seg input {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer;
+}
+.cards span {
+  display: block; text-align: center; font: 700 13px/1 var(--hand); padding: 8px 4px 10px;
+  border: 1px solid var(--edge); border-radius: 4px; background: var(--paper); color: var(--ink);
+}
+.cards input:hover:enabled + span { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.cards input:checked + span { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.cards input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; }
+.cards input:disabled { cursor: not-allowed; }
+.cards input:disabled + span { opacity: 0.6; text-decoration: line-through 2px var(--red); }
+.tray .note { grid-column: 1 / -1; }
+.presses { display: flex; flex-direction: column; gap: 6px; }
+.presses .button { flex: 1 1 auto; min-height: 33px; }
+.search { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.group { display: flex; flex-direction: column; gap: 6px; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg.stack { flex-direction: column; }
+.seg label { position: relative; flex: 1 1 auto; }
+.seg span { display: block; text-align: center; font: 500 13px/1 var(--sans); padding: 9px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--surface); }
+.seg input:hover + span { border-color: var(--accent); }
+.seg input:checked + span { background: var(--live-bg); border-color: var(--accent); color: var(--live); }
+.seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* The web page with the same trouble. */
+.web { display: grid; grid-template-columns: 118px minmax(0, 1fr); row-gap: 8px; }
+.visitor { display: block; width: 118px; height: 96px; }
+.site { border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.site-name { background: var(--pool-deep); color: #ffffff; font-weight: 700; padding: 3px 12px 4px; }
+.menu { list-style: none; padding: 0; display: flex; flex-wrap: wrap; }
+.menu li { flex: 1 1 auto; }
+.menu button {
+  width: 100%; padding: 10px; border: 0; border-bottom: 3px solid transparent; background: none; color: inherit;
+  font: 600 13px/1 var(--sans); cursor: pointer;
+}
+.menu button:hover { background: var(--live-bg); color: var(--live); }
+.menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.menu .strong { border-color: var(--scent); }
+.water {
+  background: var(--pool); border-top: 4px dotted #ffffff; color: #ffffff; padding: 3px 12px 5px;
+  font-size: 13px; font-weight: 600;
+}
+.web figcaption { grid-column: 1 / -1; }
+
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 620px) {
+  .screen { margin: 0 -16px; border-width: 1px 0; border-radius: 0; }
+  .tag { transform: scale(1.2); }
+  .word { font-size: 15.6px; letter-spacing: -0.3px; }
+  .tins span { font-size: 11px; padding: 5px 7px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="bar">
+    <h2 id="try"></h2>
+    <button type="button" class="button" id="reset">Start over</button>
+  </div>
+
+  <div class="stage">
+    <p class="task" data-part="hide">The chocolate is in the red tin. Your little brother eats anything sweet, and has time to open two tins. You can only change the label.</p>
+    <p class="task" data-part="swap">Your brother has learned your trick. Now he has hidden the chocolate. Every label is true. You may open two tins.</p>
+    <div class="task" data-part="clear">
+      <p class="verdict" id="moral"></p>
+      <p>The tins are shut, so your nose is no help. The label has to give off the smell. On a web page, that is called <strong>information scent</strong>.</p>
+    </div>
+
+    <div class="play">
+      <div class="guide">
+        <ol class="steps" id="steps">
+          <li data-step="hide"><strong>Hide it.</strong> <span>Pick a label, then let him in.</span></li>
+          <li data-step="honest"><strong>Hide it without lying.</strong> <span>Find a true label that keeps him away.</span></li>
+          <li data-step="swap"><strong>Swap places.</strong> <span>Now he hides it, and you look.</span></li>
+        </ol>
+        <p class="result" id="status" role="status"></p>
+      </div>
+
+      <div class="deck">
+        <div class="screen" id="screen">
+          <svg id="view" class="scene" viewBox="0 0 640 360" role="img"></svg>
+          <div class="tins" id="tins" data-part="swap"></div>
+          <p class="thought" id="thought" aria-hidden="true" hidden></p>
+        </div>
+        <div class="tray" data-part="hide">
+          <div class="cards" id="cards" role="radiogroup" aria-label="Labels for your tin"></div>
+          <div class="presses">
+            <button type="button" class="button primary" id="enter">Let him in</button>
+            <button type="button" class="button primary" id="swap">Swap places</button>
+          </div>
+          <p class="note" id="crossed">Crossed out: not true.</p>
+        </div>
+        <div class="search" id="after">
+          <button type="button" class="button primary" id="write">Write what is inside</button>
+          <button type="button" class="button" id="again">Try again</button>
+        </div>
+      </div>
+
+      <div class="settings" data-part="clear">
+        <div class="group" role="radiogroup" aria-labelledby="names-title">
+          <h3 id="names-title">Labels</h3>
+          <div class="seg">
+            <label><input type="radio" name="names" value="vague" autocomplete="off"><span>Vague</span></label>
+            <label><input type="radio" name="names" value="clear" autocomplete="off"><span>Clear</span></label>
+          </div>
+        </div>
+        <div class="group" role="radiogroup" aria-labelledby="who-title">
+          <h3 id="who-title">Who is looking?</h3>
+          <div class="seg stack">
+            <label><input type="radio" name="who" value="brother" autocomplete="off"><span>Your brother, for sweets</span></label>
+            <label><input type="radio" name="who" value="grandma" autocomplete="off"><span>Grandma, for tea</span></label>
+            <label><input type="radio" name="who" value="dad" autocomplete="off"><span>Dad, for light</span></label>
+          </div>
+        </div>
+        <p class="note">The same label is a strong hint for one person and no hint for another.</p>
+      </div>
+
+      <figure class="web" data-part="clear">
+        <svg class="visitor" id="visitor" viewBox="0 0 118 96" aria-hidden="true"></svg>
+        <div class="site">
+          <p class="site-name">Riverside Pool</p>
+          <ul class="menu" id="menu"></ul>
+          <p class="water" id="water"></p>
+        </div>
+        <figcaption>
+          <p><strong>Is the pool open on Sunday?</strong> <span id="sunday" role="status"></span></p>
+          <p class="note">A link is a shut tin. You cannot see what is behind it until you click.</p>
+        </figcaption>
+      </figure>
+    </div>
+
+    <p class="note" data-part="hide">Your brother follows a simple rule that we made up: he opens the two tins that tempt him most. Real people are less tidy. They often read the first few labels with some care and rush through the rest.</p>
+  </div>
+</main>
+
+<script>
+// ---- The rules ----
+
+const VAGUE = ["Supplies", "From the shop", "Kitchen things", "Useful stuff", "Bits and pieces"];
+const CONTENTS = ["chocolate", "rice", "tea", "candles", "batteries"];
+const MINE = 2; // the reader's tin: the red one, in the middle
+const TRIES = 2; // how many tins anybody has time to open
+// What is behind every label the reader can pick, and what the brother makes of it.
+const CARDS = {
+  Chocolate: { kind: "clear", thinks: "Chocolate!", said: "He went straight for it. The label told him." },
+  "Sweet things": {
+    kind: "clear", thinks: "Sweet things!",
+    said: "Sweet things? His favorite kind of things. Gone.",
+  },
+  "Keep out!": {
+    kind: "tease", thinks: "Keep out? Why?",
+    said: "Nobody walks past \"Keep out!\" He had to look. Gone.",
+  },
+  "Fish food": {
+    kind: "lie", thinks: "Fish food. Yuck.",
+    said: "Safe. But it is a lie, and tomorrow somebody feeds it to the fish.",
+  },
+  Lentils: {
+    kind: "lie", thinks: "Lentils. No.",
+    said: "Safe. But it is a lie, and tomorrow somebody puts it in the soup.",
+  },
+  Supplies: { kind: "vague", thinks: "Supplies? Boring." },
+  "From the shop": { kind: "vague", thinks: "From the shop? So what." },
+  "Kitchen things": { kind: "vague", thinks: "Kitchen things? Boring." },
+};
+// How strongly a label smells to each person who looks at the shelf, from 0 to 3. Anything not listed is a 0.
+const PEOPLE = {
+  brother: {
+    smells: { Chocolate: 3, "Sweet things": 3, "Keep out!": 3, "a picture of cookies": 3, Raisins: 2 },
+    thinks: "Chocolate!",
+    clear: "Your brother smells chocolate. He does not care about the rest.",
+    vague: "Your brother smells nothing. He would have to open them all.",
+  },
+  grandma: {
+    smells: { Tea: 3 },
+    thinks: "Tea!",
+    clear: "Grandma smells tea. She does not care about the chocolate.",
+    vague: "Grandma smells nothing. She would have to open them all.",
+  },
+  dad: {
+    smells: { Candles: 3, Batteries: 2 },
+    thinks: "Candles! Or batteries.",
+    clear: "It is dark. Dad smells candles, and batteries a little less.",
+    vague: "Dad smells nothing. He would have to open them all.",
+  },
+};
+// The menu of the pool, named in two ways: what each link says, and which page is behind it.
+const HOURS = "Opening hours";
+const MENU = {
+  vague: [["Discover", "Sauna"], ["Experience", "Swimming lessons"], ["Solutions", "Prices"],
+    ["Community", "How to get here"], ["More", HOURS]],
+  clear: [HOURS, "Prices", "Swimming lessons", "Sauna", "How to get here"].map((page) => [page, page]),
+};
+const ABOUT = {
+  Sauna: "the sauna", "Swimming lessons": "the swimming lessons", Prices: "the prices",
+  "How to get here": "the way to the pool",
+};
+const smell = (person, label) => PEOPLE[person].smells[label] ?? 0;
+// The strongest smells first. When two are the same, the left one.
+const strongest = (person, labels) => labels.map((_, tin) => tin)
+  .sort((a, b) => smell(person, labels[b]) - smell(person, labels[a]) || a - b).slice(0, TRIES);
+
+// ---- Drawing: small helpers. Colors are the tokens at the top of the page. ----
+
+const FLOOR = 338;
+const SHELF = 250; // the top of the shelf
+const RIM = 162; // where a tin opens
+const HALF = 44; // half the width of a tin
+const SPOTS = [200, 297, 394, 491, 588]; // the middle of each tin
+const PAINT = ["plum", "sage", "red", "blue", "mustard"];
+const TILT = [-1.5, 1, -2, 1.5, -1];
+
+const fix = (n) => Number(n.toFixed(1));
+const mix = (a, b, t) => (Array.isArray(a) ? a.map((n, i) => mix(n, b[i], t)) : a + (b - a) * t);
+const share = (part, whole) => Math.min(Math.max(part / whole, 0), 1);
+const soft = (opacity) => ` opacity="${opacity}"`;
+const shape = (d, color, more = "") => `<path d="${d}" fill="var(--${color})"${more}/>`;
+const line = (d, color, width, more = "") =>
+  `<path class="line" d="${d}" stroke="var(--${color})" stroke-width="${width}"${more}/>`;
+const dot = (x, y, rx, color, ry = rx, more = "") =>
+  `<ellipse cx="${fix(x)}" cy="${fix(y)}" rx="${fix(rx)}" ry="${fix(ry)}" fill="var(--${color})"${more}/>`;
+const box = (x, y, width, height, color, round = 0, more = "") => `<rect x="${fix(x)}" y="${fix(y)}"` +
+  ` width="${fix(width)}" height="${fix(height)}" rx="${round}" fill="var(--${color})"${more}/>`;
+const at = (x, y, body, turn = 0, size = 1) =>
+  `<g transform="translate(${fix(x)} ${fix(y)}) rotate(${fix(turn)}) scale(${size})">${body}</g>`;
+const count = (n, draw) => Array.from({ length: n }, (_, i) => draw(i)).join("");
+// The same "random" number for the same place, so that nothing jumps when the picture is drawn again.
+const noise = (i, k) => {
+  const n = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
+  return n - Math.floor(n);
+};
+
+// ---- The kitchen ----
+
+const night = () => box(246, 10, 122, 92, "wood", 4) + box(252, 16, 110, 80, "night", 2) +
+  dot(330, 40, 13, "moon") + dot(336, 36, 11, "night") +
+  [[268, 32], [292, 24], [306, 52], [350, 66], [276, 60]].map(([x, y]) => dot(x, y, 1.6, "moon")).join("") +
+  shape("M252 96V80l14-10 14 10v6h12V72h22v14h16l12-12 20 14v8Z", "roof") +
+  `<g class="lit">${box(296, 78, 5, 7, "moon", 1)}${box(262, 84, 5, 6, "moon", 1)}</g>` +
+  box(304, 16, 5, 80, "wood") + box(252, 53, 110, 5, "wood") + box(238, 98, 138, 9, "wood-light", 3);
+
+function kitchen() {
+  const tiles = count(5, (row) => count(21, (col) => {
+    const pick = noise(col, row + 3);
+    const color = pick > 0.86 ? "tile-deep" : pick > 0.6 ? "tile-warm" : "tile";
+    return box(col * 31 - 4, 118 + row * 31, 29, 29, color, 3);
+  }));
+  const wall = box(0, 0, 640, 360, "wall") +
+    `<g class="lit">${dot(494, 80, 210, "glow", 104)}${dot(494, 66, 116, "glow-warm", 70)}</g>` +
+    box(0, 110, 640, 170, "grout") + tiles + box(0, 108, 640, 8, "trim") + box(0, 272, 640, 40, "wall-low");
+  const boards = count(9, (i) => line(`M${i * 92 - 40} 360L${i * 78 + 10} 318`, "floor-dark", 2));
+  const floor = box(0, 306, 640, 12, "wood-dark") + box(0, 318, 640, 42, "floor") + boards +
+    box(0, 316, 640, 3, "floor-dark");
+  const lamp = line("M494 0V22", "wood-dark", 3) + shape("M466 50C466 32 478 20 494 20s28 12 28 30Z", "enamel") +
+    `<g class="lit">${dot(494, 50, 11, "bulb", 8)}</g>` + box(462, 46, 64, 6, "enamel-dark", 3);
+  const board = box(148, SHELF + 10, 500, 14, "shade", 0, soft(0.18)) + box(144, SHELF, 510, 13, "wood", 3) +
+    box(144, SHELF, 510, 4, "wood-light", 2) +
+    shape("M170 263h14c0 14-6 22-14 24ZM388 263h14c0 14-6 22-14 24ZM618 263h-14c0 14 6 22 14 24Z", "wood-dark");
+  return wall + floor + night() + lamp + board;
+}
+
+const stool = () => line("M92 270L86 336M124 270L130 336M108 272V340", "wood-dark", 6) +
+  line("M90 304H126", "wood-dark", 4) + box(78, 258, 60, 10, "wood", 5) + dot(108, 259, 30, "wood-light", 6);
+
+const door = () => box(-6, -4, 52, 368, "door") + box(4, 40, 30, 130, "door-light", 3) +
+  box(4, 200, 30, 130, "door-light", 3) + box(46, -4, 7, 368, "door-dark") + dot(38, 186, 6, "mustard") +
+  dot(36.5, 184.5, 2.4, "shine", 2.4, soft(0.5));
+
+// ---- Tins, and what can be in them ----
+
+const bar = (bitten) => (bitten
+  ? shape("M-19-45q0-3 3-3H-3c0 5 3 8 7 8c0 5 3 8 8 8c0 4 3 6 7 6V36H-19Z", "cocoa")
+  : box(-19, -48, 38, 84, "cocoa", 3)) +
+  count(9, (i) => {
+    const col = i % 3;
+    const row = Math.floor(i / 3);
+    return bitten && col > row ? "" : box(-16 + col * 11, -45 + row * 12, 10, 10.4, "cocoa-light", 2);
+  }) +
+  shape("M-21-11l5-5 5 5 5-5 6 5 5-5 5 5 5-5 6 5V40H-21Z", "foil") + shape("M-21-4H21V40H-21Z", "wrapper") +
+  box(-21, 2, 42, 3, "shine", 0, soft(0.4));
+const heap = (n, color, light, size, seed) => count(n, (i) => {
+  const x = -34 + (68 * i) / (n - 1) + 6 * noise(i, seed);
+  const y = 4 - 13 * Math.sin((Math.PI * (x + 40)) / 80) - 6 * noise(i, seed + 1);
+  return dot(x, y, size, color, size * 0.78) +
+    dot(x - size * 0.25, y - size * 0.25, size * 0.35, light, size * 0.22, soft(0.7));
+});
+const grains = () => count(16, (i) =>
+  dot(-28 + 56 * noise(i, 7), 1 - 16 * noise(i, 8) * Math.cos((noise(i, 7) - 0.5) * 2.6), 2.6, "grout", 1.2));
+const candle = (x, top, color, turn) => at(x, 0, box(-6, top, 12, 80, color, 3) +
+  box(-6, top, 4, 80, "shine", 2, soft(0.3)) + line(`M0 ${top}q1-5-1-9`, "ink", 2), turn);
+const battery = (x, top, turn) => at(x, 0, box(-3.5, top - 4, 7, 6, "steel", 1.5) +
+  box(-9, top, 18, 80, "leaf", 2.5) + box(-9, top, 18, 9, "steel", 2) +
+  line(`M-3.5 ${top + 17}h7M0 ${top + 13.5}v7`, "paper", 2), turn);
+const spool = (x, top, color, turn) => at(x, 0, box(-12, top, 24, 5, "cookie-light", 2) +
+  box(-9, top + 5, 18, 24, color) +
+  count(4, (i) => line(`M-9 ${top + 8 + i * 5}l18 2`, "shade", 1.2, soft(0.3))) +
+  box(-12, top + 28, 24, 5, "cookie-light", 2), turn);
+const teabag = (x, y, turn) => at(x, y, line("M0-26C2-40 16-40 18-30", "string", 1.6) +
+  box(13, -31, 11, 11, "red", 1.5) + shape("M-10-20L-6-27H6L10-20V12H-10Z", "paper") +
+  shape("M-7-10H7V12H-7Z", "leaf-deep", soft(0.55)), turn);
+const INSIDE = {
+  chocolate: () => at(0, -6, bar(false), 9),
+  raisins: () => dot(0, 4, 40, "raisin", 12) + heap(12, "raisin", "plum", 6.4, 3),
+  rice: () => line("M14-4L34-34", "wood-light", 6) +
+    shape("M-42 3C-34-14-14-24 2-23C20-22 36-12 42 3L30 20H-30Z", "rice") + grains(),
+  tea: () => shape("M-42 3C-34-10-14-17 2-16C20-15 36-9 42 3L30 20H-30Z", "leaf-deep") +
+    heap(14, "leaf-deep", "leaf", 4.4, 5) + teabag(-15, -8, -12) + teabag(13, -4, 9),
+  candles: () => candle(-20, -30, "red", -7) + candle(18, -24, "mustard", 9) + candle(0, -46, "rice", 1),
+  batteries: () => battery(-22, -18, -10) + battery(22, -14, 9) + battery(0, -28, 2),
+  needles: () => line("M10-14C22-50 40-44 34-30C30-20 20-30 32-38", "red", 2) +
+    spool(-18, -24, "blue", -10) + spool(12, -17, "red", 7) + line("M-4 8L5-38", "steel", 2.4) +
+    line("M5-38l1.4-7", "steel", 5) + line("M5.3-39.5l0.9-4.5", "wood-dark", 1.8) +
+    line("M6-42C-6-60-24-50-16-40", "red", 1.6),
+  wrapper: () => shape("M-18 9L-14-9-6-4 0-13 7-5 15-10 19 9Z", "foil") +
+    shape("M-14 9L-8-1 2-5 12 0 15 9Z", "wrapper"),
+};
+
+// A lid turns on a hinge at the back: flat and shut at 0, standing up behind the tin at 1.
+function lid(color, open) {
+  const tall = mix(-8.5, 40, open);
+  const y = RIM - 20 + 26 * Math.min(open * 4, 1) - tall;
+  if (tall >= 0) {
+    return dot(2, y + 3, 45, "shade", tall + 1, soft(0.3)) + dot(0, y, 45, color, tall) +
+      dot(0, y, 40, "shade", tall * 0.88, soft(0.22)) + dot(-2, y - 1, 38, color, tall * 0.83);
+  }
+  const band = (top, back = "") =>
+    `M-46.5 ${RIM + top}V${RIM + 3}Q0 ${RIM + 20} 46.5 ${RIM + 3}V${RIM + top}${back}Z`;
+  return shape(band(-12), color) + shape(band(-1, `Q0 ${RIM + 16} -46.5 ${RIM - 1}`), "shade", soft(0.22)) +
+    dot(0, y, 46.5, color, -tall) + dot(0, y, 46.5, "shine", -tall, soft(0.24)) +
+    dot(0, y + 0.8, 40, color, -tall * 0.73, soft(0.55));
+}
+
+// Long labels go on two lines, cut at the space nearest to the middle.
+function twoLines(words) {
+  if (words.length < 10) return [words];
+  const spaces = [...words].flatMap((letter, i) => (letter === " " ? [i] : []));
+  const middle = words.length / 2;
+  const cut = spaces.sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle))[0];
+  return [words.slice(0, cut), words.slice(cut + 1)];
+}
+
+const cookie = (x, y, r) => dot(x, y, r, "cookie") + dot(x - r * 0.1, y - r * 0.1, r * 0.82, "cookie-light") +
+  [[-0.4, -0.3], [0.3, -0.4], [0.05, 0.1], [-0.35, 0.4], [0.45, 0.35]]
+    .map(([a, b]) => dot(x + a * r, y + b * r, r * 0.14, "cocoa")).join("");
+
+function drawLabel(tin, words) {
+  if (words === "a picture of cookies") {
+    const cookies = cookie(-17, 3, 14) + cookie(18, 4, 13) + cookie(1, -7, 14);
+    return at(SPOTS[tin], 209, dot(0, 0, 40, "paper", 25) + cookies);
+  }
+  const paper = "M-39-21L39-23 40 21-38 23Z";
+  const shadow = shape(paper, "shade", `${soft(0.2)} transform="translate(1.5 2.5)"`);
+  const lines = twoLines(words);
+  const text = lines.map((part, i) => `<tspan x="0"${i ? ' dy="1.1em"' : ""}>${part}</tspan>`).join("");
+  const place = words === "?" ? 'y="10" style="font-size:30px"' : `y="${lines.length > 1 ? -3.5 : 5.5}"`;
+  const tag = `<g class="tag">${shadow}${shape(paper, "paper")}<text class="word" ${place}>${text}</text></g>`;
+  return at(SPOTS[tin], 209, tag, TILT[tin]);
+}
+
+function drawTin(tin, words, inside, open) {
+  const color = PAINT[tin];
+  const low = SHELF - 7;
+  const front = shape(`M${-HALF} ${RIM}Q0 ${RIM + 16} ${HALF} ${RIM}V${low}Q0 ${SHELF + 8} ${-HALF} ${low}Z`, color) +
+    box(-36, RIM + 12, 7, 66, "shine", 3.5, soft(0.28)) +
+    shape(`M30 ${RIM + 5.5}Q38 ${RIM + 3} ${HALF} ${RIM}V${low}Q38 ${SHELF - 3.5} 30 ${SHELF - 1.5}Z`,
+      "shade", soft(0.16));
+  const hole = dot(0, RIM, HALF, "dark", 8.2);
+  const stuff = open ? at(0, RIM + (1 - open) * 56, INSIDE[inside]()) : "";
+  const body = open > 0.18 ? lid(color, open) + hole + stuff + front : hole + front + lid(color, open);
+  return at(SPOTS[tin], 0, dot(4, SHELF + 1, 47, "shade", 5, soft(0.25)) + body) + drawLabel(tin, words);
+}
+
+// ---- People. One limb is one path from the body to the hand or the toes. ----
+
+const curve = ([from, bend, to]) => `M${from.map(fix)}Q${bend.map(fix)} ${to.map(fix)}`;
+// The piece of a limb between two shares of its length, for a sleeve or a cuff.
+function piece([from, bend, to], a, b) {
+  const point = (s, t) => mix(mix(from, bend, s), mix(bend, to, s), t);
+  return curve([point(a, a), point(a, b), point(b, b)]);
+}
+const arm = (limb, color, skin, shadow = "") =>
+  (shadow && at(1.5, 3, line(curve(limb), "shade", 13, soft(0.2)))) + line(curve(limb), skin, 10.5) +
+  line(piece(limb, 0.72, 0.82), "stripe", 14) + line(piece(limb, 0, 0.76), color, 14.5);
+const STRIPES = ' style="stroke-linecap:butt" stroke-dasharray=';
+const leg = (limb, color, stripe, sock, toes) => {
+  const [, , [x, y]] = limb;
+  const trouser = piece(limb, 0, 0.86);
+  return line(`${curve(limb)}L${fix(x + 11)} ${fix(y + 3 + 3 * toes)}`, sock, 11.5) + line(trouser, color, 17) +
+    line(trouser, stripe, 17, `${STRIPES}"4.5 7" stroke-dashoffset="-4"`);
+};
+
+const HAIR_SIDE = "M19-22C21-30 27-38 33-42C24-42 17-40 13-36C14-46 17-53 22-58C11-57 4-51 0-42C-3-51-4-57-3-64C-12-59-17-50-18-40C-24-46-30-49-37-50C-34-42-33-35-32-28C-38-28-43-27-48-24C-42-18-37-12-34-5C-34 6-31 15-25 22C-20 22-16 20-14 16C-17 8-16 0-12-6C-4-8 2-12 6-18C10-20 15-21 19-22Z";
+const HAIR_FRONT = "M-32 0C-37-11-42-17-48-20C-42-26-37-29-33-30C-36-38-37-44-36-51C-27-48-21-43-17-39C-16-49-12-57-5-64C-1-56 3-49 5-42C11-49 18-54 28-56C25-47 25-40 26-33C33-36 39-36 46-34C39-27 35-16 32 0C29-13 25-19 19-22C15-19 10-18 6-18C4-21 2-23 0-24C-6-20-13-17-20-17C-25-14-29-9-32 0Z";
+// Every part of a face comes twice: seen from the side, and from the front.
+const EYES = {
+  open: [line("M9-14q5-4 11-2", "hair", 2.4) + dot(16, -3, 3, "ink", 3.7),
+    line("M-14-11q5-4 10-2M9-13q5-2 10 2", "hair", 2.4) + dot(-8, -2, 3, "ink", 3.7) + dot(13, -2, 3, "ink", 3.7)],
+  bliss: [line("M9-14q5-4 11-1", "hair", 2.4) + line("M10-2q5-6 11 0", "ink", 2.4),
+    line("M-15-11q5-4 10-2M8-13q6-2 10 2", "hair", 2.4) + line("M-14 0q5-6 11 0M7 0q5-6 11 0", "ink", 2.4)],
+  bored: [line("M10-10h11", "hair", 2.4) + line("M10-4h11", "ink", 2.4) + dot(16, -2, 2.6, "ink", 1.8),
+    line("M-15-10h11M8-10h11", "hair", 2.4) + line("M-14-3h11M7-3h11", "ink", 2.4) +
+      dot(-8, -1, 2.6, "ink", 1.8) + dot(13, -1, 2.6, "ink", 1.8)],
+  ouch: [line("M20-8l-9 4 9 4", "ink", 2.4) + line("M9-13l11-4", "hair", 2.4), ""],
+};
+const MOUTHS = {
+  smile: [line("M11 14q6 7 14 1", "ink", 2.4), line("M-5 13q8 8 17 0", "ink", 2.4)],
+  flat: [line("M15 16h10", "ink", 2.4), line("M-1 16h10", "ink", 2.4)],
+  smirk: [line("M12 15q8 4 13-3", "ink", 2.4), line("M-5 13q11 8 19-4", "ink", 2.4)],
+  shout: [dot(19, 17, 5.5, "dark", 6.5) + dot(19, 20, 3.4, "cheek", 2.4), ""],
+  laugh: ["", shape("M-9 11Q4 16 17 10Q16 26 4 26Q-7 26 -9 11Z", "dark") + dot(4, 22.5, 6, "cheek", 2.8)],
+  oh: [dot(20, 15, 3.4, "dark", 4), dot(4, 16, 3.6, "dark", 4.4)],
+};
+const SMUDGE = [dot(13, 21, 4, "cocoa", 2.6) + dot(26, 14, 2.6, "cocoa", 2.2) + dot(8, 15, 1.8, "cocoa"),
+  dot(-9, 18, 3.4, "cocoa", 2.4) + dot(16, 18, 3, "cocoa", 2.2) + dot(8, 24, 2.6, "cocoa", 1.6)];
+
+// The brother's head: front is 0 from the side and 1 from the front.
+function head(front, eyes, mouth, smudge) {
+  const face = EYES[eyes][front] + (smudge ? SMUDGE[front] : "") + MOUTHS[mouth][front];
+  if (!front) {
+    return dot(0, 0, 31, "skin") + dot(32, 4, 6, "nose", 5) + dot(8, 9, 6.5, "cheek", 5) + face +
+      shape(HAIR_SIDE, "hair") + dot(-9, 5, 6, "skin", 7.5) + dot(-8.4, 6, 3, "skin-deep", 4.2);
+  }
+  return dot(-30, 3, 6, "skin", 7.5) + dot(30, 3, 6, "skin", 7.5) +
+    dot(-31, 4, 2.8, "skin-deep", 4) + dot(31, 4, 2.8, "skin-deep", 4) + dot(0, 0, 31, "skin") +
+    dot(-15, 9, 6, "cheek", 4.6) + dot(21, 9, 6, "cheek", 4.6) + dot(4, 6, 4.6, "nose", 3.8) + face +
+    shape(HAIR_FRONT, "hair");
+}
+
+// Joints are measured from the spot on the floor where he stands. An arm or a leg is a bend and an end, and the near
+// leg comes first. The head is x, y and how far it leans.
+const POSES = {
+  bliss: { hip: [-6, -60], chest: [6, -96], head: [20, -141, -12], toes: 1, front: 0, eyes: "bliss", mouth: "smile",
+    near: [[-20, -84], [-38, -100]], far: [[-12, -76], [-28, -84]],
+    legs: [[[-2, -30], [-11, -8]], [[10, -32], [5, -10]]] },
+  bored: { hip: [-6, -58], chest: [0, -95], head: [9, -138, 2], toes: 0, front: 0, eyes: "bored", mouth: "flat",
+    near: [[-10, -72], [4, -56]], far: [[12, -74], [20, -60]],
+    legs: [[[-7, -28], [-10, -7]], [[6, -28], [6, -7]]] },
+  curious: { hip: [-6, -58], chest: [3, -95], head: [15, -139, -4], toes: 0, front: 0, eyes: "open", mouth: "oh",
+    near: [[4, -66], [24, -74]], far: [[18, -72], [34, -82]],
+    legs: [[[-7, -28], [-10, -7]], [[6, -28], [6, -7]]] },
+  stepA: { hip: [-4, -58], chest: [8, -93], head: [19, -136, 6], toes: 1, front: 0, eyes: "open", mouth: "smirk",
+    near: [[14, -70], [34, -84]], far: [[28, -74], [46, -90]],
+    legs: [[[8, -34], [22, -12]], [[-10, -34], [-22, -8]]] },
+  stepB: { hip: [-4, -61], chest: [8, -96], head: [19, -139, 3], toes: 1, front: 0, eyes: "open", mouth: "smirk",
+    near: [[16, -72], [36, -90]], far: [[26, -72], [44, -84]],
+    legs: [[[-2, -30], [-8, -7]], [[14, -36], [4, -18]]] },
+  reach: { hip: [-4, -60], chest: [8, -98], head: [14, -142, -6], toes: 1, front: 0,
+    eyes: "open", mouth: "smile", behind: true,
+    near: [[58, -98], [60, -166]], far: [[72, -104], [78, -160]],
+    legs: [[[-6, -30], [-10, -8]], [[8, -30], [6, -10]]] },
+  yum: { hip: [-4, -58], chest: [0, -96], head: [2, -140, -6], toes: 0, front: 1, eyes: "bliss", mouth: "smile",
+    near: [[14, -62], [34, -92]], far: [[-14, -72], [-4, -60]],
+    legs: [[[-9, -28], [-13, -7]], [[8, -28], [8, -7]]] },
+  ouch: { hip: [-2, -58], chest: [-8, -95], head: [-12, -139, -10], toes: 0, front: 0, eyes: "ouch", mouth: "shout",
+    near: [[34, -84], [44, -138]], far: [[14, -66], [30, -78]],
+    legs: [[[-10, -28], [-14, -7]], [[8, -30], [14, -7]]] },
+  chew: { hip: [-2, -58], chest: [0, -95], head: [6, -139, 0], toes: 0, front: 0, eyes: "bored", mouth: "flat",
+    near: [[20, -64], [42, -96]], far: [[12, -74], [18, -60]],
+    legs: [[[-7, -28], [-10, -7]], [[6, -28], [6, -7]]] },
+};
+const JOINTS = ["hip", "chest", "head", "near", "far", "legs"];
+const between = (a, b, t) => ({
+  ...b, ...Object.fromEntries(JOINTS.map((joint) => [joint, mix(a[joint], b[joint], t)])),
+});
+const otherLeg = (pose) => ({ ...pose, legs: [pose.legs[1], pose.legs[0]] });
+const WALK = [POSES.stepA, POSES.stepB, otherLeg(POSES.stepA), otherLeg(POSES.stepB)];
+// A walk goes round these four drawings. way is how far he has come, long how far one drawing takes him.
+function stride(way, long) {
+  const i = Math.floor(way / long);
+  return between(WALK[i % 4], WALK[(i + 1) % 4], way / long - i);
+}
+
+// near and far are what he holds in each hand. back turns him to the left.
+function brother(x, pose, { smudge = false, near = "", far = "", back = false } = {}) {
+  const [cx, cy] = pose.chest;
+  const [hx, hy] = pose.hip;
+  const spine = `M${fix(hx)} ${fix(hy)}L${fix(cx)} ${fix(cy)}`;
+  const face = at(pose.head[0], pose.head[1], head(pose.front, pose.eyes, pose.mouth, smudge), pose.head[2]);
+  const nearArm = near + arm([[cx - 3, cy], ...pose.near], "pajama", "skin", "yes");
+  const body = far + arm([[cx + 6, cy], ...pose.far], "pajama-deep", "skin-deep") +
+    leg([[hx + 6, hy], ...pose.legs[1]], "pajama-deep", "stripe-deep", "sock-b", pose.toes) +
+    leg([[hx - 4, hy], ...pose.legs[0]], "pajama", "stripe", "sock", pose.toes) +
+    line(spine, "pajama", 42) + line(spine, "stripe", 42, `${STRIPES}"5 8" stroke-dashoffset="-2"`) +
+    (pose.behind ? nearArm + face : face + nearArm);
+  return dot(x, FLOOR + 4, 34, "shade", 4.5, soft(0.25)) +
+    `<g transform="translate(${fix(x)} ${FLOOR}) scale(${back ? -1 : 1} 1)">${body}</g>`;
+}
+
+function brotherOnStool(eyes, mouth) {
+  const y = 242;
+  const shin = (x, sock) => leg([[x, y + 6], [x * 1.3, y + 24], [x * 1.35, y + 46]], "pajama", "stripe", sock, 1.2);
+  const spine = `M0 ${y}V${y - 36}`;
+  return at(108, 0, line(spine, "pajama", 44) + line(spine, "stripe", 44, `${STRIPES}"5 8" stroke-dashoffset="-2"`) +
+    shin(-13, "sock") + shin(12, "sock-b") + at(0, y - 80, head(1, eyes, mouth, false), -5) +
+    arm([[17, y - 36], [42, y - 6], [-10, y - 12]], "pajama-deep", "skin-deep", "yes") +
+    arm([[-17, y - 36], [-42, y - 2], [16, y - 18]], "pajama", "skin", "yes"));
+}
+
+// Where the tip of his nose is, for a head that leans.
+function noseOf(x, { head: [hx, hy, lean] }) {
+  const turn = (lean * Math.PI) / 180;
+  return [x + hx + 40 * Math.cos(turn) - 4 * Math.sin(turn), FLOOR + hy + 40 * Math.sin(turn) + 4 * Math.cos(turn)];
+}
+
+const peeking = () => at(70, 184, head(1, "open", "smirk", false), 10);
+const fingers = () => count(4, (i) => line(`M56 ${212 + i * 8}H43`, "skin", 7.4));
+const soreFinger = () => dot(47, -148, 4.6, "red") +
+  line("M39-156l-5.5-5.5M48.6-160l1.1-8.2M57.4-155l7.2-5", "red", 2.2);
+const handful = () => [[36, -102], [47, -104], [41, -106], [50, -98]]
+  .map(([x, y]) => dot(x, y, 4, "raisin", 3.2)).join("");
+
+// Grandma and Dad wear their own skin and hair colors in the same face parts.
+const look = (skin, deep, nose, cheek, hair) =>
+  `--skin:${skin};--skin-deep:${deep};--nose:${nose};--cheek:${cheek};--hair:${hair}`;
+const GRANDMA = look("#8f5b3e", "#74452c", "#7f4d33", "#c4594c", "#efe9df");
+const DAD = look("#b97a50", "#9a5f3a", "#a8683f", "#cf6654", "#2a1c18");
+const VISITOR = look("#f0c4a2", "#dba27c", "#e5ab86", "#ea8a78", "#c4622d");
+const face = (eyes, mouth) => dot(0, 0, 30, "skin") + dot(31, 4, 6, "nose", 5) + dot(8, 9, 6.5, "cheek", 5) +
+  EYES[eyes][0] + MOUTHS[mouth][0];
+const person = (x, colors, body) => dot(x, FLOOR + 4, 37, "shade", 4.5, soft(0.25)) +
+  `<g style="${colors}">${at(x, FLOOR, body)}</g>`;
+
+function grandma(x, eyes, mouth) {
+  const curls = [[-27, 10, 9], [-30, -5, 11], [-24, -20, 12], [-9, -29, 12], [7, -30, 10], [18, -25, 7]]
+    .map(([a, b, r]) => dot(a, b, r, "hair")).join("");
+  const bun = dot(-24, -36, 12, "hair") + dot(-24, -36, 7, "string", 7, soft(0.5));
+  const ear = dot(-10, 5, 6, "skin", 7.5) + dot(-10, 14, 2.6, "wrapper");
+  const glasses = '<circle cx="16" cy="-2" r="8.5" fill="var(--shine)" fill-opacity="0.25"' +
+    ' stroke="var(--red)" stroke-width="2"/>' + line("M7.5-3L-8 0", "red", 2);
+  const cup = dot(0, 9, 15, "paper", 3) + shape("M-11-6H11Q11 8 0 8T-11-6Z", "sock-b") +
+    dot(0, -6, 11, "dark", 2.6) + line("M11-4q7 1 3 7l-5 1", "sock-b", 2.6);
+  const skirt = shape("M-22-88Q0-100 24-88L30-18Q2-10-28-18Z", "skirt") +
+    shape("M-26-30Q2-22 29-30L30-18Q2-10-28-18Z", "shade", soft(0.18));
+  const buttons = count(3, (i) => dot(21 - i * 0.6, -122 + i * 13, 2, "paper"));
+  return person(x, GRANDMA, line("M8-30V-6H20M-9-30V-5H4", "sock-b", 11) +
+    arm([[10, -128], [26, -92], [50, -104]], "cardigan-deep", "skin-deep") + skirt +
+    line("M2-92L6-128", "cardigan", 46) + buttons +
+    at(14, -168, bun + face(eyes, mouth) + curls + ear + glasses, -4) +
+    at(52, -116, cup) + arm([[0, -128], [14, -84], [44, -106]], "cardigan", "skin", "yes"));
+}
+
+function dad(x, eyes, mouth) {
+  const hair = shape("M22-21C10-34-14-38-26-22C-34-12-34 4-27 16C-23 17-19 16-17 12C-19 4-18-2-14-8C-4-10 8-14 22-21Z", "hair");
+  const mustache = shape("M9 13Q17 6 31 10Q31 18 22 18Q14 19 9 13Z", "hair");
+  const ear = dot(-12, 5, 6, "skin", 7.5) + dot(-11.4, 6, 3, "skin-deep", 4.2);
+  const flashlight = box(-14, -7, 38, 13, "stripe", 3) + shape("M22-7L34-13V12L22 6Z", "red") +
+    dot(34, -0.5, 3, "dark", 12);
+  const legs = line("M9-60V-6H22M-10-60V-5H4", "wood-light", 12) + line("M9-60V-14", "sage", 17) +
+    line("M-10-60V-13", "sage", 18);
+  const robe = shape("M-26-110Q0-120 27-110L31-42Q2-34-31-42Z", "robe") + line("M0-116L6-168", "robe", 52) +
+    shape("M14-186L30-150 22-112 12-112 20-150Z", "paper") + line("M-24-112Q2-104 27-113", "robe-deep", 8);
+  return person(x, DAD, legs + arm([[12, -170], [46, -166], [74, -176]], "robe-deep", "skin-deep") + robe +
+    at(12, -216, face(eyes, mouth) + hair + ear + mustache, -2) +
+    at(40, -93, flashlight, -10, 1.2) + arm([[0, -170], [2, -114], [36, -93]], "robe", "skin", "yes"));
+}
+
+// The visitor of the pool's web page, dressed for a swim.
+function swimmer(eyes, mouth) {
+  const cap = shape("M-31-4C-33-40 32-42 31-7Q0-17-31-4Z", "red");
+  const goggles = line("M-31-13Q0-26 31-15", "blue", 4) + dot(6, -23, 8.5, "blue", 6.5) +
+    dot(23, -21, 6.5, "blue", 6) + dot(6, -23, 5.6, "stripe", 3.8) + dot(23.5, -21, 4, "stripe", 3.4);
+  const freckles = [[3, 6], [8, 4], [13, 7]].map(([x, y]) => dot(x, y, 1, "skin-deep")).join("");
+  const ear = dot(-10, 6, 5.5, "skin", 7) + dot(-9.5, 7, 2.6, "skin-deep", 3.8);
+  const shoulders = shape("M8 98V84C8 64 60 64 60 84V98Z", "skin") + line("M20 66L25 98M50 68L45 98", "blue", 6);
+  const ponytail = line("M16 50C4 58 10 68 2 78", "hair", 8);
+  return `<g style="${VISITOR}">${shoulders}${ponytail}` +
+    `${at(36, 44, face(eyes, mouth) + freckles + cap + goggles + ear)}</g>`;
+}
+
+// ---- Scent. A ribbon is wide where it leaves the label and thin at the nose. ----
+
+// How many ribbons a strength gets: how far each one sits from the middle, how wide it is, and which color.
+const STRANDS = {
+  0: [],
+  2: [[-9, 9, ""], [9, 9, "light"]],
+  3: [[-15, 10, ""], [0, 10, "light"], [15, 10, ""]],
+};
+
+// Along a curve from one point to another, with a gentle wave laid over it. grown is how much of it is there, from 0
+// to 1. left is how long the movement still takes: the waves drift toward the nose, one in a second, and then lie
+// still.
+function ribbon([from, a, b, to], { width, wave, waves, color, grown = 1, left = 0 }) {
+  const steps = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / 5) + 20;
+  const curved = (t) => mix(mix(mix(from, a, t), mix(a, b, t), t), mix(mix(a, b, t), mix(b, to, t), t), t);
+  const sideways = (path, t) => {
+    const [x1, y1] = path(Math.max(t - 0.01, 0));
+    const [x2, y2] = path(Math.min(t + 0.01, 1));
+    const long = Math.hypot(x2 - x1, y2 - y1) || 1;
+    return [(y1 - y2) / long, (x2 - x1) / long];
+  };
+  const push = ([x, y], [sx, sy], far) => [x + sx * far, y + sy * far];
+  const swing = (t) => Math.sin((t * waves + left) * 2 * Math.PI + 0.4) * Math.min(1, 4 * (1 - t), 0.2 + 4 * t);
+  const waved = (t) => push(curved(t), sideways(curved, t), wave * swing(t));
+  const edges = [[], []];
+  for (let i = 0; i <= steps; i += 1) {
+    const t = (i / steps) * grown;
+    const half = (width / 2) * mix(1, 0.25, t ** 1.5);
+    edges[0].push(push(waved(t), sideways(waved, t), half).map(fix));
+    edges[1].unshift(push(waved(t), sideways(waved, t), -half).map(fix));
+  }
+  return `<path class="ribbon ${color}" d="M${edges[0].join("L")}L${edges[1].join("L")}Z"/>`;
+}
+
+// From the side of a label straight to a nose beside it. The label is drawn again on top, so that the scent comes out
+// from behind it.
+function whiff(tin, words, nose, strength, grown, left) {
+  return STRANDS[strength].map(([off, width, color]) => {
+    const from = [SPOTS[tin] - 34, 208 + off];
+    const middle = mix(from[0], nose[0], 0.5);
+    const path = [from, [middle, from[1]], [middle, nose[1]], nose];
+    return ribbon(path, { width, wave: 6, waves: 1.3, color, grown, left });
+  }).join("") + drawLabel(tin, words);
+}
+
+// From the top of a label, up over the other tins and down to a nose across the room.
+function trail(tin, nose, strength, grown, left) {
+  return STRANDS[strength].map(([off, width, color]) => {
+    const from = [SPOTS[tin] + off * 1.2, 190];
+    const span = from[0] - nose[0];
+    const path = [from, [from[0] + 6, 68 - off * 0.6], [nose[0] + span * 0.55, nose[1] - 46 + off * 0.9], nose];
+    return ribbon(path, { width, wave: Math.min(7, span / 24), waves: Math.max(1.2, span / 95), color, grown, left });
+  }).join("");
+}
+
+// From the first link of the pool's menu to the visitor's nose.
+const poolScent = () => [-9, 0, 9].map((off) => {
+  const path = [[122, 47 + off], [104, 38 + off], [92, 60], [74, 49]];
+  return ribbon(path, { width: 6, wave: 2, waves: 1, color: off ? "" : "light" });
+}).join("");
+
+// ---- The brother's visit: what he does, and when ----
+
+// His speeds, in units of the picture in a second.
+const SNEAK = 240;
+const TIPTOE = 480;
+const RUN = 900;
+// Seconds.
+const SNIFF = 0.38; // at a label
+const LONG_SNIFF = 0.8; // at the reader's own label
+const LOOK = 0.6; // at what he has found
+const LID = 0.3; // for a lid to open or shut
+const WAFT = 0.2; // for a scent to reach a nose beside the tin
+const RISE = 0.7; // for a scent to cross the room
+// Where he stops: how far he is from the middle of a tin.
+const AFAR = 168; // to smell a scent
+const CLOSE = 102; // to sniff at a label that has none
+const REACH = 86; // to lift the lid
+const OUTSIDE = -16; // behind the door
+const DOORWAY = 62; // where he can smell the first tin already
+const HIDDEN = ["raisins", "rice", "chocolate", "tea", "needles"];
+const shelfWith = (words) => ["Raisins", "Rice", words, "Tea", "a picture of cookies"];
+const THINKS = { Raisins: "Ooh. Raisins.", Rice: "Rice. No.", Tea: "Tea. No.", "a picture of cookies": "Cookies!" };
+const FINDS = {
+  chocolate: { pose: POSES.yum, thinks: "Mmmm." },
+  needles: { pose: POSES.ouch, thinks: "Not cookies. Needles. Ow!", near: soreFinger() },
+  raisins: { pose: POSES.chew, thinks: "Raisins. Fine.", near: handful() },
+};
+
+// He sniffs at every label from left to right, then opens the tins that smell strongest to him.
+function planVisit(labels) {
+  const opens = strongest("brother", labels);
+  const beats = [];
+  let x = OUTSIDE;
+  let long = 0;
+  const add = (seconds, beat) => {
+    beats.push({ x, ...beat, seconds, begins: long });
+    long += seconds;
+  };
+  const go = (to, speed) => {
+    add(Math.abs(to - x) / speed, { does: "walk", to, speed });
+    x = to;
+  };
+  labels.forEach((words, tin) => {
+    if (tin) go(SPOTS[tin] - (smell("brother", words) ? AFAR : CLOSE), TIPTOE);
+    else go(DOORWAY, SNEAK);
+    add(tin === MINE ? LONG_SNIFF : SNIFF, { does: "sniff", tin });
+  });
+  for (const tin of opens) {
+    go(SPOTS[tin] - REACH, RUN);
+    add(LID, { does: "open", tin });
+    add(LOOK, { does: "find", tin });
+  }
+  // He turns away, and the lid behind his back shows the reader that the chocolate is still there.
+  if (!opens.includes(MINE)) add(LID, { does: "leave", tin: MINE });
+  return { labels, opens, beats, long };
+}
+
+// ---- What the reader did so far ----
+
+const TITLES = { hide: "Hide the chocolate", swap: "Find the chocolate", clear: "Write what is inside" };
+const byId = (id) => document.getElementById(id);
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+let part = "hide"; // "hide", then "swap", then "clear"
+let label = ""; // what the reader's tin says in part 1
+let lied = false; // whether a lie has worked: from then on both lies are crossed out
+let trick = ""; // the last true label that kept the chocolate safe. The brother uses it against the reader.
+let visit = null; // the plan of the brother's visit, from the moment he is let in
+let shutting = false; // whether the reader's tin was still open when its label was picked
+let shelf = []; // parts 2 and 3: what each tin says when it is vague, and what is inside
+let opened = []; // part 2: the tins the reader has opened
+let names = "clear"; // part 3: the two switches
+let who = "brother";
+let visited = []; // part 3: the pages of the pool that the reader has opened
+let said = "";
+let proud = false; // whether the last visit is one to be proud of
+const did = { hide: false, honest: false, swap: false };
+
+let clock = 0; // seconds since the last action, for everything that moves
+let ends = 0; // when that movement is over
+let finish = null; // what to do then
+let ticking = 0;
+let resting = 0;
+let late = 0; // until when a press is still meant for Skip, although the visit has just ended by itself
+
+const busy = () => clock < ends;
+const meantForSkip = () => Boolean(visit) && performance.now() < late;
+const crossedOut = (words) => lied && CARDS[words].kind === "lie";
+const capital = (word) => word[0].toUpperCase() + word.slice(1);
+const list = (words) => new Intl.ListFormat("en").format(words);
+const shuffled = (things) => things.map((thing) => [Math.random(), thing])
+  .sort(([a], [b]) => a - b).map(([, thing]) => thing);
+const foundIt = () => opened.some((tin) => shelf[tin].inside === "chocolate");
+const searchOver = () => foundIt() || opened.length === TRIES;
+// What the five labels say now.
+const labels = () => (part === "hide" ? shelfWith(label)
+  : shelf.map(({ vague, inside }) => (part === "clear" && names === "clear" ? capital(inside) : vague)));
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+// ---- The picture at this moment: what to draw, what somebody thinks, and where the thought goes ----
+
+function waiting() {
+  const open = [0, 0, 0, 0, 0];
+  open[MINE] = !label ? 1 : shutting ? 1 - share(clock, LID) : 0;
+  const tins = labels().map((words, tin) => drawTin(tin, words || "?", HIDDEN[tin], open[tin])).join("");
+  return { art: stool() + tins + peeking() + door() + fingers() };
+}
+
+const thought = (words) => THINKS[words] ?? CARDS[words].thinks;
+const STOP = 0.12; // seconds he needs to come to a stop
+const settle = (name, since) => between(POSES.stepB, POSES[name], share(since, STOP));
+const HAIR = 62; // from the middle of his head to above his hair
+
+// What the brother does in each step of a visit: his pose, and whatever goes with it.
+const ACTS = {
+  walk(beat, since) {
+    const x = mix(beat.x, beat.to, share(since, beat.seconds));
+    const before = visit.beats[visit.beats.indexOf(beat) - 1];
+    const thinks = before?.does === "sniff" && beat.speed === TIPTOE ? thought(visit.labels[before.tin]) : "";
+    return { x, thinks, pose: stride(Math.abs(x - beat.x), beat.speed / 16), back: beat.to < beat.x };
+  },
+  sniff({ x, tin }, since, left) {
+    const words = visit.labels[tin];
+    const strength = smell("brother", words);
+    const unsure = strength < 3 || CARDS[words]?.kind === "tease";
+    const pose = settle(!strength ? "bored" : unsure ? "curious" : "bliss", since);
+    const scent = whiff(tin, words, noseOf(x, pose), strength, share(since, WAFT), left);
+    return { pose, scent, thinks: thought(words) };
+  },
+  open: (beat, since) => ({ pose: settle("reach", since) }),
+  find: ({ tin }) => FINDS[HIDDEN[tin]],
+  leave: () => ({ ...FINDS[HIDDEN[visit.opens.at(-1)]], back: true }),
+};
+
+const began = (does, tin) =>
+  visit.beats.find((beat) => beat.does === does && beat.tin === tin)?.begins ?? Infinity;
+const eaten = () => began("find", MINE) <= clock; // so far: the plan of the visit already knows more
+
+function visiting() {
+  const now = Math.min(clock, visit.long);
+  const beat = visit.beats.findLast(({ begins }) => begins <= now);
+  const taken = eaten();
+  const tins = visit.labels.map((words, tin) => {
+    const open = share(now - Math.min(began("open", tin), began("leave", tin)), LID);
+    return drawTin(tin, words, tin === MINE && taken ? "wrapper" : HIDDEN[tin], open);
+  }).join("");
+  const { x = beat.x, pose, thinks, scent = "", back = false, near = "" } =
+    ACTS[beat.does](beat, now - beat.begins, visit.long - now);
+  const hands = { near };
+  if (taken) {
+    const free = near ? "far" : "near"; // the chocolate changes hands when the needles hurt him
+    const [handX, handY] = pose[free][1];
+    hands[free] = at(handX + 5, handY - (near ? 9 : 15), bar(true), 11, 0.68);
+  }
+  const him = brother(x, pose, { smudge: taken, back, ...hands });
+  const [headX, headY] = pose.head;
+  const art = stool() + tins + him + scent + door();
+  return { art, thinks, x: back ? x - headX : x + headX, y: FLOOR + headY - HAIR };
+}
+
+function searching() {
+  const tins = shelf.map(({ vague, inside }, tin) => {
+    const open = !opened.includes(tin) ? 0 : tin === opened.at(-1) ? share(clock, LID) : 1;
+    return drawTin(tin, vague, inside, open);
+  }).join("");
+  const [eyes, mouth] = !searchOver() ? ["bliss", "smirk"] : foundIt() ? ["open", "oh"] : ["bliss", "laugh"];
+  return { art: stool() + tins + brotherOnStool(eyes, mouth) + door() };
+}
+
+// Where each person stands in part 3, and where the nose and the top of the head are.
+const PLACES = {
+  brother: {
+    name: "Your brother", person: (x, mood) => brother(x, POSES[mood]),
+    x: 76, nose: [137, 193], top: 133,
+  },
+  grandma: { name: "Grandma", person: grandma, x: 88, nose: [138, 171], top: 128 },
+  dad: { name: "Dad, with a dead flashlight in the dark,", person: dad, x: 94, nose: [142, 124], top: 84 },
+};
+
+function smelling() {
+  const { x, nose, top, person } = PLACES[who];
+  const strengths = labels().map((words) => smell(who, words));
+  const called = strengths.some(Boolean);
+  const tins = labels().map((words, tin) => drawTin(tin, words, shelf[tin].inside, 0)).join("");
+  const somebody = called ? person(x, "bliss", "smile") : person(x, "bored", "flat");
+  const dark = who === "dad" ? box(0, 0, 640, 360, "blackout", 0, soft(0.52)) + night() : "";
+  const grown = share(clock, RISE);
+  const scent = strengths.map((strength, tin) => trail(tin, nose, strength, grown, ends - clock)).join("");
+  const thinks = called ? PEOPLE[who].thinks : "Hm.";
+  return { art: tins + somebody + door() + dark + scent, thinks, x: x + 14, y: top };
+}
+
+const PICTURES = { hide: () => (visit ? visiting() : waiting()), swap: searching, clear: smelling };
+// A place in the picture, for what lies on top of it. The picture is 640 units wide and 360 high.
+const across = (x) => `${fix(x / 6.4)}%`;
+const down = (y) => `${fix(y / 3.6)}%`;
+
+function draw() {
+  const { art, thinks = "", x, y } = PICTURES[part]();
+  byId("now").innerHTML = art;
+  const bubble = byId("thought");
+  bubble.hidden = !thinks;
+  bubble.textContent = thinks;
+  if (!thinks) return bubble.removeAttribute("style");
+  const half = Math.ceil(bubble.offsetWidth / 2) + 4;
+  bubble.style.left = `clamp(${half}px, ${across(x)}, calc(100% - ${half}px))`;
+  bubble.style.top = `calc(${down(y)} - 14px)`;
+}
+
+// ---- Movement. The clock starts again with every action, and the picture is drawn from it. ----
+
+function rest() {
+  cancelAnimationFrame(ticking);
+  clearTimeout(resting);
+  clock = ends;
+  const then = finish;
+  finish = null;
+  then?.();
+  paint();
+}
+
+const FADE = 400; // milliseconds of a soft fade
+const STILL = 2000; // milliseconds that the calm version stands still on the way
+const LATE = 600; // milliseconds
+function end() {
+  late = performance.now() + LATE;
+  rest();
+}
+
+// The old picture stays on top for a moment and fades away.
+function dissolve() {
+  const old = byId("view").cloneNode(true);
+  for (const node of [old, ...old.querySelectorAll("[id]")]) node.removeAttribute("id");
+  old.setAttribute("aria-hidden", "true");
+  old.classList.add("leaving");
+  byId("view").after(old);
+  old.animate([{ opacity: 1 }, { opacity: 0 }], FADE).onfinish = () => old.remove();
+}
+
+// still is the one moment on the way that the calm version stops at. Without it, the calm version goes to the end.
+function start(seconds, { then = null, still = 0, soften = false } = {}) {
+  cancelAnimationFrame(ticking);
+  clearTimeout(resting);
+  byId("screen").querySelector(".leaving")?.remove();
+  late = 0;
+  finish = then;
+  ends = seconds;
+  clock = calm.matches ? still || seconds : 0;
+  if (soften || (calm.matches && seconds)) dissolve();
+  if (!busy()) return rest();
+  paint();
+  if (calm.matches) {
+    resting = setTimeout(() => {
+      dissolve();
+      end();
+    }, STILL);
+    return;
+  }
+  let began = 0;
+  const tick = (now) => {
+    began ||= now;
+    clock = (now - began) / 1000;
+    if (!busy()) return end();
+    draw();
+    ticking = requestAnimationFrame(tick);
+  };
+  ticking = requestAnimationFrame(tick);
+}
+
+// ---- What the reader can do ----
+
+function pick(text) {
+  shutting = !label || Boolean(visit);
+  const before = !label ? "Lid on." : !visit ? "New label."
+    : eaten() ? "Another bar, a new label." : "Same bar, new label.";
+  said = `${before} Now your tin says "${text}".`;
+  proud = false;
+  label = text;
+  visit = null;
+  start(shutting ? LID : 0);
+}
+
+function letIn() {
+  if (visit && busy()) return end();
+  if (meantForSkip()) return;
+  proud = false;
+  if (!label || crossedOut(label)) {
+    said = label ? "That label is not true. Pick a true one." : "Pick a label first. Then he can come in.";
+    return paint();
+  }
+  visit = planVisit(shelfWith(label));
+  said = "In he comes, on tiptoe, sniffing at every label.";
+  const first = visit.beats.find(({ does, tin }) => does === "sniff" && tin === visit.opens[0]);
+  start(visit.long, { then: judge, still: first.begins + first.seconds / 2 });
+}
+
+function judge() {
+  const { kind, said: line } = CARDS[label];
+  const safe = !visit.opens.includes(MINE);
+  const honest = safe && kind !== "lie";
+  proud = honest;
+  did.hide ||= safe;
+  lied ||= safe && !honest;
+  if (honest) {
+    trick = label;
+    did.honest = true;
+    said = "Safe, and every word is true. He sniffed at it and walked on.";
+  } else {
+    said = safe && !did.honest ? `${line} Now hide it without lying.` : line;
+  }
+  if (document.activeElement.name === "label" && crossedOut(document.activeElement.value)) byId("enter").focus();
+}
+
+// A new part begins: the next key press lands on its first control. The page moves only as far as it must to show the
+// whole part. When that does not fit, the task comes first.
+function turnTo(control) {
+  control.focus({ preventScroll: true });
+  document.querySelector(".play").scrollIntoView({ block: "nearest" });
+  document.querySelector(".task:not([hidden])").scrollIntoView({ block: "nearest" });
+}
+
+function swapPlaces() {
+  if (meantForSkip()) return;
+  part = "swap";
+  const others = shuffled(VAGUE.filter((text) => text !== trick));
+  const contents = shuffled(CONTENTS);
+  shelf = others.toSpliced(MINE, 0, trick).map((vague, tin) => ({ vague, inside: contents[tin] }));
+  opened = [];
+  visit = null;
+  proud = false;
+  said = `He shut all five tins and sat down. He even used your label "${trick}".`;
+  start(0, { soften: true });
+  turnTo(byId("tins").firstElementChild);
+}
+
+function again() {
+  const contents = shuffled(CONTENTS);
+  shelf = shelf.map(({ vague }, tin) => ({ vague, inside: contents[tin] }));
+  opened = [];
+  said = "He mixed up what is inside. The labels still fit. All of them.";
+  start(0, { soften: true });
+  byId("tins").firstElementChild.focus();
+}
+
+function openTin(tin) {
+  if (searchOver() || opened.includes(tin)) return;
+  opened.push(tin);
+  if (!searchOver()) said = `${capital(shelf[tin].inside)}. You may open one more.`;
+  else if (foundIt()) said = "You found it! But no label told you. Each one would fit every tin. That was luck.";
+  else said = "Two tins, no chocolate. Which label could have helped you? None. Each one would fit every tin.";
+  did.swap ||= searchOver();
+  start(LID);
+}
+
+function smellAgain() {
+  said = PEOPLE[who][names];
+  start(names === "clear" ? RISE : 0, { soften: calm.matches });
+}
+
+function openLink(link) {
+  const page = MENU[names][link][1];
+  if (page !== visited.at(-1)) visited.push(page); // a second click on the open page is not another try
+  paint();
+}
+
+function writeInside() {
+  part = "clear";
+  names = "clear";
+  who = "brother";
+  visited = [];
+  said = PEOPLE[who][names];
+  start(RISE, { soften: true });
+  turnTo(document.querySelector('input[name="names"]:checked'));
+}
+
+function restart() {
+  [part, label, lied, trick, visit, shutting, shelf, opened, names, who, visited, said, proud] =
+    ["hide", "", false, "", null, false, [], [], "clear", "brother", [], "", false];
+  Object.assign(did, { hide: false, honest: false, swap: false });
+  start(0);
+}
+
+// ---- The page ----
+
+// The picture in words, for everybody who cannot see it.
+function describe() {
+  const shown = labels().map((words) => words || "a question mark");
+  const says = `Five tins on a kitchen shelf. The labels: ${list(shown)}.`;
+  if (part === "clear") {
+    const calls = shown.filter((words) => smell(who, words));
+    const scent = calls.length ? `Scent rises from ${list(calls)}` : "No scent rises from any of them";
+    return `${says} ${PLACES[who].name} stands beside them. ${scent}.`;
+  }
+  if (part === "swap") {
+    const mood = !searchOver() ? "very pleased" : foundIt() ? "surprised" : "laughing";
+    return `${says} Your brother sits on a stool with folded arms, ${mood}.`;
+  }
+  if (!visit) {
+    const chocolate = label ? "" : ", with a bar of chocolate sticking out";
+    return `${says} The one in the middle is yours${chocolate}. Your little brother peeks around the door.`;
+  }
+  if (busy()) return `${says} Your little brother tiptoes along the shelf and sniffs at them.`;
+  return visit.opens.includes(MINE)
+    ? "Your tin is empty. Your brother has chocolate on his face. The needles in the cookie tin hurt his finger."
+    : "Your brother chews on raisins and looks the other way. Behind his back, the chocolate is still in your tin.";
+}
+
+function paintSteps() {
+  byId("steps").hidden = part === "clear";
+  const now = ["hide", "honest", "swap"].find((step) => !did[step]);
+  for (const item of byId("steps").children) {
+    const current = item.dataset.step === now;
+    item.classList.toggle("done", did[item.dataset.step]);
+    item.classList.toggle("now", current);
+    if (current) item.setAttribute("aria-current", "step");
+    else item.removeAttribute("aria-current");
+  }
+}
+
+function paintCards() {
+  const walking = Boolean(visit) && busy();
+  for (const input of byId("cards").querySelectorAll("input")) {
+    input.disabled = crossedOut(input.value);
+    input.checked = input.value === label && !input.disabled;
+  }
+  byId("crossed").hidden = !lied;
+  byId("enter").textContent = walking ? "Skip" : !label ? "Pick a label first"
+    : crossedOut(label) ? "Pick a true label" : "Let him in";
+  byId("enter").classList.toggle("primary", !walking && !trick);
+  byId("enter").setAttribute("aria-disabled", !label || (crossedOut(label) && !walking));
+  byId("swap").hidden = !trick;
+}
+
+function paintTins() {
+  const over = part === "swap" && searchOver();
+  for (const [tin, button] of [...byId("tins").children].entries()) {
+    const { vague = "", inside = "" } = shelf[tin] ?? {};
+    const open = opened.includes(tin);
+    const shut = over ? `${vague}: still shut` : `Open the tin that says ${vague}`;
+    button.classList.toggle("open", open);
+    button.setAttribute("aria-disabled", open || over);
+    button.setAttribute("aria-label", open ? `${vague}: ${inside} inside` : shut);
+    button.firstElementChild.textContent = open ? capital(inside) : "Open";
+    button.firstElementChild.hidden = over && !open;
+  }
+  byId("after").hidden = !over;
+}
+
+function paintSwitches() {
+  for (const input of document.querySelectorAll('input[name="names"]')) input.checked = input.value === names;
+  for (const input of document.querySelectorAll('input[name="who"]')) input.checked = input.value === who;
+}
+
+// What the visitor of the pool knows about Sunday by now.
+function sunday() {
+  if (!visited.length) return "Click a link to find out.";
+  const page = visited.at(-1);
+  const clicks = visited.indexOf(HOURS) + 1; // how many it took. 0: the answer is still missing
+  if (page !== HOURS) {
+    const [text] = MENU[names].find(([, behind]) => behind === page);
+    if (names === "clear") return `"${text}" is about ${ABOUT[page]}, just as it says.`;
+    return `"${text}" is about ${ABOUT[page]}.${clicks ? "" : " Try another link."}`;
+  }
+  if (names === "clear") return "Yes, from 9 to 5. The link told you where to look.";
+  return clicks > 1 ? `Yes, from 9 to 5. That took you ${clicks} clicks, because no link told you.`
+    : "Yes, from 9 to 5. You got there with one click, but no link told you. That was luck.";
+}
+
+function paintPool() {
+  const clear = names === "clear";
+  [...byId("menu").children].forEach((item, link) => {
+    item.firstElementChild.textContent = MENU[names][link][0];
+    item.firstElementChild.classList.toggle("strong", clear && !link);
+  });
+  const page = visited.at(-1) ?? "Welcome!";
+  byId("water").textContent = page === HOURS ? `${HOURS}: Saturday and Sunday, 9 to 5` : page;
+  if (byId("sunday").textContent !== sunday()) byId("sunday").textContent = sunday();
+  byId("visitor").innerHTML = clear ? swimmer("bliss", "smile") + poolScent()
+    : visited.includes(HOURS) ? swimmer("open", "smile") : swimmer("bored", "flat");
+}
+
+function paint() {
+  for (const node of document.querySelectorAll("[data-part]")) node.hidden = !node.matches(`[data-part~="${part}"]`);
+  byId("try").textContent = TITLES[part];
+  byId("moral").textContent = names === "clear" ? "Now you know where to go before you open anything."
+    : "The labels are true, but nobody knows where to go.";
+  const line = said.replace(/".*?"/g, (words) => words.replaceAll(" ", "\u00a0")); // a label is never cut in two
+  if (byId("status").textContent !== line) byId("status").textContent = line;
+  byId("status").classList.toggle("plain", !proud);
+  paintSteps();
+  paintCards();
+  paintTins();
+  paintSwitches();
+  paintPool();
+  byId("view").setAttribute("aria-label", describe());
+  byId("view").classList.toggle("blackout", part === "clear" && who === "dad");
+  draw();
+}
+
+// ---- Setting up ----
+
+byId("view").innerHTML = `<g>${kitchen()}</g><g id="now"></g>`;
+for (const text of Object.keys(CARDS)) {
+  const card = element("label");
+  const input = element("input");
+  Object.assign(input, { type: "radio", name: "label", value: text, autocomplete: "off" });
+  input.addEventListener("change", () => pick(text));
+  card.append(input, element("span", "", text));
+  byId("cards").append(card);
+}
+SPOTS.forEach((x, tin) => {
+  const button = element("button");
+  button.type = "button";
+  button.style.left = across(x - 46.7); // half as wide as the button
+  button.append(element("span"));
+  button.addEventListener("click", () => openTin(tin));
+  byId("tins").append(button);
+});
+MENU.clear.forEach((_, link) => {
+  const item = element("li");
+  const button = element("button");
+  button.type = "button";
+  button.addEventListener("click", () => openLink(link));
+  item.append(button);
+  byId("menu").append(item);
+});
+// The second click of a double click must not skip the visit that the first one started. A third one, however quick, is
+// meant for Skip. After that, quick clicks count for nothing: he would come in again and take the result away.
+byId("enter").addEventListener("click", (event) => (event.detail < 2 || (event.detail > 2 && busy())) && letIn());
+byId("swap").addEventListener("click", swapPlaces);
+byId("again").addEventListener("click", again);
+byId("write").addEventListener("click", writeInside);
+byId("reset").addEventListener("click", restart);
+for (const input of document.querySelectorAll('input[name="names"], input[name="who"]')) {
+  input.addEventListener("change", () => {
+    if (input.name === "names") [names, visited] = [input.value, []];
+    else who = input.value;
+    smellAgain();
+  });
+}
+// The second press of a double click counts only where the first one landed. By then another button may stand there, or a
+// word, which it would mark. A key held down counts once, for the same reason.
+let onto = null;
+document.addEventListener("mousedown", (event) => {
+  if (event.detail < 2) onto = event.target.closest("button, label");
+  else if (onto) event.preventDefault();
+});
+document.addEventListener("click", (event) => {
+  if (event.detail > 1 && event.target.closest("button, label") !== onto) event.stopPropagation();
+}, true);
+document.addEventListener("keydown", (event) => {
+  if (event.repeat && event.key === "Enter") event.preventDefault();
+});
+paint();
+</script>
+</body>
+</html>

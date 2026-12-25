@@ -19,6 +19,10 @@ export const specimenOrder = [
   "input-buffering",
   "optimistic-ui",
   "progressive-disclosure",
+  "hitstop",
+  "information-scent",
+  "graceful-degradation",
+  "perceived-latency",
   "shader",
   "fresnel-shader",
   "dithering",
@@ -46,6 +50,7 @@ export const specimenOrder = [
   "stagger",
   "squash-and-stretch",
   "parallax",
+  "impact-frame",
 ] as const;
 
 export type SpecimenId = (typeof specimenOrder)[number];
@@ -336,6 +341,118 @@ const terms: Record<SpecimenId, TermSource> = {
     demo: { renderer: "canvas-2d", module: "inputbuffer" },
     status: "reviewed",
   },
+  hitstop: {
+    id: "hitstop",
+    name: "Hitstop",
+    aliases: ["hitlag", "hit pause", "hit freeze"],
+    category: "ux-flow",
+    tags: [
+      "game feel", "games", "freeze frame", "impact freeze", "blockstop", "hitstun", "slow motion", "punch",
+      "sword", "hits feel weak", "heavy hit", "weight",
+    ],
+    meaning:
+      "In a game, the action stops for a tiny moment when something is hit, then goes on. That short stop makes the hit feel heavy.",
+    useWhen: [
+      "A hit should feel heavy: a punch, a sword, a crash, a hard landing",
+      "Players cannot tell whether they hit, or small and big hits feel the same",
+    ],
+    avoidWhen: [
+      "There are many hits every second, or one swing hits a whole crowd: the game would stutter",
+      "Several people play at once: whoever stands still is easy to hit",
+    ],
+    related: ["impact-frame", "squash-and-stretch", "input-buffering", "coyote-time"],
+    prompt: {
+      phrase: "add hitstop to the hits",
+      pairsWith: ["impact-frame", "input-buffering"],
+    },
+    demo: { renderer: "css-svg", module: "hitstop" },
+    illustration: "hitstop-drawing",
+    status: "reviewed",
+  },
+  "information-scent": {
+    id: "information-scent",
+    name: "Information Scent",
+    aliases: ["scent of information"],
+    category: "ux-flow",
+    tags: [
+      "scent trail", "trigger words", "link text", "information foraging", "clickbait", "menu names", "labels",
+      "navigation", "wrong link", "cannot find", "learn more", "findability",
+    ],
+    meaning:
+      "How strongly a link or a sign hints that the thing you want is behind it. People tend to follow the strongest hint, a bit like a dog follows a smell to food.",
+    useWhen: [
+      "You name links, buttons or menu items, or several links all say “Learn more”",
+      "People keep going back, or give up and use the search",
+    ],
+    avoidWhen: [
+      "The page behind the link does not keep the promise: fix that page first",
+      "You have not decided yet who the link is for, and what that person came to do",
+    ],
+    related: ["visual-hierarchy", "progressive-disclosure", "wireframe"],
+    prompt: {
+      phrase: "give the links a strong information scent",
+      pairsWith: ["visual-hierarchy", "progressive-disclosure"],
+    },
+    demo: { renderer: "css-svg", module: "scent" },
+    illustration: "scent-drawing",
+    status: "reviewed",
+  },
+  "graceful-degradation": {
+    id: "graceful-degradation",
+    name: "Graceful Degradation",
+    aliases: ["fail soft"],
+    category: "ux-flow",
+    tags: [
+      "fallback", "plan b", "fault tolerance", "failover", "degraded mode", "fail safe", "progressive enhancement",
+      "error handling", "something broke", "outage", "offline", "still works",
+    ],
+    meaning:
+      "When one part breaks, the rest carries on in a simpler way instead of stopping. You lose the extras, but you can still do the main thing you came for.",
+    useWhen: [
+      "The broken part is an extra: a shop can lose its “You may also like” list and still sell",
+      "Stopping would leave people stuck, or they come with old phones and a weak signal",
+    ],
+    avoidWhen: [
+      "Carrying on could hurt someone, or people could believe something wrong, like an old price",
+      "It has to happen fully or not at all, like a payment",
+    ],
+    related: ["empty-state", "skeleton-screen", "optimistic-ui"],
+    prompt: {
+      phrase: "use graceful degradation",
+      pairsWith: ["empty-state", "skeleton-screen"],
+    },
+    demo: { renderer: "css-svg", module: "degradation" },
+    illustration: "degradation-drawing",
+    status: "reviewed",
+  },
+  "perceived-latency": {
+    id: "perceived-latency",
+    name: "Perceived Latency",
+    aliases: ["perceived waiting time"],
+    category: "ux-flow",
+    tags: [
+      "perceived performance", "perceived speed", "loading", "loading time", "response time", "waiting", "wait",
+      "feels slow", "spinner", "progress bar", "too long",
+    ],
+    meaning:
+      "How long a wait feels. What you see and do in the meantime can make it feel shorter or longer than it really is. Latency is another word for the wait.",
+    useWhen: [
+      "The wait cannot get shorter: a slow connection, a big file, a computer far away",
+      "A press needs longer than a second to show its result",
+    ],
+    avoidWhen: [
+      "You can still cut the real wait: do that first",
+      "It would hide a failure: take the waiting sign away once nothing is working behind it",
+    ],
+    related: ["skeleton-screen", "optimistic-ui", "easing-curve"],
+    prompt: {
+      phrase: "lower the perceived latency",
+      pairsWith: ["skeleton-screen", "optimistic-ui"],
+    },
+    demo: { renderer: "css-svg", module: "latency" },
+    illustration: "latency-drawing",
+    status: "reviewed",
+  },
   "spatial-flow": {
     id: "spatial-flow",
     name: "Spatial Flow",
@@ -424,6 +541,34 @@ const terms: Record<SpecimenId, TermSource> = {
     related: ["isometric", "spatial-flow", "easing-curve"],
     prompt: { phrase: "add parallax", pairsWith: ["isometric", "easing-curve"] },
     demo: { renderer: "css-svg", module: "parallax" },
+    status: "reviewed",
+  },
+  "impact-frame": {
+    id: "impact-frame",
+    name: "Impact Frame",
+    aliases: [],
+    category: "motion",
+    tags: [
+      "shock frame", "manga flash", "inverted frame", "white flash", "hit flash", "smear frame", "anime hit",
+      "black and white flash", "speed lines", "punch", "impact", "game feel",
+    ],
+    meaning:
+      "In a cartoon or a game, one drawing that looks very different from all the others, often plain black and white. It flashes for a tiny moment when something is hit. It is gone at once, but you feel it.",
+    useWhen: [
+      "One big moment should feel strong: a final blow, a goal, a sale",
+      "The motion is right, and the hit still feels soft",
+    ],
+    avoidWhen: [
+      "Every hit gets one: soon nobody feels any of them",
+      "Flashes would come more than three times in a second, or the viewer asked for less motion: flashing can start a seizure",
+    ],
+    related: ["hitstop", "squash-and-stretch", "easing-curve", "halftone"],
+    prompt: {
+      phrase: "add an impact frame when it lands",
+      pairsWith: ["hitstop", "squash-and-stretch"],
+    },
+    demo: { renderer: "css-svg", module: "impact-frame" },
+    illustration: "impact-frame-drawing",
     status: "reviewed",
   },
   shader: {

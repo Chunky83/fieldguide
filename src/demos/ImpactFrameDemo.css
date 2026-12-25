@@ -1,0 +1,50 @@
+/* Mostly dark, because the picture is mostly light. */
+.impact-lot[data-look="Black and white"] .impact-lot-body {
+  filter: grayscale(1) contrast(4) invert(1);
+}
+
+.impact-lot[data-look="Flipped colors"] .impact-lot-body {
+  filter: invert(1);
+}
+
+.impact-lot[data-look="Two colors"] .impact-lot-body {
+  filter: grayscale(1) contrast(4);
+}
+
+/* A color that fades would outlast the frame it belongs to. */
+.impact-lot-body * {
+  transition: none;
+}
+
+/* Small gray letters would lose their thin strokes. */
+.impact-lot[data-look="Black and white"] .impact-lot-body,
+.impact-lot[data-look="Two colors"] .impact-lot-body {
+  --fg-secondary: #000000;
+}
+
+.impact-lot[data-look="Two colors"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #ffd21f;
+  mix-blend-mode: multiply;
+}
+
+.impact-stamp {
+  top: 3.9rem;
+  left: 68%;
+  width: 11rem;
+  margin-left: -5.5rem;
+  padding-block: 0.25rem;
+  border: 5px solid;
+  border-radius: 10px;
+  outline: 2px solid;
+  outline-offset: 3px;
+  color: #b3171b;
+  font-size: 2.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+  text-align: center;
+  mix-blend-mode: multiply;
+}

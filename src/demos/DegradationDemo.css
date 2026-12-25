@@ -1,0 +1,24 @@
+.degradation-site {
+  --map-land: #ece7dc;
+  --map-street: #ffffff;
+  --map-water: #a9cfdc;
+  --map-park: #c9dcb3;
+  --map-pier: #b8a48a;
+  --map-pin: #c2402e;
+  --map-ink: #46525c;
+}
+
+.dark .degradation-site {
+  --map-land: #2a2d31;
+  --map-street: #474c53;
+  --map-water: #1f3f4c;
+  --map-park: #2f4230;
+  --map-pier: #7a6a55;
+  --map-pin: #e0604c;
+  --map-ink: #c2ccd4;
+}
+
+.degradation-site .map-words {
+  fill: var(--map-ink);
+  font: 500 9px var(--font-sans);
+}
