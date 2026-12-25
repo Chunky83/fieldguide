@@ -784,11 +784,14 @@ const BY_HAND = {
       replay.evaluate((button) => {
         button.click();
         return new Promise((resolve) => {
+          const end = performance.now() + 2000;
+          let frames = 0;
           requestAnimationFrame(function look() {
             const items = [...document.querySelectorAll("[data-testid=stagger-items] li")];
             const shown = items.map((item) => Number(getComputedStyle(item).opacity));
+            const over = ++frames > 60 && performance.now() > end;
             if (shown[0] > shown.at(-1) + 0.5) resolve(true);
-            else if (shown.every((opacity) => opacity === 1)) resolve(false);
+            else if (over || shown.every((opacity) => opacity === 1)) resolve(false);
             else requestAnimationFrame(look);
           });
         });
