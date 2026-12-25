@@ -8,6 +8,7 @@ import {
   ColorPickerSwatch,
 } from "@ui-sdk/react/color-picker"
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover"
+import { usePopupInSight } from "@/hooks/usePopupInSight"
 
 const thumb =
   "size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-(--color-picker-color) shadow-[0_0_0_1px_rgb(0_0_0/0.4)] has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-ring/50"
@@ -21,10 +22,13 @@ function ColorPicker({
   value: string
   onValueChange: (value: string) => void
 }) {
+  const { open, setOpen, button } = usePopupInSight()
+
   return (
     <ColorPickerPrimitive aria-label={label} value={value} onValueChange={onValueChange}>
-      <Popover>
+      <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
+          ref={button}
           aria-label={`${label}, ${value}`}
           className="flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-[var(--fg-border-strong)] bg-[var(--fg-surface)] pr-2.5 pl-1.5 font-mono text-xs text-[var(--fg-text)] transition-colors outline-none hover:border-[var(--fg-accent)] focus-visible:ring-3 focus-visible:ring-ring/50"
         >

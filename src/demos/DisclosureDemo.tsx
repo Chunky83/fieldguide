@@ -17,6 +17,7 @@ import { useState } from "react";
 import { Verdict } from "@/components/demo/Verdict";
 import { useSandbox } from "@/components/sandbox/useSandbox";
 import { Button } from "@/components/ui/button";
+import { usePopupInSight } from "@/hooks/usePopupInSight";
 import {
   COMMON_COUNT,
   countOf,
@@ -243,11 +244,17 @@ interface RowProps {
 }
 
 function Row({ option: { id, label, choices }, value, onChange }: RowProps) {
+  const { open, setOpen, button } = usePopupInSight();
   return (
     <div data-testid="disclosure-row" className="flex min-h-8 items-center justify-between gap-3">
-      <Select value={value} onValueChange={(next) => next !== null && onChange(id, String(next))}>
+      <Select
+        value={value}
+        onValueChange={(next) => next !== null && onChange(id, String(next))}
+        open={open}
+        onOpenChange={setOpen}
+      >
         <SelectLabel className="text-sm text-[var(--fg-text)]">{label}</SelectLabel>
-        <SelectTrigger className={SELECT}>
+        <SelectTrigger ref={button} className={SELECT}>
           <SelectValue />
           <ChevronDown aria-hidden className="size-4 text-[var(--fg-secondary)]" />
         </SelectTrigger>

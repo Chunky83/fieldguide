@@ -214,6 +214,51 @@ async function drag(page, target, right, down) {
   await page.mouse.up();
 }
 
+// An open popup lies above everything, so one that outlives its button would hang over the header.
+async function closesOutOfSight(page, button, name) {
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await button.scrollIntoViewIfNeeded();
+  await button.click();
+  const popups = async () => page.locator(":popover-open").count();
+  await until(async () => (await popups()) === 1, `${name} does not open`);
+  await page.locator("main").hover({ position: { x: 200, y: 200 } });
+  const top = () => page.evaluate(() => window.scroller().scrollTop);
+  const turn = async (by) => {
+    const to = (await top()) + by;
+    await page.mouse.wheel(0, by);
+    const there = async () => Math.abs((await top()) - to) < 1;
+    await until(there, `with ${name} open the wheel does not take the page to ${to}px`);
+    // Whatever would close the popup or pull the page back has had its turn by then.
+    await page.waitForTimeout(200);
+    check(await there(), `after a turn of the wheel ${name} pulls the page from ${to}px to ${await top()}px`);
+  };
+  const bottom = () => button.evaluate((node) => Math.round(node.getBoundingClientRect().bottom));
+  const edge = await page.evaluate(() => Math.round(window.scroller().getBoundingClientRect().top));
+  await turn((await bottom()) - edge - 12);
+  check((await popups()) === 1, `${name} closes while its button is still partly in sight`);
+  // Far enough for a popup that is still open to reach the theme button.
+  const away = (await bottom()) + 4;
+  await turn(away);
+  check((await popups()) === 0, `${name} stays open after its button left the page`);
+  const theme = page.getByRole("button", { name: /^Switch to/ });
+  const free = await theme.evaluate((node) => {
+    const { x, y, width, height } = node.getBoundingClientRect();
+    return node.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  });
+  check(free, `${name} lies over the theme button`);
+  const back = await button.evaluate((node) => node === document.activeElement);
+  check(back, `the focus does not go back to the button of ${name}`);
+
+  // The button has the focus out of sight. A key that opens the popup brings both back.
+  await page.keyboard.press("Enter");
+  await until(async () => (await popups()) === 1, `${name} does not open again from the keyboard`);
+  await until(async () => (await bottom()) > edge, `${name} opens with its button out of sight`);
+  await page.keyboard.press("Escape");
+  await until(async () => (await popups()) === 0, `Escape does not close ${name}`);
+  await page.evaluate(() => window.scroller().scrollTo(0, 0));
+  await page.setViewportSize(DESKTOP);
+}
+
 // Runs the noise of the page's own shader on the graphics card, along the line that the chart shows.
 function landInShader({ count, octaves, scale, height }) {
   const source = window.shaders.find((text) => text.includes("float fbm("));
@@ -407,7 +452,7 @@ const BY_HAND = {
     await stage.getByText("You found all 3 actions").waitFor();
   },
 
-  async "progressive-disclosure"({ stage, panel }) {
+  async "progressive-disclosure"({ page, stage, panel }) {
     const rows = stage.getByTestId("disclosure-row");
     const shows = (count) => until(async () => (await rows.count()) === count, `it does not show ${count} options`);
     await shows(3);
@@ -422,6 +467,7 @@ const BY_HAND = {
     await shows(1);
     await panel.getByRole("radio", { name: "Simple first" }).click();
     await shows(3);
+    await closesOutOfSight(page, rows.first().getByRole("combobox"), "the list of the first option");
   },
 
   async "coyote-time"({ page, stage, panel }) {
@@ -625,7 +671,7 @@ const BY_HAND = {
     await turnTheView(visit);
   },
 
-  async "mesh-gradient"({ page, stage, redraws, rewrites }) {
+  async "mesh-gradient"({ page, stage, panel, redraws, rewrites }) {
     const field = () => stage.getByTestId("mesh-canvas").evaluate((node) => node.toDataURL());
     const second = stage.getByRole("button", { name: /^Color 2,/ });
     let before = await field();
@@ -635,6 +681,7 @@ const BY_HAND = {
     before = await field();
     await redraws(() => third.press("Shift+ArrowRight"));
     await until(async () => (await field()) !== before, "an arrow key does not change the gradient");
+    await closesOutOfSight(page, panel.getByRole("button", { name: /^Color 1,/ }), "the color picker");
   },
 
   async "specular-occlusion"(visit) {
