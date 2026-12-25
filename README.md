@@ -410,7 +410,7 @@ Gray shapes in the layout of the content, shown while it loads. The page keeps i
 While the content loads, show a skeleton screen: gray placeholders that match the
 content’s layout line for line, including its 2 lines of text, with a shimmer sweeping
 across, for loads of about 1.5 s. Swap in the real content in place, so nothing shifts.
-Skip the skeleton when the wait is 0.3 s or less. Stop the movement for people who ask
+Skip the skeleton when the wait is under a second. Stop the movement for people who ask
 for reduced motion.
 ```
 

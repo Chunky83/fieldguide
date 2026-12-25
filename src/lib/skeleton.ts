@@ -28,7 +28,8 @@ export function movementLabel(effect: Effect, reduced: boolean): string {
   return reduced ? `${effect}, paused: reduced motion is on` : effect;
 }
 
-// Under about a third of a second the shapes only flash by.
+// Under a second a wait needs no placeholder, which is where Nielsen Norman Group draws the line.
+// A slider's tenths are not exact numbers, so the test is on whole tenths.
 export function tooQuick(seconds: number): boolean {
-  return seconds <= 0.3;
+  return Math.round(seconds * 10) < 10;
 }

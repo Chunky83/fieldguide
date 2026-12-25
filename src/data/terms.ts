@@ -150,7 +150,7 @@ const terms: Record<SpecimenId, TermSource> = {
       "Lists, cards and feeds that fill in piece by piece",
     ],
     avoidWhen: [
-      "The wait is under about a third of a second: show nothing",
+      "The wait is under a second: show nothing",
       "You cannot predict the layout, or there is no content to wait for: use a spinner or a progress bar",
     ],
     related: ["wireframe", "empty-state", "optimistic-ui", "visual-hierarchy"],

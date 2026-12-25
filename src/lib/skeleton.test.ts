@@ -26,8 +26,14 @@ describe("skeleton screen", () => {
     expect(SKELETON_LINES).toHaveLength(sandboxes["skeleton-screen"].params.lines.max);
   });
 
-  it("calls only the shortest wait too quick", () => {
-    expect(tooQuick(0.3)).toBe(true);
-    expect(tooQuick(0.4)).toBe(false);
+  it("calls a wait under a second too quick, at each step of the slider", () => {
+    const { min, step } = sandboxes["skeleton-screen"].params.time;
+    const steps = (count: number) => min + count * step;
+    expect(tooQuick(min)).toBe(true);
+    expect(steps(6)).toBeCloseTo(0.9);
+    expect(tooQuick(steps(6))).toBe(true);
+    expect(steps(7)).toBeCloseTo(1);
+    expect(tooQuick(steps(7))).toBe(false);
+    expect(tooQuick(1.5)).toBe(false);
   });
 });

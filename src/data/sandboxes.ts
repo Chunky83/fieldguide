@@ -172,9 +172,9 @@ export const sandboxes = {
       const calm =
         v.effect === "None" ? "" : live` ${"Stop the movement for people who ask for reduced motion."}`;
       if (tooQuick(v.time)) {
-        return live`Loads take about ${t.time}, ${"too short for a skeleton screen: show nothing until the content is there"}. If a load runs longer, show gray placeholders that ${shapes}, ${movement}. ${swap}${calm}`;
+        return live`Loads take about ${t.time}, ${"too short for a skeleton screen: show nothing until the content is there"}. If a load runs past a second, show gray placeholders that ${shapes}, ${movement}. ${swap}${calm}`;
       }
-      return live`While the content loads, show a skeleton screen: gray placeholders that ${shapes}, ${movement}, for loads of about ${t.time}. ${swap} Skip the skeleton when the wait is 0.3 s or less.${calm}`;
+      return live`While the content loads, show a skeleton screen: gray placeholders that ${shapes}, ${movement}, for loads of about ${t.time}. ${swap} Skip the skeleton when the wait is under a second.${calm}`;
     },
   }),
 
