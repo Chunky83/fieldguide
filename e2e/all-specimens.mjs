@@ -325,14 +325,20 @@ async function turnTheView({ page, picture, redraws }) {
 
 // The two tallest pictures give way in a short window, and still show whole before any scrolling.
 async function fitsShortWindow({ page, picture }) {
+  const measure = () =>
+    picture.evaluate((canvas) => {
+      window.scroller().scrollTo(0, 0);
+      // Three.js gives the canvas its new size a little later. The box around it has it already.
+      const { bottom, height } = canvas.parentElement.getBoundingClientRect();
+      return { hidden: Math.round(bottom - window.floor()), height: Math.round(height) };
+    });
   await page.setViewportSize({ width: 1280, height: 720 });
-  const hidden = await picture.evaluate((canvas) => {
-    window.scroller().scrollTo(0, 0);
-    // Three.js gives the canvas its new size a little later. The box around it has it already.
-    return Math.round(canvas.parentElement.getBoundingClientRect().bottom - window.floor());
-  });
-  check(hidden <= 0, `at 1280 by 720 the window hides ${hidden}px of the picture`);
+  const short = await measure();
+  check(short.hidden <= 0, `at 1280 by 720 the window hides ${short.hidden}px of the picture`);
   await page.setViewportSize(DESKTOP);
+  const tall = await measure();
+  const grown = tall.height - short.height;
+  check(grown > 100, `a tall window makes the picture only ${grown}px taller than a short one`);
 }
 
 const BY_HAND = {
