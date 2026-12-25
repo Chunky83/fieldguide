@@ -5,10 +5,10 @@ import { specimenOrder } from "@/data/terms";
 const FILE = "src/data/sources.ts";
 const all = specimenOrder.flatMap((id) => (sources[id] ?? []).map((source) => ({ id, ...source })));
 
-const TRACKER = /^(utm_|fbclid$|gclid$|mc_|ref$|ref_src$|source$)/i;
+const TRACKER = /^(utm_|fbclid$|gclid$|mc_|ref$|ref_src$|source$|si$|srsltid$)/i;
 const SHORTENERS = [
   ...["bit.ly", "t.co", "goo.gl", "tinyurl.com", "ow.ly", "buff.ly", "is.gd"],
-  ...["lnkd.in", "rebrand.ly", "t.ly", "shorturl.at", "cutt.ly", "rb.gy", "tiny.cc"],
+  ...["lnkd.in", "rebrand.ly", "t.ly", "shorturl.at", "cutt.ly", "rb.gy", "tiny.cc", "youtu.be"],
 ];
 
 describe("sources", () => {
@@ -22,12 +22,13 @@ describe("sources", () => {
       const addresses = sources[id].map((source) => source.href);
       expect(addresses.length, id).toBeGreaterThanOrEqual(1);
       expect(addresses.length, id).toBeLessThanOrEqual(3);
-      expect(new Set(addresses).size, id).toBe(addresses.length);
+      expect(new Set(addresses).size, `${id} lists the same address twice`).toBe(addresses.length);
     }
   });
 
   it("links to plain https addresses, written the way a browser shows them", () => {
     for (const { id, href } of all) {
+      expect(URL.canParse(href), `${id}: "${href}" is no whole address, so start it with https://`).toBe(true);
       const address = new URL(href);
       expect(address.protocol, href).toBe("https:");
       expect(address.href, `${id}: copy ${href} from the address bar, where it reads ${address.href}`).toBe(href);
@@ -49,7 +50,7 @@ describe("sources", () => {
       );
       const inside = note.replace(/\.["”’)]?$/, "");
       expect(inside, `${id}: one sentence, and not "${note}"`).not.toMatch(
-        /(?<!\b(?:vs|e\.g|i\.e|cf|St|Dr|Mr|Mrs|Ms|Jr|Inc|No))[.!?]["”’)]?\s+["“‘(]?\p{Lu}/u,
+        /(?<!\b(?:vs|e\.g|i\.e|cf|St|Dr|Mr|Mrs|Ms|Jr|Inc|No|\p{Lu}))[.!?]["”’)]?\s+["“‘(]?\p{Lu}/u,
       );
       expect(note.length, `${id}: at most 110 characters, and not "${note}"`).toBeLessThanOrEqual(110);
       if (year !== undefined) {

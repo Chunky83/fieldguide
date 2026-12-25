@@ -26,5 +26,6 @@ it("holds in that one file nothing but the links of the sources", () => {
   const plain = written.map((address) => (linked.has(address) ? address : address.replace(/'[,;)\]}]*$/, "")));
   const strays = plain.filter((address) => !linked.has(address));
   expect(strays, `${LINKS} holds an address that is no link of a source`).toEqual([]);
-  expect([...linked].filter((address) => !plain.includes(address))).toEqual([]);
+  const unread = [...linked].filter((address) => !plain.includes(address));
+  expect(unread, `${LINKS} needs each address written out in one piece, from https:// on`).toEqual([]);
 });
