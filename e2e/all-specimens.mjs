@@ -246,10 +246,32 @@ function landInShader({ count, octaves, scale, height }) {
   return Array.from({ length: count }, (_, i) => read[i * 4]);
 }
 
+// Chrome's remote control is the only way to send a pen: the same events as a mouse, marked as a pen.
+async function penDrag(page, target, right, down) {
+  const box = await target.boundingBox();
+  check(box, "nothing to drag");
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const chrome = await page.context().newCDPSession(page);
+  const send = (type, left, top, buttons) => {
+    const moved = type === "mouseMoved";
+    const button = moved && !buttons ? "none" : "left";
+    const event = { type, x: left, y: top, button, buttons, clickCount: moved ? 0 : 1, pointerType: "pen" };
+    return chrome.send("Input.dispatchMouseEvent", event);
+  };
+  await send("mouseMoved", x, y, 0);
+  await send("mousePressed", x, y, 1);
+  await send("mouseMoved", x + right / 2, y + down / 2, 1);
+  await send("mouseMoved", x + right, y + down, 1);
+  await send("mouseReleased", x + right, y + down, 0);
+  await chrome.detach();
+}
+
 async function turnTheView({ page, picture, redraws }) {
   await redraws(() => drag(page, picture, 90, 20));
-  // Short and straight up, which from a finger would be the start of a scroll.
-  await redraws(() => drag(page, picture, 0, -26));
+  // Straight up or down and shorter than the stretch a finger is read over: from a finger it would
+  // be the start of a scroll, and a mouse or a pen turns the picture from its first pixel.
+  await redraws(() => drag(page, picture, 0, -10));
+  await redraws(() => penDrag(page, picture, 0, 10));
   await redraws(() => page.getByRole("application").press("ArrowLeft"));
 }
 
