@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sandboxes } from "@/data/sandboxes";
+import { snap } from "@/lib/params";
 import { contentShift, movementLabel, shiftCaption, SKELETON_LINES, tooQuick } from "@/lib/skeleton";
 
 describe("skeleton screen", () => {
@@ -27,13 +28,9 @@ describe("skeleton screen", () => {
   });
 
   it("calls a wait under a second too quick, at each step of the slider", () => {
-    const { min, step } = sandboxes["skeleton-screen"].params.time;
-    const steps = (count: number) => min + count * step;
-    expect(tooQuick(min)).toBe(true);
-    expect(steps(6)).toBeCloseTo(0.9);
-    expect(tooQuick(steps(6))).toBe(true);
-    expect(steps(7)).toBeCloseTo(1);
-    expect(tooQuick(steps(7))).toBe(false);
-    expect(tooQuick(1.5)).toBe(false);
+    const { time } = sandboxes["skeleton-screen"].params;
+    for (let wait = time.min; wait < time.max; wait = Number(snap(time, wait + time.step))) {
+      expect(tooQuick(wait), `a wait of ${wait} s`).toBe(Number(wait.toFixed(2)) < 1);
+    }
   });
 });

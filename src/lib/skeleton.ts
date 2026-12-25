@@ -29,7 +29,6 @@ export function movementLabel(effect: Effect, reduced: boolean): string {
 }
 
 // Under a second a wait needs no placeholder, which is where Nielsen Norman Group draws the line.
-// A slider's tenths are not exact numbers, so the test is on whole tenths.
 export function tooQuick(seconds: number): boolean {
-  return Math.round(seconds * 10) < 10;
+  return seconds < 1;
 }

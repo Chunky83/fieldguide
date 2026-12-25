@@ -43,10 +43,7 @@ function Print({ smooth, full, settings, label }: {
     paintHalftone(pen, full.width, full.height, { cell, angle, shape, ink });
   }, [size, full, smooth, cell, angle, shape, ink]);
 
-  // The browser test takes a canvas without a test id for Three.js, and waits for it to start.
-  return (
-    <canvas ref={canvas} data-testid="halftone-print" role="img" aria-label={label} className="block size-full" />
-  );
+  return <canvas ref={canvas} role="img" aria-label={label} className="block size-full" />;
 }
 
 function Tone({ dark, settings: { cell, angle, shape, ink } }: { dark: number; settings: Halftone }) {

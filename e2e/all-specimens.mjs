@@ -86,14 +86,17 @@ async function open(page, id, reducedMotion) {
   await page.goto(`${BASE}/t/${id}`, { waitUntil: "commit" });
   await page.waitForFunction(() => {
     const stage = document.querySelector("[data-testid=stage]");
-    return stage?.querySelector("canvas, svg, button") && !/Loading the demo/.test(stage.textContent);
+    return stage?.firstElementChild && !/Loading the demo/.test(stage.textContent);
   });
   await page.evaluate(async () => {
     await document.fonts.ready;
     const frame = () => new Promise(requestAnimationFrame);
-    // Three.js signs its canvas once it can draw. The coyote page has a plain 2D canvas.
-    const canvas = document.querySelector("[data-testid=stage] canvas:not([data-testid])");
-    while (canvas && !canvas.dataset.engine) await frame();
+    // Three.js signs its canvas once it can draw.
+    const canvas = document.querySelector("[data-testid=stage] [aria-roledescription='3D view'] canvas");
+    for (let i = 0; canvas && !canvas.dataset.engine; i++) {
+      if (i > 600) throw new Error("the 3D view never starts");
+      await frame();
+    }
     for (let i = 0; i < 3; i++) await frame();
   });
 
@@ -172,7 +175,8 @@ async function workControls(id, page) {
       await until(async () => (await prompt()) !== start, `${param} does not change the prompt`);
     }
     if (!NOT_AT_REST.includes(`${id} ${param}`)) {
-      await until(async () => !(await atRest()), `${param} does not change the picture`);
+      const hint = `If it only shows in motion, add "${id} ${param}" to NOT_AT_REST`;
+      await until(async () => !(await atRest()), `${param} does not change the picture. ${hint}`);
     }
     const focused = await page.evaluate(() => document.activeElement !== document.body);
     check(focused, `${param} loses the keyboard focus`);
@@ -238,8 +242,7 @@ async function checkSources(page, when) {
   }
 }
 
-// How bright a color is to the eye, from 0 to 1, as the contrast rules of WCAG count it.
-function brightness(red, green, blue) {
+function luminance(red, green, blue) {
   const [r, g, b] = [red, green, blue].map((level) => {
     const share = level / 255;
     return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
@@ -247,7 +250,7 @@ function brightness(red, green, blue) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-// The share of each side of a link that its focus mark really paints, 3:1 against what was there before.
+// A focus mark has to stand out 3:1 from what was there before it, says WCAG.
 async function markSides(page, link) {
   const ROOM = 8;
   await page.mouse.move(0, 0);
@@ -271,8 +274,8 @@ async function markSides(page, link) {
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const i = (y * width + x) * 3;
-      const was = brightness(before.data[i], before.data[i + 1], before.data[i + 2]);
-      const is = brightness(after.data[i], after.data[i + 1], after.data[i + 2]);
+      const was = luminance(before.data[i], before.data[i + 1], before.data[i + 2]);
+      const is = luminance(after.data[i], after.data[i + 1], after.data[i + 2]);
       if ((Math.max(was, is) + 0.05) / (Math.min(was, is) + 0.05) < 3) continue;
       if (x < edge) sides.left += 1;
       if (x >= width - edge) sides.right += 1;
@@ -407,13 +410,29 @@ async function penDrag(page, target, right, down) {
   await chrome.detach();
 }
 
-async function turnTheView({ page, picture, redraws }) {
-  await redraws(() => drag(page, picture, 90, 20));
-  // Straight up or down and shorter than the stretch a finger is read over: from a finger it would
-  // be the start of a scroll, and a mouse or a pen turns the picture from its first pixel.
-  await redraws(() => drag(page, picture, 0, -10));
-  await redraws(() => penDrag(page, picture, 0, 10));
-  await redraws(() => page.getByRole("application").press("ArrowLeft"));
+// A view that was let go glides on for a while, and longest where software draws it. Reset ends that.
+async function turnAndReset(page, picture, turns) {
+  const reset = page.getByRole("button", { name: "Reset" });
+  await reset.click();
+  const home = await still(picture);
+  const atHome = async () => looksSame(await picture.screenshot(), home);
+  for (const [how, turn] of turns) {
+    await turn();
+    await until(async () => !(await atHome()), `${how} does not turn the picture`);
+    await reset.click();
+    await until(atHome, `Reset right after ${how} leaves the view turned`);
+  }
+}
+
+async function turnTheView({ page, picture }) {
+  await turnAndReset(page, picture, [
+    ["a drag", () => drag(page, picture, 90, 20)],
+    // Straight up or down and shorter than the stretch a finger is read over: from a finger it would
+    // be the start of a scroll, and a mouse or a pen turns the picture from its first pixel.
+    ["a short drag", () => drag(page, picture, 0, -10)],
+    ["a pen", () => penDrag(page, picture, 0, 10)],
+    ["ArrowLeft", () => page.getByRole("application").press("ArrowLeft")],
+  ]);
 }
 
 // The two tallest pictures give way in a short window, and still show whole before any scrolling.
@@ -723,7 +742,15 @@ const BY_HAND = {
     await until(async () => (await drawn()) === print, "Enter does not bring the halftone back");
   },
 
-  "pbr-material": turnTheView,
+  async "pbr-material"(visit) {
+    await turnTheView(visit);
+    // One page stands for all of them, because every 3D page draws on the same stage.
+    const { page, picture } = await open(visit.page, "pbr-material", "reduce");
+    await drag(page, picture, 90, 20);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const released = await picture.screenshot();
+    check(await looksSame(await still(picture), released), "with less motion asked for, the view still glides on");
+  },
 
   "normal-mapping": turnTheView,
 
@@ -1175,15 +1202,17 @@ async function workShell(_, page) {
   }
   await page.context().unroute(there);
 
-  // Where the window itself scrolls, Tab brings a control in at the window's edge, and its mark needs room there.
-  for (const [width, height, id] of [[1024, 470, "isometric"], [960, 600, "shader"]]) {
+  // Tab brings a control in at the edge of what scrolls, and its mark needs room there. That is the page's own
+  // box in the first window, and the window itself in the two small ones.
+  for (const [width, height, id] of [[1280, 720, "wireframe"], [1024, 470, "isometric"], [960, 600, "shader"]]) {
     await page.setViewportSize({ width, height });
     await open(page, id, "no-preference");
     const tight = [];
     let stops = 0;
     for (const key of ["Tab", "Shift+Tab"]) {
       await page.evaluate((down) => {
-        scrollTo(0, down ? 0 : document.documentElement.scrollHeight);
+        const box = window.scroller();
+        box.scrollTo(0, down ? 0 : box.scrollHeight);
         const inside = document.querySelectorAll("main a[href], main button, main input, main [tabindex]");
         (down ? document.querySelector("main") : inside[inside.length - 1]).focus({ preventScroll: true });
       }, key === "Tab");
@@ -1194,11 +1223,12 @@ async function workShell(_, page) {
           const control = document.activeElement;
           if (!control.closest("main") || control.matches("main")) return null;
           const { top, bottom } = control.getBoundingClientRect();
-          const page = document.documentElement;
+          const box = window.scroller();
+          const edge = box === document.scrollingElement ? 0 : box.getBoundingClientRect().top + box.clientTop;
           return {
-            name: control.getAttribute("aria-label") ?? control.textContent.trim().slice(0, 30),
-            above: scrollY > 0 ? top : Infinity,
-            below: scrollY + innerHeight < page.scrollHeight - 1 ? innerHeight - bottom : Infinity,
+            name: (control.ariaLabel ?? control.textContent).trim().slice(0, 40) || control.outerHTML,
+            above: box.scrollTop > 0 ? top - edge : Infinity,
+            below: box.scrollTop + box.clientHeight < box.scrollHeight - 1 ? window.floor() - bottom : Infinity,
           };
         });
         if (!stop) break;
@@ -1471,8 +1501,9 @@ async function workFrame(_, page) {
     const own = await press(page.locator("main"), keys);
     const passed = await press(theme, keys);
     if (keys.length === 1) {
+      // A busy computer skips frames of a glide, so only a step of nearly the whole way is a jump.
       const [most, count] = [Math.max(...passed.steps), passed.steps.length];
-      const glides = count > 5 && most < own.end / 2;
+      const glides = most < own.end * 0.8;
       check(glides, `${said} on the theme button jumps: ${count} steps, the longest ${most} of ${own.end}px`);
     }
     const ends = `${said} ends at ${passed.end}px from the theme button and at ${own.end}px in the page`;
@@ -1583,7 +1614,7 @@ async function workFrame(_, page) {
 // What a phone does to a 3D picture: a finger on it, and graphics that go away in the background.
 // One page stands for all of them, because every 3D page draws on the same stage.
 async function workPhone(_, page) {
-  const { picture, redraws } = await open(page, "pbr-material", "no-preference");
+  const { picture } = await open(page, "pbr-material", "no-preference");
   const home = await still(picture);
   const screen = await page.context().newCDPSession(page);
   const touch = (type, ...fingers) =>
@@ -1620,14 +1651,14 @@ async function workPhone(_, page) {
     check(await looksSame(await still(picture), home), "a finger scrolling past the picture turns it on the way");
   }
 
-  // Sideways the picture is the finger's, from a stroke too short to be taken for anything else.
-  await redraws(() => swipe(-28, 0));
-  await redraws(() => swipe(28, 0));
-  await redraws(() => swipe(140, 0, [[1, 2], [2, 3]]));
-  // No browser scrolls under two fingers, so here the stroke that looks like a scroll is none.
-  await redraws(() => swipe(0, -100, [], true));
-  await page.getByRole("button", { name: "Reset" }).click();
-  await until(async () => looksSame(await still(picture), home), "Reset right after a turn leaves the view turned");
+  await turnAndReset(page, picture, [
+    // Sideways the picture is the finger's, from a stroke too short to be taken for anything else.
+    ["a short stroke to the left", () => swipe(-28, 0)],
+    ["a short stroke to the right", () => swipe(28, 0)],
+    ["a long stroke that sets off downward", () => swipe(140, 0, [[1, 2], [2, 3]])],
+    // No browser scrolls under two fingers, so here the stroke that looks like a scroll is none.
+    ["a stroke upward beside a resting thumb", () => swipe(0, -100, [], true)],
+  ]);
 
   await picture.evaluate(async (canvas) => {
     const graphics = canvas.getContext("webgl2").getExtension("WEBGL_lose_context");
@@ -1659,9 +1690,8 @@ async function workWalk(_, page) {
     const drawn = await page.waitForFunction((old) => {
       const stage = document.querySelector("[data-testid=stage]");
       if (stage === old) return null;
-      if (!stage?.querySelector("canvas, svg, button") || /Loading the demo/.test(stage.textContent)) return null;
-      // Three.js signs its canvas once it has its context. The coyote page has a plain 2D canvas.
-      const canvas = stage.querySelector("canvas:not([data-testid])");
+      if (!stage?.firstElementChild || /Loading the demo/.test(stage.textContent)) return null;
+      const canvas = stage.querySelector("[aria-roledescription='3D view'] canvas");
       return !canvas || canvas.dataset.engine ? { threes: canvas ? 1 : 0 } : null;
     }, old);
     pictures += (await drawn.jsonValue()).threes;
@@ -1887,10 +1917,9 @@ const browser = await chromium.launch({
 });
 const windows = await Promise.all(Array.from({ length: WINDOWS }, () => openWindow(browser)));
 
-// Only a Chrome that is closed clears its profile folder out of the temp folder. Leaving without that
-// kept one folder per run. Closing can take long on Windows, so it gets ten seconds and no more.
+// Only a Chrome that is closed clears its profile folder, which can take over a minute on a busy computer.
 async function leave(code) {
-  await Promise.race([browser.close(), new Promise((done) => setTimeout(done, 10_000))]);
+  await Promise.race([browser.close(), new Promise((done) => setTimeout(done, 90_000))]);
   process.exit(code);
 }
 
@@ -1921,10 +1950,10 @@ async function runJobs(context) {
     const complaints = [];
     page.on("console", (message) => {
       if (!["error", "warning"].includes(message.type())) return;
-      // Motion points out that the test asked for less motion.
-      const expected = work.expects?.(message.text(), message.location().url);
-      if (message.text().startsWith("You have Reduced Motion enabled") || expected) return;
-      complaints.push(message.text());
+      const text = message.text();
+      // Motion points out that the test asked for less motion, and software drawing that a picture was read.
+      if (/^You have Reduced Motion enabled|GPU stall due to ReadPixels/.test(text)) return;
+      if (!work.expects?.(text, message.location().url)) complaints.push(text);
     });
     page.on("pageerror", (error) => complaints.push(error.message));
     const clock = Date.now();

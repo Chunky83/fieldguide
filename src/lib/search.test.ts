@@ -74,17 +74,19 @@ describe("search and filter", () => {
   });
 
   // These name a part, a tool or one kind of the thing, so no page calls them another name for it.
+  // Nothing but the tag brings the page up first, so a tag that gets lost shows here.
   it.each([
     ["squint test", "visual-hierarchy"],
-    ["modular scale", "type-scale"],
-    ["8-bit", "pixel-art"],
-    ["frosted glass", "glassmorphism"],
-    ["cubic-bezier", "easing-curve"],
-    ["normal map", "normal-mapping"],
-    ["jump buffering", "input-buffering"],
-    ["buffer window", "input-buffering"],
+    ["border image", "nine-patch"],
+    ["test mode", "sandbox"],
+    ["SSAO", "ambient-occlusion"],
+    ["faceted", "low-poly"],
+    ["cascade", "stagger"],
+    ["elastic deformation", "squash-and-stretch"],
+    ["multiplane", "parallax"],
   ])("still finds %s, a looser word that is only a tag", (word, id) => {
     expect(find(word)[0]).toBe(id);
+    expect(specimens.find((item) => item.id === id)?.aliases).not.toContain(word);
   });
 
   it.each(Object.entries(described).map(([id, words]) => [words, id]))(
