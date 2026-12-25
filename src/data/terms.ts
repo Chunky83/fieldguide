@@ -60,7 +60,7 @@ const terms: Record<SpecimenId, TermSource> = {
     category: "ui",
     tags: ["layout", "fidelity", "planning"],
     meaning:
-      "A rough sketch of a screen that shows layout, content blocks and flow before any visual design. Fidelity runs from lo-fi boxes to near-final hi-fi mockups.",
+      "A rough sketch of a screen that shows layout, content blocks and flow before any visual design. It runs from lo-fi boxes to grayscale with real labels. Add the final color and type, and it is a mockup.",
     useWhen: ["Aligning on layout before styling", "Testing a flow cheaply"],
     avoidWhen: [
       "You need to judge color, type or motion",
@@ -180,9 +180,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "rice-the-design": {
     id: "rice-the-design",
     name: "Rice the Design",
-    aliases: ["ricing", "theme tokens", "custom palette"],
+    aliases: ["ricing"],
     category: "ui",
-    tags: ["theme", "terminal", "tokens"],
+    tags: ["theme", "terminal", "tokens", "theme tokens", "custom palette"],
     meaning:
       "Customize an interface until it feels distinctive and personal, borrowed from Linux ricing. Often a terminal UI with a custom palette, glyphs and status line.",
     useWhen: ["Developer tools where character matters"],
@@ -222,9 +222,9 @@ const terms: Record<SpecimenId, TermSource> = {
   affordance: {
     id: "affordance",
     name: "Affordance",
-    aliases: ["pressable", "action possibility"],
+    aliases: ["action possibility"],
     category: "ux-flow",
-    tags: ["interaction", "buttons", "cues"],
+    tags: ["interaction", "buttons", "cues", "pressable"],
     meaning:
       "An affordance is an action an object actually supports, such as click, drag or edit. Signifiers are the perceivable cues, like shadow, border, hover lift, cursor, icon or focus ring, that show where and how to act.",
     useWhen: ["Primary actions, drag handles, toggles"],
@@ -240,9 +240,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "progressive-disclosure": {
     id: "progressive-disclosure",
     name: "Progressive Disclosure",
-    aliases: ["show more", "advanced options", "staged disclosure"],
+    aliases: ["show more", "advanced options"],
     category: "ux-flow",
-    tags: ["complexity", "forms", "focus"],
+    tags: ["complexity", "forms", "focus", "staged disclosure"],
     meaning:
       "Show the few options most people need first, and keep the rest one step away. The screen stays simple without taking any power away.",
     useWhen: [
@@ -306,9 +306,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "spatial-flow": {
     id: "spatial-flow",
     name: "Spatial Flow",
-    aliases: ["spatial navigation", "depth navigation"],
+    aliases: ["depth navigation"],
     category: "ux-flow",
-    tags: ["navigation", "depth", "mobile"],
+    tags: ["navigation", "depth", "mobile", "spatial navigation"],
     meaning:
       "Navigation that keeps people oriented by moving screens through consistent space. Forward pushes the current layer back, going back reverses it.",
     useWhen: ["Drill-down flows, mobile and spatial computing apps"],
@@ -415,9 +415,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "fresnel-shader": {
     id: "fresnel-shader",
     name: "Fresnel Shader",
-    aliases: ["rim light", "fresnel"],
+    aliases: ["fresnel"],
     category: "shaders",
-    tags: ["glsl", "rim", "glass"],
+    tags: ["glsl", "rim", "glass", "rim light"],
     meaning:
       "Surfaces look brighter or more reflective at glancing angles. It drives rim light, glass edges and holographic glows.",
     useWhen: ["Rim glows, glass, water, force fields"],
@@ -456,7 +456,7 @@ const terms: Record<SpecimenId, TermSource> = {
     category: "art-styles",
     tags: ["style", "print", "dots"],
     meaning:
-      "Shades made from dots of one ink that grow and shrink on a fixed grid, the way newspapers and comics print pictures. From a distance the dots blend into tones.",
+      "Shades made from dots of one ink that grow and shrink on a fixed grid, the way newspapers print photographs. From a distance the dots blend into tones.",
     useWhen: ["A print, comic or pop-art look", "A picture must work in one or two flat colors"],
     avoidWhen: [
       "Small sizes, where a dot is as big as a detail",
@@ -477,7 +477,7 @@ const terms: Record<SpecimenId, TermSource> = {
     category: "shaders",
     tags: ["3d", "material", "lighting"],
     meaning:
-      "Physically based rendering describes a surface by measurable properties like base color, roughness and metalness, so it looks right under any light.",
+      "Physically based rendering describes a surface by a few properties modeled on real materials, like base color, roughness and metalness, so it looks right under any light.",
     useWhen: ["Product views and realistic assets"],
     avoidWhen: ["Toon or flat stylized shading"],
     related: ["fresnel-shader", "normal-mapping", "ambient-occlusion", "skeuomorphism"],
@@ -517,7 +517,7 @@ const terms: Record<SpecimenId, TermSource> = {
     name: "fBm Terrain (Fractal Brownian Motion)",
     aliases: ["fbm", "fractal noise", "value noise terrain"],
     category: "shaders",
-    tags: ["glsl", "noise", "terrain"],
+    tags: ["glsl", "noise", "terrain", "fractional brownian motion"],
     meaning:
       "Layer several octaves of smooth value noise, each at a higher frequency and lower amplitude, to build natural looking height. The shader displaces vertices by it, gets normals from the height gradient with finite differences, and colors six biome bands: deep water, shallow water, sand, grass, rock and snow.",
     useWhen: ["Procedural terrain, clouds, rough natural surfaces"],
@@ -671,9 +671,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "mesh-gradient": {
     id: "mesh-gradient",
     name: "Mesh Gradient",
-    aliases: ["gradient mesh", "aurora gradient", "blurred blobs"],
+    aliases: ["gradient mesh"],
     category: "visual-styles",
-    tags: ["style", "color", "background"],
+    tags: ["style", "color", "background", "aurora gradient", "blurred blobs"],
     meaning:
       "Several colors placed at points on a surface and blended smoothly in every direction. Unlike a linear gradient it has no single direction, so it looks like soft colored light.",
     useWhen: [
@@ -755,9 +755,9 @@ const terms: Record<SpecimenId, TermSource> = {
   "neo-brutalism": {
     id: "neo-brutalism",
     name: "Neo-brutalism",
-    aliases: ["neubrutalism", "brutalist UI"],
+    aliases: ["neubrutalism"],
     category: "visual-styles",
-    tags: ["style", "bold", "outline"],
+    tags: ["style", "bold", "outline", "brutalist UI"],
     meaning:
       "Thick black outlines, flat loud colors and hard shadows with no blur. It looks drawn on purpose and a little raw, the opposite of soft, polished UI.",
     useWhen: ["A brand wants to look bold, playful or handmade", "Buttons must read as buttons at a glance"],
@@ -776,11 +776,11 @@ const terms: Record<SpecimenId, TermSource> = {
   isometric: {
     id: "isometric",
     name: "Isometric",
-    aliases: ["iso", "axonometric"],
+    aliases: ["iso"],
     category: "art-styles",
-    tags: ["projection", "games", "diagrams"],
+    tags: ["projection", "games", "diagrams", "axonometric"],
     meaning:
-      "Isometric projection shows 3D objects with an orthographic camera and 30 degree axes, so parallel lines stay parallel and size does not change with distance. Common in games and diagrams.",
+      "Isometric projection shows 3D objects with an orthographic camera and 30 degree axes, so parallel lines stay parallel and size does not change with distance. Common in diagrams and games, though most games draw a close 2:1 version of it.",
     useWhen: ["Diagrams, game scenes, feature illustrations"],
     avoidWhen: ["Real depth or perspective matters"],
     related: ["low-poly", "voxel", "bento-grid", "spatial-flow"],
@@ -837,7 +837,7 @@ const terms: Record<SpecimenId, TermSource> = {
     category: "art-styles",
     tags: ["style", "3d", "grid"],
     meaning:
-      "A model built from small cubes on a 3D grid, the way pixel art is built from squares. The size of the grid decides how blocky it looks.",
+      "One small cube on a 3D grid, the 3D version of a pixel. A voxel model is built from them, the way pixel art is built from squares, and the size of the grid decides how blocky it looks.",
     useWhen: ["A playful, toy-like or retro 3D look", "Worlds that people dig, build or break block by block"],
     avoidWhen: [
       "Smooth curves or thin details matter",

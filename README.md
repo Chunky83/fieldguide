@@ -273,7 +273,7 @@ Small programs that decide the color of every pixel.
 <a href="http://127.0.0.1:4173/t/shader" title="A small program that runs on the graphics card and decides how a shape looks."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/shader-dark.webp"><img src="docs/readme/index/shader-light.webp" width="144" alt="Shader"></picture></a>
 <a href="http://127.0.0.1:4173/t/fresnel-shader" title="Surfaces look brighter or more reflective at glancing angles."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/fresnel-shader-dark.webp"><img src="docs/readme/index/fresnel-shader-light.webp" width="144" alt="Fresnel Shader"></picture></a>
 <a href="http://127.0.0.1:4173/t/dithering" title="Trade color depth for a pattern of dots so a small palette reads as a smooth gradient."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/dithering-dark.webp"><img src="docs/readme/index/dithering-light.webp" width="144" alt="Dithering"></picture></a>
-<a href="http://127.0.0.1:4173/t/pbr-material" title="Physically based rendering describes a surface by measurable properties like base color, roughness and metalness, so it looks right under any light."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/pbr-material-dark.webp"><img src="docs/readme/index/pbr-material-light.webp" width="144" alt="PBR Material"></picture></a>
+<a href="http://127.0.0.1:4173/t/pbr-material" title="Physically based rendering describes a surface by a few properties modeled on real materials, like base color, roughness and metalness, so it looks right under any light."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/pbr-material-dark.webp"><img src="docs/readme/index/pbr-material-light.webp" width="144" alt="PBR Material"></picture></a>
 <a href="http://127.0.0.1:4173/t/normal-mapping" title="A texture that stores a direction for every pixel, so light reacts as if the surface had dents and ridges."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/normal-mapping-dark.webp"><img src="docs/readme/index/normal-mapping-light.webp" width="144" alt="Normal Mapping"></picture></a>
 <a href="http://127.0.0.1:4173/t/ambient-occlusion" title="Darkens creases, corners and contact points, because nearby surfaces block part of the surrounding light there."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/ambient-occlusion-dark.webp"><img src="docs/readme/index/ambient-occlusion-light.webp" width="144" alt="Ambient Occlusion"></picture></a>
 <a href="http://127.0.0.1:4173/t/specular-occlusion" title="Darkening the light a surface reflects from its surroundings where nearby geometry blocks it, so creases and cavities stop glowing."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/specular-occlusion-dark.webp"><img src="docs/readme/index/specular-occlusion-light.webp" width="144" alt="Specular Occlusion"></picture></a>
@@ -299,9 +299,9 @@ Ways to draw a world.
 
 <a href="http://127.0.0.1:4173/t/isometric" title="Isometric projection shows 3D objects with an orthographic camera and 30 degree axes, so parallel lines stay parallel and size does not change with distance."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/isometric-dark.webp"><img src="docs/readme/index/isometric-light.webp" width="144" alt="Isometric"></picture></a>
 <a href="http://127.0.0.1:4173/t/low-poly" title="Illustration or 3D built from a small number of flat shaded triangles."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/low-poly-dark.webp"><img src="docs/readme/index/low-poly-light.webp" width="144" alt="Low Poly"></picture></a>
-<a href="http://127.0.0.1:4173/t/voxel" title="A model built from small cubes on a 3D grid, the way pixel art is built from squares."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/voxel-dark.webp"><img src="docs/readme/index/voxel-light.webp" width="144" alt="Voxel"></picture></a>
+<a href="http://127.0.0.1:4173/t/voxel" title="One small cube on a 3D grid, the 3D version of a pixel."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/voxel-dark.webp"><img src="docs/readme/index/voxel-light.webp" width="144" alt="Voxel"></picture></a>
 <a href="http://127.0.0.1:4173/t/pixel-art" title="Pictures built from few, visible pixels and a short list of colors."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/pixel-art-dark.webp"><img src="docs/readme/index/pixel-art-light.webp" width="144" alt="Pixel Art"></picture></a>
-<a href="http://127.0.0.1:4173/t/halftone" title="Shades made from dots of one ink that grow and shrink on a fixed grid, the way newspapers and comics print pictures."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/halftone-dark.webp"><img src="docs/readme/index/halftone-light.webp" width="144" alt="Halftone"></picture></a>
+<a href="http://127.0.0.1:4173/t/halftone" title="Shades made from dots of one ink that grow and shrink on a fixed grid, the way newspapers print photographs."><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/index/halftone-dark.webp"><img src="docs/readme/index/halftone-light.webp" width="144" alt="Halftone"></picture></a>
 
 ### Motion
 
@@ -321,7 +321,7 @@ How things get from one place to another.
 <summary>Wireframe</summary>
 <br>
 
-A rough sketch of a screen that shows layout, content blocks and flow before any visual design. Fidelity runs from lo-fi boxes to near-final hi-fi mockups.
+A rough sketch of a screen that shows layout, content blocks and flow before any visual design. It runs from lo-fi boxes to grayscale with real labels. Add the final color and type, and it is a mockup.
 
 ```text
 Create a mid-fidelity wireframe of the dashboard screen: grayscale, real labels, no
@@ -579,7 +579,7 @@ pixels stay crisp.
 <summary>PBR Material</summary>
 <br>
 
-Physically based rendering describes a surface by measurable properties like base color, roughness and metalness, so it looks right under any light.
+Physically based rendering describes a surface by a few properties modeled on real materials, like base color, roughness and metalness, so it looks right under any light.
 
 ```text
 Use a PBR material: base color #2563eb, roughness 0.35, metalness 0.90, lit by an HDRI
@@ -789,7 +789,7 @@ together). Keep text on it at 4.5 to 1 at its weakest spot.
 <summary>Isometric</summary>
 <br>
 
-Isometric projection shows 3D objects with an orthographic camera and 30 degree axes, so parallel lines stay parallel and size does not change with distance. Common in games and diagrams.
+Isometric projection shows 3D objects with an orthographic camera and 30 degree axes, so parallel lines stay parallel and size does not change with distance. Common in diagrams and games, though most games draw a close 2:1 version of it.
 
 ```text
 Illustrate a 4 by 4 block scene in #3b82f6 with these floors, row by row: 1 3 1 3, 4 2 4
@@ -817,7 +817,7 @@ around by 12%, a limited gradient palette built from #3b82f6 and no textures.
 <summary>Voxel</summary>
 <br>
 
-A model built from small cubes on a 3D grid, the way pixel art is built from squares. The size of the grid decides how blocky it looks.
+One small cube on a 3D grid, the 3D version of a pixel. A voxel model is built from them, the way pixel art is built from squares, and the size of the grid decides how blocky it looks.
 
 ```text
 Build the model from voxels: cubes on a grid of 16 by 16 by 16 cells, each in one flat
@@ -847,7 +847,7 @@ neighbor).
 <summary>Halftone</summary>
 <br>
 
-Shades made from dots of one ink that grow and shrink on a fixed grid, the way newspapers and comics print pictures. From a distance the dots blend into tones.
+Shades made from dots of one ink that grow and shrink on a fixed grid, the way newspapers print photographs. From a distance the dots blend into tones.
 
 ```text
 Render it as a halftone: round dots on a grid turned 45 degrees, 10px apart, each dot's
