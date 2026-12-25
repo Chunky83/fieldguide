@@ -70,6 +70,21 @@ These terms have no page yet. Take one, or bring your own.
 - **Morphing**: one shape that turns into another.
 - **Reduced Motion**: the calmer version for people who ask for less movement.
 
+### Code, for later
+
+Parked while FieldGuide stays about creative work. Each page would show, beside the picture, the code that its demo runs.
+
+- **Build first**: Race Condition, Event Loop, Big O Notation, Hash Table, Memoization, Idempotency, Retry with Backoff and Jitter, Rate Limiting, Database Index, N+1 Query, Merge and Rebase, SQL Injection.
+- **Code basics**: Closure, Value and Reference, Shallow and Deep Copy, Immutability, Pure Function and Side Effect, Recursion and Stack Overflow, Map/Filter/Reduce, Regular Expression, Floating-point Error, Integer Overflow, Off-by-one Error, Character Encoding, Time Zones and UTC.
+- **Data and algorithms**: Array and Linked List, Stack and Queue, Binary Search, Sorting, Binary Tree, Heap and Priority Queue, Breadth-first and Depth-first Search, Shortest Path, Trie, Dynamic Programming, LRU Cache, Bloom Filter.
+- **Async and concurrency**: Promise and async/await, Mutex and Semaphore, Deadlock, Concurrency and Parallelism, Process and Thread, Backpressure, Cancellation and Stale Responses.
+- **Web and network**: HTTP Status Codes, Latency and Throughput, HTTP Caching, CDN, CORS, Cookies and Local Storage, Polling vs Server-sent Events vs WebSocket, Server Rendering and Hydration, Code Splitting and Lazy Loading, Tree Shaking, List Virtualization, DNS Lookup, TLS Handshake.
+- **Databases**: Joins, Primary and Foreign Key, Transaction and ACID, Isolation Levels, Optimistic and Pessimistic Locking, Normalization, Replication Lag, Eventual Consistency, Sharding, Consistent Hashing, CAP Theorem.
+- **Reliability and architecture**: Timeout, Circuit Breaker, Load Balancer, Message Queue and Dead Letter Queue, Publish and Subscribe, Feature Flag, Canary and Blue-green Deployment, Dependency Injection, Observer and Strategy.
+- **Testing, Git and workflow**: Cherry-pick, Reset vs Revert vs Restore, Merge Conflict, Semantic Versioning, Unit vs Integration vs End-to-end Tests, Mock vs Stub vs Fake, Flaky Test, Code Coverage, Stack Trace, CI/CD Pipeline.
+- **Security**: Cross-site Scripting, Cross-site Request Forgery, Authentication and Authorization, Hashing vs Encryption vs Encoding, Password Salt, JSON Web Token, Least Privilege.
+- **Team slang**, which needs another kind of page: Technical Debt, Code Smell, Refactoring, Yak Shaving, Bikeshedding, Rubber Duck Debugging, Heisenbug, Footgun, Leaky Abstraction, YAGNI, DRY.
+
 ## Add a specimen
 
 A specimen is one term with its page, and it takes six steps:
