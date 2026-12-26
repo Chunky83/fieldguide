@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { detectWebGL } from "@/lib/webgl";
 import { fbm } from "@/shaders/fbm";
 import { phong } from "@/shaders/phong";
-import { occludedMetal } from "@/shaders/specularOcclusion";
+import { occludedMetal } from "@/terms/specular-occlusion/shader";
 import { toon } from "@/shaders/toon";
 import { openPage } from "@/test/openPage";
 

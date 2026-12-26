@@ -9,7 +9,7 @@ import {
   type Solid,
   type Vec3,
 } from "@/lib/occlusion";
-import { bakeScene, buildScene, openShares } from "@/lib/occlusionScene";
+import { bakeScene, buildScene, openShares } from "@/terms/ambient-occlusion/boxScene";
 
 const ground: Solid = { kind: "plane", height: 0 };
 // Its face stands at x = 0, and it is far taller and wider than any reach below.

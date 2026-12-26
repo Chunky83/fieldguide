@@ -14,6 +14,17 @@ export default defineConfig({
       "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        // Every demo is a Demo.tsx, so its built file takes the name of the term's folder.
+        chunkFileNames: ({ facadeModuleId }) => {
+          const id = /\/src\/terms\/([^/]+)\/Demo\.tsx$/.exec(facadeModuleId ?? "")?.[1];
+          return id ? `assets/${id}-demo-[hash].js` : "assets/[name]-[hash].js";
+        },
+      },
+    },
+  },
   server: {
     host: "127.0.0.1",
     port: 4173,

@@ -149,19 +149,31 @@ Parked while FieldGuide stays about creative work. Each page would show, beside 
 
 ## Add a specimen
 
-A specimen is one term with its page, and it takes six steps:
+A specimen is one term with its page. What belongs to it alone is in a folder of its own, `src/terms/<id>/`:
 
-1. In `src/data/terms.ts`, add the id to `specimenOrder`, at the end of its category, and an entry to `terms`. Copy the entry of a neighbor and change every field. If the term is on the list above, take it off. Two tests need a line for it: in `src/data/terms.test.ts` a word that the text has to hold, and in `src/lib/search.test.ts` what someone would type who has seen it and does not know the word.
-2. In `src/data/sources.ts`, add one to three sources for it, at the same place as in `specimenOrder`. [Give sources](#give-sources) says which.
-3. In `src/data/sandboxes.ts`, add its settings and its prompt.
-4. Build the demo in `src/demos/`, read the settings with `useSandbox("<id>")`, and list the file in `src/demos/registry.ts`, under the name you gave in `demo.module`. Start the demo with its picture, so that it shows before anyone scrolls. When someone asks for less motion, it has to stand still.
+- `term.ts`: its name, its meaning and the words the search reads.
+- `sources.ts`: where to read more.
+- `sandbox.ts`: its settings and its prompt.
+- `Demo.tsx`: the demo, with its styles in `Demo.css` if it needs any.
+- `model.ts`: the logic behind the demo, with its test in `model.test.ts`.
+- `shader.ts`: its own shader, if it has one.
+- `illustration.html`: a drawing, if it has one.
+
+The first four are always there. Code that several terms use goes in `src/lib/`, `src/shaders/` or `src/models/`.
+
+It takes six steps:
+
+1. Copy `term.ts` from the folder of a neighbor to `src/terms/<id>/` and change every field. In `src/data/terms.ts`, add the id to `specimenOrder`, at the end of its category, then import the term and list it in `terms`. If the term is on the list above, take it off. Two tests need a line for it: in `src/data/terms.test.ts` a word that the text has to hold, and in `src/lib/search.test.ts` what someone would type who has seen it and does not know the word.
+2. In `sources.ts`, give it one to three sources, and list them in `src/data/sources.ts`, at the same place as in `specimenOrder`. [Give sources](#give-sources) says which.
+3. In `sandbox.ts`, write its settings and its prompt, and list them in `src/data/sandboxes.ts`.
+4. Build the demo in `Demo.tsx`, read the settings with `useSandbox("<id>")`, and list it in `src/demos/registry.ts`, under the name you gave in `demo.module`. Start the demo with its picture, so that it shows before anyone scrolls. When someone asks for less motion, it has to stand still.
 5. In `e2e/all-specimens.mjs`, add a step to `BY_HAND` for what you can do on the stage, the box that holds the demo. Every term needs one. A setting that only shows in motion goes in `NOT_AT_REST`.
 6. With the app running, run `npm run readme <id>`. It takes the picture for the README and adds the term to the lists there. Look at the picture. If it misses the point, give the term a line in `CARDS` in `scripts/readme-pictures.mjs`.
 
 Step 3 is the heart of a page. One definition draws the control panel, drives the demo, and writes the prompt, so the three cannot drift apart:
 
 ```ts
-blob: sandbox({
+export const settings = sandbox({
   params: {
     size: range("Size", { min: 40, max: 200, step: 10, initial: 120, unit: "px" }),
     outline: toggle("Outline", true),
@@ -169,12 +181,12 @@ blob: sandbox({
   presets: { Small: { size: 60 } },
   prompt: (v, t) =>
     live`Draw a blob ${t.size} wide, ${v.outline ? "with an outline" : "without an outline"}.`,
-}),
+});
 ```
 
 Everything inside `${...}` is highlighted in the prompt. Give a setting `view: true` when it only changes how you look at the demo. There are also `choice`, `color`, and `text` settings, and `stage` for values you change on the demo itself.
 
-A page can also have an illustration: a playful drawing in a second tab, for someone who has never met the idea. The demo stays the real thing, built from working parts, and always comes first. An illustration is one web page, `src/illustrations/<id>.html`, with its styles and its script inside. List it in `src/demos/registry.ts` next to the demo, and give that name as `illustration` in the entry. The app adds its fonts, and sets `data-theme` on its `<html>` to `light` or `dark`, also while the page is open. Like a demo, it stands still for people who ask for less motion.
+A page can also have an illustration: a playful drawing in a second tab, for someone who has never met the idea. The demo stays the real thing, built from working parts, and always comes first. An illustration is one web page, `illustration.html` in the folder of the term, with its styles and its script inside. List it in `src/demos/registry.ts` next to the demo, and give that name as `illustration` in `term.ts`. The app adds its fonts, and sets `data-theme` on its `<html>` to `light` or `dark`, also while the page is open. Like a demo, it stands still for people who ask for less motion.
 
 Does your demo have its own shader? Put `<ShaderCode parts={{ Shape: yourShader }} />` below the stage, and people can read and copy the code that runs.
 
@@ -208,7 +220,7 @@ Every page ends with one to three sources, so that a reader can go deeper. Each 
 
 FieldGuide loads nothing from other sites: no fonts, pictures, models or scripts. It works without the internet, and nothing breaks when another site goes away. So put everything a page needs in this repository, or draw it in code. Only add files that you made yourself, or whose license lets anyone share them.
 
-Two checks watch this. `npm test` fails when a file in `src/` holds a web address, and `npm run test:e2e` blocks every other site. The one exception is `src/data/sources.ts`. Its addresses are links for the reader, and the app loads nothing from them.
+Two checks watch this. `npm test` fails when a file in `src/` holds a web address, and `npm run test:e2e` blocks every other site. The one exception is the `sources.ts` of each term. Its addresses are links for the reader, and the app loads nothing from them.
 
 To add a 3D model, put its `.obj` file in `src/models/` and read it the way `suzanne.ts` does there.
 
@@ -255,7 +267,7 @@ Theme the shell by editing the CSS custom properties in `src/index.css` (`--fg-c
 The Shader page shows the scene from Dennis's computer graphics final. It was written in C++ and OpenGL 4.1, and all of it is rebuilt here:
 
 - **The monkey** is Suzanne, the test model that comes with Blender, in `src/models/`.
-- **The pill** is made in code, and so is the grid on it, in `src/lib/testGrid.ts`.
+- **The pill** is made in code, and so is the grid on it, in `src/terms/shader/testGrid.ts`.
 - **The sky** is painted in code, in `src/lib/cubeTexture.ts`. It colors a direction, not a pixel, so the six pictures fit together without a seam.
 - **The ground** is a flat sheet. Its hills only exist in the shader.
 
