@@ -2227,7 +2227,9 @@ await mkdir(SHOTS, { recursive: true });
 const browser = await chromium.launch({
   channel: "chrome",
   headless: true,
-  args: [...GRAPHICS, "--ignore-gpu-blocklist"],
+  // Chrome repaints only the part of a page that changed, and the seam can leave a pixel on a rounded
+  // edge a shade off. The checks compare pictures pixel by pixel, so here it repaints each tile whole.
+  args: [...GRAPHICS, "--ignore-gpu-blocklist", "--disable-partial-raster"],
 });
 const windows = await Promise.all(Array.from({ length: WINDOWS }, () => openWindow(browser)));
 
