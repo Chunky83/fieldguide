@@ -42,7 +42,8 @@ export default function SandboxDemo() {
           title="Sandbox"
           note={orders === 0 ? "Only you see this" : `${orders} test ${orders === 1 ? "order" : "orders"}, nothing charged`}
           className={cn(
-            "border-[6px] border-[#d9b36c] transition-[border-radius] dark:border-[#8f7038]",
+            // A layer of its own, or the dashed edge keeps a stray pixel when its style changes back.
+            "border-[6px] border-[#d9b36c] will-change-transform transition-[border-radius] dark:border-[#8f7038]",
             isolated ? "border-solid" : "border-dashed",
           )}
         >
