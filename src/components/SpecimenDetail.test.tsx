@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { listSpecimens } from "@/data/catalog";
 import { openPage } from "@/test/openPage";
 
-const files = import.meta.glob<string>("/src/illustrations/*.html", { query: "?raw", import: "default", eager: true });
+const files = import.meta.glob<string>("/src/terms/*/illustration.html", { query: "?raw", import: "default", eager: true });
 
 const tab = (name: string) => screen.getByRole("tab", { name });
 const button = (name: string) => screen.queryByRole("button", { name });
@@ -73,7 +73,7 @@ it("has no tabs on a page without a drawing", async () => {
 describe("the drawings", () => {
   it("each belong to a page", () => {
     const pages = listSpecimens().filter(({ illustration }) => illustration);
-    expect(pages.map(({ id }) => `/src/illustrations/${id}.html`).sort()).toEqual(Object.keys(files).sort());
+    expect(pages.map(({ id }) => `/src/terms/${id}/illustration.html`).sort()).toEqual(Object.keys(files).sort());
   });
 
   it.each(Object.entries(files))("%s takes the theme and the fonts of the app", (_, text) => {

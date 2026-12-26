@@ -51,6 +51,11 @@ export interface TermEntry {
   status: "draft" | "reviewed";
 }
 
+// The full prompt is missing here, because the term's sandbox settings write it.
+export type TermSource = Omit<TermEntry, "prompt" | "sources"> & {
+  prompt: Omit<TermEntry["prompt"], "fullPrompt">;
+};
+
 export const CATEGORY_LABELS: Record<TermCategory, string> = {
   ui: "UI",
   "ux-flow": "UX & Flow",

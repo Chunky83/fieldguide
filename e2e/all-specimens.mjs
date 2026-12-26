@@ -2011,6 +2011,9 @@ async function workWalk(_, page) {
   return `${count * 3} pages in one load, ${pictures} 3D pictures`;
 }
 
+// The code of the bento demo, by its name on the dev server and in the built app.
+const BENTO_FILE = /\/bento-grid(\/Demo\.|-demo-)/;
+
 // A demo whose code does not arrive. The page has to say so, keep its buttons in reach, leave the
 // keyboard with whoever uses it, and draw the demo once the code is there.
 async function workLostDemo(_, page) {
@@ -2022,7 +2025,7 @@ async function workLostDemo(_, page) {
   let release = () => {};
   const holdBack = () => (answer = new Promise((resolve) => (release = resolve)));
   let dropped = 0;
-  await page.route(/\/BentoDemo[-.]/, async (route) => {
+  await page.route(BENTO_FILE, async (route) => {
     asked++;
     await answer;
     if (lost) dropped++;
@@ -2179,7 +2182,7 @@ async function workLostDemo(_, page) {
 }
 // The browser reports the request that failed, and React the error that came of it.
 workLostDemo.expects = (text, from) =>
-  /\/BentoDemo[-.]/.test(text.startsWith("Failed to load resource") ? from : text);
+  BENTO_FILE.test(text.startsWith("Failed to load resource") ? from : text);
 
 // One window each. Tabs that share a window take turns being drawn, which makes them slow.
 async function openWindow(browser, options = {}) {

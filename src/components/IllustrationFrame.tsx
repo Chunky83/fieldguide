@@ -18,7 +18,7 @@ function fontFaces() {
   return `<style>${faces.join("\n")}</style>`;
 }
 
-// Shows a page from src/illustrations in the colors and fonts of the app, as tall as it wants to be.
+// Shows the illustration.html of a term in the colors and fonts of the app, as tall as it wants to be.
 export function IllustrationFrame({ page }: { page: string }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState<number>();

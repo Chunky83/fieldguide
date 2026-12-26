@@ -17,7 +17,7 @@ export default defineConfig({
         test: {
           name: "logic",
           environment: "node",
-          include: ["src/{data,lib,models}/**/*.test.ts"],
+          include: ["src/{data,lib,models,terms}/**/*.test.ts"],
         },
       },
       {

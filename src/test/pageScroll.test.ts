@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { keepsKey, keyDistance, ownScroller } from "@/lib/pageScroll";
+import { jump, keepsKey, keyDistance, ownScroller } from "@/lib/pageScroll";
 
 function make(html: string) {
   document.body.innerHTML = html;
@@ -93,5 +93,65 @@ describe("how far a key moves the page", () => {
     vi.spyOn(window, "getComputedStyle").mockReturnValue(style);
     expect(keyDistance("PageDown", false, box)).toBe(533);
     expect(keyDistance(" ", true, box)).toBe(-533);
+  });
+
+  it.each([
+    [640, 600],
+    [410, 370],
+    [300, 262],
+  ])("goes further for a page on a Mac: %i shown, %i moved", (shown, moved) => {
+    vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    const box = make("<div></div>");
+    sized(box, 2000, shown);
+    expect(keyDistance("PageDown", false, box)).toBe(moved);
+    expect(keyDistance(" ", true, box)).toBe(-moved);
+    expect(keyDistance("ArrowDown", false, box)).toBe(40);
+  });
+});
+
+describe("a jump", () => {
+  // Four frames: one more than it holds the box for.
+  async function wait() {
+    for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+  }
+  function gliding() {
+    const box = make("<div></div>");
+    box.scrollTo = vi.fn<(to?: ScrollToOptions | number) => void>((to) => {
+      box.scrollTop = (to as ScrollToOptions).top!;
+    });
+    return box;
+  }
+
+  it("goes there at once, and stays put when nothing moves the box", async () => {
+    const box = gliding();
+    jump(box, 80);
+    expect(box.scrollTop).toBe(80);
+    await wait();
+    expect(box.scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 80, behavior: "instant" });
+  });
+
+  it("puts the box back when the end of a glide moves it on", async () => {
+    const box = gliding();
+    jump(box, 80);
+    box.scrollTop = 106;
+    await wait();
+    expect(box.scrollTop).toBe(80);
+  });
+
+  it("holds the box for a moment only", async () => {
+    const box = gliding();
+    jump(box, 80);
+    await wait();
+    box.scrollTop = 106;
+    await wait();
+    expect(box.scrollTop).toBe(106);
+  });
+
+  it("lets go once it is called off", async () => {
+    const box = gliding();
+    jump(box, 80)();
+    box.scrollTop = 106;
+    await wait();
+    expect(box.scrollTop).toBe(106);
   });
 });

@@ -7,7 +7,7 @@ import { demoModules } from "@/demos/registry";
 
 const file = vi.hoisted(() => ({ missing: true, asked: 0 }));
 
-vi.mock("@/demos/WireframeDemo", () => {
+vi.mock("@/terms/wireframe/Demo", () => {
   file.asked += 1;
   if (file.missing) throw new TypeError("Failed to fetch dynamically imported module");
   return { default: () => <p>The wireframe is drawn.</p> };
@@ -15,7 +15,7 @@ vi.mock("@/demos/WireframeDemo", () => {
 
 // The bento demo never arrives. With hold set, a request stays open until fail is called.
 const bento = { asked: 0, hold: false, fail: () => {} };
-const lost = () => new TypeError("Failed to fetch dynamically imported module: /assets/BentoDemo.js");
+const lost = () => new TypeError("Failed to fetch dynamically imported module: /assets/bento-grid-demo.js");
 
 beforeEach(() => {
   Object.assign(bento, { asked: 0, hold: false });
@@ -69,7 +69,7 @@ it("says why a demo did not load, and asks again when you come back to its page"
   const user = userEvent.setup();
   const stage = open("/t/bento-grid");
   const alert = within(await within(stage).findByRole("alert"));
-  expect(alert.getByText("Failed to fetch dynamically imported module: /assets/BentoDemo.js")).toBeInTheDocument();
+  expect(alert.getByText("Failed to fetch dynamically imported module: /assets/bento-grid-demo.js")).toBeInTheDocument();
   expect(bento.asked).toBe(1);
 
   const menu = within(screen.getByRole("navigation", { name: "Specimen list" }));
