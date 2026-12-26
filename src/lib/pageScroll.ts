@@ -19,11 +19,14 @@ export function keepsKey(control: Element, key: string) {
   return control.matches("[role=radio], [role=tab], [role=option], [role=menuitem]");
 }
 
-// As far as Chrome moves the box for the same key: a page is seven eighths of what shows.
+// As far as Chrome moves the box for the same key: a page is seven eighths of what shows. On a Mac
+// it is all but 40px of that, once that is more.
 export function keyDistance(key: string, shift: boolean, box: Element) {
   const { scrollPaddingTop, scrollPaddingBottom } = getComputedStyle(box);
   const hidden = (parseFloat(scrollPaddingTop) || 0) + (parseFloat(scrollPaddingBottom) || 0);
-  const page = Math.trunc((box.clientHeight - hidden) * 0.875);
+  const shows = box.clientHeight - hidden;
+  const part = Math.trunc(shows * 0.875);
+  const page = navigator.platform.startsWith("Mac") ? Math.max(part, shows - 40) : part;
   switch (key) {
     case "ArrowDown":
       return LINE;
@@ -42,4 +45,18 @@ export function keyDistance(key: string, shift: boolean, box: Element) {
     default:
       return 0;
   }
+}
+
+// Puts a box that glides in a place at once, and keeps it there. On a sharp screen Chrome draws a glide apart
+// from the page, and what it drew since they last met still moves the box, up to three frames later.
+// So for those frames the box is put back. Returns how to call that off.
+export function jump(box: Element, top: number) {
+  box.scrollTo({ top, behavior: "instant" });
+  const at = box.scrollTop;
+  let frames = 3;
+  let next = requestAnimationFrame(function hold() {
+    if (Math.abs(box.scrollTop - at) >= 1) box.scrollTo({ top, behavior: "instant" });
+    if (--frames > 0) next = requestAnimationFrame(hold);
+  });
+  return () => cancelAnimationFrame(next);
 }

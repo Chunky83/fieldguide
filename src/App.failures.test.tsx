@@ -6,7 +6,7 @@ import App from "@/App";
 
 const faults = vi.hoisted(() => ({ demo: false, prompt: false }));
 
-vi.mock("@/demos/WireframeDemo", () => ({
+vi.mock("@/terms/wireframe/Demo", () => ({
   default: () => {
     if (faults.demo) throw new Error("The wireframe fell over.");
     return <p>The wireframe is drawn.</p>;

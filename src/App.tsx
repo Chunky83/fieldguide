@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { listSpecimens } from "@/data/catalog";
 import { useThemeMode } from "@/hooks/useThemeMode";
-import { keepsKey, keyDistance, ownScroller } from "@/lib/pageScroll";
+import { jump, keepsKey, keyDistance, ownScroller } from "@/lib/pageScroll";
 import { createSearch } from "@/lib/search";
 import { CATEGORY_LABELS, CATEGORY_ORDER, type TermCategory, type TermEntry } from "@/types/fieldguide";
 import { cn } from "cn";
@@ -43,6 +43,10 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
   const places = useRef(new Map<string, number>());
   // Where the scroll of a passed-on key is headed, for as long as it runs.
   const goal = useRef<number | null>(null);
+  // A jump out of a glide holds the page in its place for a moment, unless something else scrolls it.
+  const callOff = useRef(() => {});
+  // Whether the page scrolls right now, by a key of its own too.
+  const moving = useRef(false);
   const shown = search({ query, category });
   const otherMode = mode === "dark" ? "light" : "dark";
 
@@ -52,9 +56,14 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
     const node = detail.current;
     if (!node) return;
     goal.current = null;
-    // Chrome runs a key's scroll on past a jump, into the new page. Only another smooth one ends it.
-    node.scrollTo({ top: node.scrollTop, behavior: "smooth" });
+    // Chrome runs a key's scroll on past a jump, into the new page. It ends once the box is, for a
+    // moment that nobody sees, no box that scrolls. Reading the place makes Chrome notice.
+    node.classList.add("overflow-clip!");
+    void node.scrollTop;
+    node.classList.remove("overflow-clip!");
+    callOff.current();
     node.scrollTop = (arrival === "POP" && places.current.get(visit)) || 0;
+    if (moving.current) callOff.current = jump(node, node.scrollTop);
   }, [visit, arrival]);
 
   useEffect(() => {
@@ -83,16 +92,28 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
     const forget = () => {
       goal.current = null;
     };
+    const stop = () => {
+      forget();
+      moving.current = false;
+    };
+    // Something else is about to scroll the page.
+    const take = () => {
+      forget();
+      callOff.current();
+    };
     // A key adds to the scroll that still runs, as in Chrome. Without scrollend nobody can tell
     // whether one does, so such a browser jumps.
     function glide(node: HTMLElement, distance: number, held: boolean) {
       const end = node.scrollHeight - node.clientHeight;
       const top = Math.min(end, Math.max(0, (goal.current ?? node.scrollTop) + distance));
       // A held key repeats before a smooth scroll is up to speed: the page would crawl, then run on.
+      const glides = goal.current !== null;
       const smooth = !held && "onscrollend" in node && !wantsCalm();
       // A scroll to where the box already is never ends, because it never starts.
       goal.current = smooth && Math.abs(top - node.scrollTop) >= 1 ? top : null;
-      node.scrollTo({ top, behavior: smooth ? "smooth" : "instant" });
+      callOff.current();
+      if (glides && !smooth) callOff.current = jump(node, top);
+      else node.scrollTo({ top, behavior: smooth ? "smooth" : "instant" });
     }
     function hand(event: KeyboardEvent) {
       if (!SCROLL_KEYS.has(event.key) || event.defaultPrevented) return;
@@ -102,7 +123,7 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
       if (!node) return;
       // With nothing in focus the box takes the focus, and the browser scrolls it in its own way.
       if (from === document.body) {
-        forget();
+        take();
         node.focus({ preventScroll: true });
       } else if (!keepsKey(from, event.key)) {
         event.preventDefault();
@@ -115,19 +136,20 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
       if (!node || event.ctrlKey || event.shiftKey || event.defaultPrevented) return;
       if (ownScroller(event.target as Element)) return;
       const { deltaY, deltaMode } = event;
-      forget();
+      take();
       node.scrollBy(0, deltaY * (deltaMode === 1 ? 40 : deltaMode === 2 ? node.clientHeight : 1));
     }
     // Whatever else scrolls the page starts with one of these on it.
     const page = detail.current;
     const taken = ["keydown", "wheel", "pointerdown"];
-    for (const type of taken) page?.addEventListener(type, forget, { capture: true, passive: true });
-    page?.addEventListener("scrollend", forget);
+    for (const type of taken) page?.addEventListener(type, take, { capture: true, passive: true });
+    page?.addEventListener("scrollend", stop);
     window.addEventListener("keydown", hand);
     window.addEventListener("wheel", turn, { passive: true });
     return () => {
-      for (const type of taken) page?.removeEventListener(type, forget, { capture: true });
-      page?.removeEventListener("scrollend", forget);
+      callOff.current();
+      for (const type of taken) page?.removeEventListener(type, take, { capture: true });
+      page?.removeEventListener("scrollend", stop);
       window.removeEventListener("keydown", hand);
       window.removeEventListener("wheel", turn);
     };
@@ -191,7 +213,10 @@ function FieldGuideShell({ recovered }: { recovered: { current: boolean } }) {
               id="specimen-detail"
               tabIndex={-1}
               aria-label={selected.name}
-              onScroll={(event) => places.current.set(visit, event.currentTarget.scrollTop)}
+              onScroll={(event) => {
+                moving.current = true;
+                places.current.set(visit, event.currentTarget.scrollTop);
+              }}
               className="fg-scroll scroll-mt-4 outline-none shell:absolute shell:-top-4 shell:-right-5 shell:-bottom-5 shell:-left-1 shell:scroll-py-2 shell:overflow-y-auto shell:pt-4 shell:pb-5 shell:pl-1 shell:[--fg-bar-end:0.75rem]"
             >
               {/* As wide as the column. The room to its right is the scroll bar's, and no padding may claim it. */}

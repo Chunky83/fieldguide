@@ -126,50 +126,53 @@ export function StageCanvas({
       className={cn(
         // The orbit controls switch touch off on a box around the canvas. A finger moving up or down
         // has to scroll the page all the same, because on a phone the picture fills half the screen.
-        "fg-stage relative h-80 outline-none focus-visible:ring-3 focus-visible:ring-ring/60 [&_*]:touch-pan-y!",
+        "h-80 rounded-[1rem] outline-none focus-visible:ring-3 focus-visible:ring-ring/60 [&_*]:touch-pan-y!",
         orbit && "cursor-grab active:cursor-grabbing",
         className,
       )}
-      style={{ background }}
       {...props}
       onPointerDownCapture={touch}
       onPointerMoveCapture={stroke}
     >
-      <Canvas
-        key={restores}
-        dpr={[1, 2]}
-        frameloop={animated ? "always" : "demand"}
-        orthographic={orthographic}
-        shadows={shadows && "percentage"}
-        camera={camera}
-        gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
-        // A phone takes the graphics away from a page it puts in the background. What it gives
-        // back is empty, so the picture is built again from the start.
-        onCreated={({ gl }) =>
-          gl.domElement.addEventListener("webglcontextrestored", () => {
-            // The old picture's parts can no longer be freed one by one, so they go as a whole. Its
-            // canvas does the same once more as it leaves, and a second time only fills the console.
-            gl.forceContextLoss();
-            gl.forceContextLoss = () => undefined;
-            setRestores((count) => count + 1);
-          })
-        }
-      >
-        <color attach="background" args={[background]} />
-        {children}
-        {orbit && <Orbit controls={controls} {...orbit} />}
-      </Canvas>
-      <p
-        aria-hidden
-        className={cn(
-          "pointer-events-none absolute bottom-2 left-2 rounded-md px-2 py-1 text-xs",
-          readableOn(background) === "#ffffff"
-            ? "bg-black/55 text-white"
-            : "bg-white/75 text-slate-700",
-        )}
-      >
-        {hint}
-      </p>
+      {/* A layer of its own. Chrome repaints only what changed, and where that ends on a round corner
+          it leaves a stray pixel. So the ring around the stage may come and go, and the corners stay.
+          For the same reason a new canvas gets a new stage. */}
+      <div key={restores} className="fg-stage relative h-full will-change-transform" style={{ background }}>
+        <Canvas
+          dpr={[1, 2]}
+          frameloop={animated ? "always" : "demand"}
+          orthographic={orthographic}
+          shadows={shadows && "percentage"}
+          camera={camera}
+          gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
+          // A phone takes the graphics away from a page it puts in the background. What it gives
+          // back is empty, so the picture is built again from the start.
+          onCreated={({ gl }) =>
+            gl.domElement.addEventListener("webglcontextrestored", () => {
+              // The old picture's parts can no longer be freed one by one, so they go as a whole. Its
+              // canvas does the same once more as it leaves, and a second time only fills the console.
+              gl.forceContextLoss();
+              gl.forceContextLoss = () => undefined;
+              setRestores((count) => count + 1);
+            })
+          }
+        >
+          <color attach="background" args={[background]} />
+          {children}
+          {orbit && <Orbit controls={controls} {...orbit} />}
+        </Canvas>
+        <p
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute bottom-2 left-2 rounded-md px-2 py-1 text-xs",
+            readableOn(background) === "#ffffff"
+              ? "bg-black/55 text-white"
+              : "bg-white/75 text-slate-700",
+          )}
+        >
+          {hint}
+        </p>
+      </div>
     </div>
   );
 }
