@@ -36,7 +36,8 @@ export default function StaggerDemo() {
   }, [settings]);
 
   return (
-    <div className="flex flex-col gap-3">
+    // A layer of its own, or a round corner in the list or chart can keep a stray pixel after a Reset.
+    <div className="flex flex-col gap-3 will-change-transform">
       <div className="flex min-h-48 items-center justify-center rounded-xl border border-[var(--fg-border-strong)] bg-[var(--fg-surface)] p-2">
         <ol
           data-testid="stagger-items"
